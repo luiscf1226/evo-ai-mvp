@@ -2005,7 +2005,440 @@ Despues de esos, el proyecto ya tiene columna vertebral:
 - Onboarding.
 - IA preparada.
 
-## 6. Notas para agentes
+## 6. Plan de ejecucion en paralelo con varios agentes
+
+Este plan asume que varios agentes pueden trabajar al mismo tiempo. La idea es evitar que todos toquen los mismos archivos o dependan de algo que todavia no existe.
+
+## 6.1 Regla general de paralelizacion
+
+No todo se debe hacer en paralelo desde el dia 1.
+
+Primero hay que crear una base comun:
+
+1. Proyecto Expo.
+2. Convex conectado.
+3. Schema base.
+4. Auth basica.
+5. Entitlements y limites.
+
+Despues de esa base, si se pueden abrir varios frentes en paralelo.
+
+## 6.2 Fase 0 - Trabajo inicial que debe ir casi secuencial
+
+Estas issues deben hacerse en orden porque desbloquean todo lo demas:
+
+1. Issue 01 - Inicializar proyecto Expo + TypeScript.
+2. Issue 03 - Configurar Convex en el proyecto.
+3. Issue 04 - Crear schema Convex base.
+4. Issue 05 - Implementar autenticacion completa.
+
+Mientras esto ocurre, otro agente puede trabajar en paralelo solo en:
+
+- Issue 02 - Configurar tema visual, tokens y assets MVP.
+
+Orden recomendado:
+
+| Orden | Issue | Puede ir en paralelo? | Motivo |
+|---:|---|---|---|
+| 1 | Issue 01 | No | Crea la app base |
+| 2 | Issue 03 | Parcial | Necesita proyecto creado |
+| 3 | Issue 04 | Parcial | Necesita Convex |
+| 4 | Issue 05 | No del todo | Necesita Convex/schema |
+| 5 | Issue 02 | Si | Puede avanzar UI/theme sin backend completo |
+
+## 6.3 Fase 1 - Primer bloque paralelo despues de auth
+
+Cuando Issue 05 este listo, se puede dividir asi:
+
+### Agente A - Backend limits
+
+Issues:
+
+- Issue 07 - SubscriptionService y entitlements Free/Pro/Max.
+- Issue 08 - UsageLimitService.
+
+Responsabilidad:
+
+- Limites de objetivos.
+- Limites de IA.
+- Limites de regeneraciones.
+- Limites de coins.
+- Reglas Free/Pro/Max.
+
+### Agente B - Frontend onboarding
+
+Issues:
+
+- Issue 09 - Onboarding UI sin IA.
+- Issue 10 - Guardar areas y objetivos iniciales.
+
+Responsabilidad:
+
+- Flujo visual.
+- Areas.
+- Objetivo.
+- Seleccion inicial de pet/avatar.
+- Persistencia de onboarding.
+
+### Agente C - Perfil y settings
+
+Issues:
+
+- Issue 06 - Perfil basico y preferencias.
+
+Responsabilidad:
+
+- Nombre.
+- Zona horaria.
+- Idioma.
+- Horarios.
+- Intensidad.
+
+Dependencia importante:
+
+- Issue 10 necesita que Issue 07 exista si va a validar limites de objetivos.
+- Issue 09 puede avanzar con datos mock mientras Issue 10 espera backend.
+
+## 6.4 Fase 2 - IA y planificacion en paralelo controlado
+
+Cuando Issue 07 y Issue 08 esten listos, abrir:
+
+### Agente A - IA backend
+
+Issues:
+
+- Issue 11 - AIService backend abstraction.
+- Issue 12 - PlanGeneratorService.
+
+Responsabilidad:
+
+- Capa de IA.
+- Prompts.
+- Salidas JSON.
+- Registro de uso.
+- Modo mock.
+
+### Agente B - Preview frontend
+
+Issues:
+
+- Issue 13 - Preview de plan, aceptar y regenerar.
+
+Responsabilidad:
+
+- Pantalla del plan.
+- Mostrar objetivo/meta/misiones.
+- UX de aceptar o regenerar.
+
+Puede avanzar con mock data mientras Issue 12 termina.
+
+### Agente C - Mission backend
+
+Issue:
+
+- Issue 14 - Mission Engine backend.
+
+Responsabilidad:
+
+- Crear/listar/completar/mover/eliminar misiones.
+
+Puede avanzar despues de schema, aunque se integra mejor cuando Issue 13 cree misiones reales.
+
+## 6.5 Fase 3 - Misiones, gamificacion y Home en paralelo
+
+Cuando Issue 14 este avanzado, abrir:
+
+### Agente A - Gamification backend
+
+Issues:
+
+- Issue 15 - XP, coins, niveles y rachas.
+- Issue 16 - Progreso de objetivos y metas.
+- Issue 17 - Unlocks basicos de avatar/pet.
+
+Responsabilidad:
+
+- Reglas de progreso.
+- Eventos XP/coins.
+- Caps por plan.
+- Unlocks.
+
+### Agente B - Home backend aggregate
+
+Issue:
+
+- Issue 18 - Home state backend agregado.
+
+Responsabilidad:
+
+- Query unica para Home.
+- Pet state.
+- Misiones principales.
+- Progreso.
+- Uso restante.
+- Next reward.
+
+Depende de:
+
+- Issue 14.
+- Issue 15.
+- Issue 16.
+- Issue 17.
+
+Puede empezar con una version parcial y luego integrar rewards.
+
+### Agente C - Home frontend
+
+Issues:
+
+- Issue 19 - Home pet-first UI.
+- Issue 20 - Acciones de misiones en Home.
+
+Responsabilidad:
+
+- UI pet-first.
+- Mission bubbles.
+- Animaciones.
+- Completar/mover misiones.
+
+Puede avanzar con mock `HomeState` mientras Issue 18 termina.
+
+## 6.6 Fase 4 - Conversaciones con pet
+
+Cuando Issue 11, Issue 18 y Issue 19 esten listos, abrir:
+
+### Agente A - Chat base
+
+Issue:
+
+- Issue 21 - Modelo y UI base de conversaciones con pet.
+
+Responsabilidad:
+
+- Conversaciones.
+- Mensajes.
+- Input.
+- Limites.
+- Respuestas del pet.
+
+### Agente B - Check-in de manana
+
+Issue:
+
+- Issue 22 - Check-in de manana con IA y limites.
+
+Responsabilidad:
+
+- Flujo guiado.
+- Ajustes sugeridos.
+- Confirmacion.
+- Limites Free/Pro/Max.
+
+Depende de Issue 21.
+
+### Agente C - Reflexion nocturna
+
+Issue:
+
+- Issue 23 - Reflexion nocturna con deteccion de progreso.
+
+Responsabilidad:
+
+- Analizar texto.
+- Detectar misiones completadas.
+- Mover pendientes.
+- Resumen del dia.
+
+Depende de Issue 21 y Mission/Gamification.
+
+## 6.7 Fase 5 - Progreso, personalizacion y monetizacion
+
+Cuando Gamification y Home funcionen, abrir:
+
+### Agente A - Progress UI
+
+Issue:
+
+- Issue 24 - Pantalla de progreso.
+
+### Agente B - Customization
+
+Issue:
+
+- Issue 25 - Personalizacion de avatar no humano y pet.
+
+### Agente C - Paywall mock
+
+Issue:
+
+- Issue 26 - Paywall Free/Pro/Max sin RevenueCat real.
+
+Estos tres pueden avanzar en paralelo porque tocan areas distintas, pero deben compartir:
+
+- Entitlements.
+- Catalog items.
+- Inventory.
+- Theme.
+
+Despues:
+
+- Issue 27 - RevenueCat real.
+
+RevenueCat debe esperar hasta que el paywall mock y entitlements funcionen bien.
+
+## 6.8 Fase 6 - Social, notificaciones y release
+
+Cuando MVP core este estable, abrir:
+
+### Agente A - Social
+
+Issues:
+
+- Issue 28 - Amigos basico.
+- Issue 29 - Retos con amigos y leaderboard.
+
+### Agente B - Notifications
+
+Issue:
+
+- Issue 30 - Expo Notifications.
+
+### Agente C - Analytics y privacidad
+
+Issues:
+
+- Issue 31 - Analytics y error tracking.
+- Issue 32 - Privacidad, eliminar cuenta y datos.
+
+### Agente D - QA
+
+Issue:
+
+- Issue 33 - QA end-to-end.
+
+QA puede empezar con checklist parcial, pero el cierre real depende de todas las issues principales.
+
+## 6.9 Distribucion recomendada si tienes 3 agentes
+
+### Agente 1 - Backend core
+
+Orden:
+
+1. Issue 03.
+2. Issue 04.
+3. Issue 07.
+4. Issue 08.
+5. Issue 14.
+6. Issue 15.
+7. Issue 16.
+8. Issue 18.
+
+### Agente 2 - Frontend product
+
+Orden:
+
+1. Issue 01.
+2. Issue 02.
+3. Issue 09.
+4. Issue 13.
+5. Issue 19.
+6. Issue 20.
+7. Issue 24.
+
+### Agente 3 - IA, coach y monetizacion
+
+Orden:
+
+1. Issue 11.
+2. Issue 12.
+3. Issue 21.
+4. Issue 22.
+5. Issue 23.
+6. Issue 26.
+7. Issue 27.
+
+Despues de eso, repartir social, notifications, analytics y privacy segun disponibilidad.
+
+## 6.10 Distribucion recomendada si tienes 5 agentes
+
+### Agente 1 - App shell + UI system
+
+- Issue 01.
+- Issue 02.
+- Issue 09.
+- Issue 19.
+- Issue 24.
+
+### Agente 2 - Convex + auth + data
+
+- Issue 03.
+- Issue 04.
+- Issue 05.
+- Issue 06.
+- Issue 10.
+
+### Agente 3 - Limits + missions + gamification
+
+- Issue 07.
+- Issue 08.
+- Issue 14.
+- Issue 15.
+- Issue 16.
+- Issue 17.
+- Issue 18.
+
+### Agente 4 - IA + pet coach
+
+- Issue 11.
+- Issue 12.
+- Issue 13.
+- Issue 21.
+- Issue 22.
+- Issue 23.
+
+### Agente 5 - Growth systems
+
+- Issue 25.
+- Issue 26.
+- Issue 27.
+- Issue 28.
+- Issue 29.
+- Issue 30.
+- Issue 31.
+- Issue 32.
+- Issue 33.
+
+## 6.11 Orden de merges recomendado
+
+Para evitar conflictos, mergear en este orden:
+
+1. Foundation: Issue 01, 02, 03.
+2. Data/auth: Issue 04, 05, 06.
+3. Limits: Issue 07, 08.
+4. Onboarding: Issue 09, 10.
+5. IA plan: Issue 11, 12, 13.
+6. Missions/gamification: Issue 14, 15, 16, 17, 18.
+7. Home: Issue 19, 20.
+8. Coach: Issue 21, 22, 23.
+9. Progress/customization/paywall: Issue 24, 25, 26, 27.
+10. Social/notifications/analytics/privacy: Issue 28, 29, 30, 31, 32.
+11. QA: Issue 33.
+
+## 6.12 Riesgos de paralelizar demasiado pronto
+
+Evitar que varios agentes trabajen a la vez en:
+
+- `convex/schema.ts`
+- Auth provider/root layout.
+- Theme/tokens base.
+- Entitlements.
+- Mission status model.
+- Home state shape.
+- AI response schemas.
+
+Si dos agentes necesitan tocar alguno de esos contratos, primero deben acordar la interfaz y dejarla documentada.
+
+## 7. Notas para agentes
 
 Cada agente debe respetar estas reglas:
 
@@ -2019,7 +2452,7 @@ Cada agente debe respetar estas reglas:
 - Chat, check-in, reflexion y generacion de plan si consumen IA y deben pasar por `UsageLimitService`.
 - Los cambios sugeridos por IA deben requerir confirmacion del usuario antes de aplicarse.
 
-## 7. Definicion de done global
+## 8. Definicion de done global
 
 Una issue esta terminada solamente si:
 
