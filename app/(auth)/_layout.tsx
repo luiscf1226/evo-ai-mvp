@@ -1,0 +1,8 @@
+import { Stack } from 'expo-router';
+
+/**
+ * Auth route group. Real sign-in/sign-up flows arrive in Issue 05.
+ */
+export default function AuthLayout() {
+  return <Stack screenOptions={{ headerShown: false }} />;
+}

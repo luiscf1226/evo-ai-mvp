@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+build/
+coverage/
+convex/_generated/
+package-lock.json
+*.md
