@@ -21,10 +21,3 @@ export const ROUTES = {
     profile: '/(tabs)/profile',
   },
 } as const;
-
-/** Route group segment names, used by layouts and redirects. */
-export const ROUTE_GROUPS = {
-  auth: '(auth)',
-  onboarding: '(onboarding)',
-  tabs: '(tabs)',
-} as const;

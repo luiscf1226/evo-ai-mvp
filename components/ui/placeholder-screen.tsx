@@ -45,7 +45,7 @@ export function PlaceholderScreen({
         {links.length > 0 && (
           <View style={styles.links}>
             {links.map((link) => (
-              <Link key={`${link.label}`} href={link.href} style={styles.link}>
+              <Link key={link.label} href={link.href} style={styles.link}>
                 {link.label}
               </Link>
             ))}
