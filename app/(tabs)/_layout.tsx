@@ -8,8 +8,11 @@ function TabIcon({ glyph, color }: { glyph: string; color: ColorValue }) {
 }
 
 /**
- * Main app tab group. Home becomes the pet-first screen in Issue 19, progress in
- * Issue 24 and profile in Issue 06.
+ * Main app tab group.
+ *
+ * Tab order follows the validation prototype: Home, Progreso, Amigos, Perfil.
+ * Home becomes the pet mission hub in Issue 19, progress in Issue 24, friends in
+ * Issues 28-29 and profile in Issue 06.
  */
 export default function TabsLayout() {
   return (
@@ -38,6 +41,13 @@ export default function TabsLayout() {
         options={{
           title: 'Progreso',
           tabBarIcon: ({ color }) => <TabIcon glyph="▲" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="friends"
+        options={{
+          title: 'Amigos',
+          tabBarIcon: ({ color }) => <TabIcon glyph="◈" color={color} />,
         }}
       />
       <Tabs.Screen

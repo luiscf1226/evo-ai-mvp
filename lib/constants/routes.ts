@@ -1,6 +1,10 @@
 /**
  * Central route constants for Evo AI.
  *
+ * The route graph mirrors the 6-screen validation prototype
+ * (`prototipo_6_pantallas_evo_ai.md`): Bienvenida, Setup, Plan IA, Home pet,
+ * Progreso and Amigos/Perfil.
+ *
  * Always navigate through these constants instead of hardcoding path strings,
  * so route groups can be renamed in a single place.
  */
@@ -8,16 +12,26 @@ export const ROUTES = {
   root: '/',
 
   auth: {
+    /** Pantalla 1 - Bienvenida. */
+    welcome: '/(auth)/welcome',
     signIn: '/(auth)/sign-in',
   },
 
   onboarding: {
-    welcome: '/(onboarding)/welcome',
+    /** Pantalla 2 - Setup inicial: areas y objetivo. */
+    setup: '/(onboarding)/setup',
+    /** Pantalla 3 - Plan generado por IA. */
+    planPreview: '/(onboarding)/plan-preview',
   },
 
   tabs: {
+    /** Pantalla 4 - Home: Pet Mission Hub. */
     home: '/(tabs)',
+    /** Pantalla 5 - Progreso, XP, coins y personalizacion. */
     progress: '/(tabs)/progress',
+    /** Pantalla 6a - Amigos y retos. */
+    friends: '/(tabs)/friends',
+    /** Pantalla 6b - Perfil. */
     profile: '/(tabs)/profile',
   },
 } as const;

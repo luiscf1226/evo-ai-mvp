@@ -84,9 +84,17 @@ app/                      # Expo Router routes (file-based)
   _layout.tsx             # Root stack + providers
   index.tsx               # Temporary entry screen
   +not-found.tsx
-  (auth)/                 # Sign in / sign up          -> Issue 05
-  (onboarding)/           # Areas, goals, first plan   -> Issues 09-13
-  (tabs)/                 # Home, progress, profile    -> Issues 06, 18-20, 24
+  (auth)/
+    welcome.tsx           # Pantalla 1 - Bienvenida       -> Issues 02, 05
+    sign-in.tsx           # Sign in / sign up             -> Issue 05
+  (onboarding)/
+    setup.tsx             # Pantalla 2 - areas y objetivo -> Issues 09-10
+    plan-preview.tsx      # Pantalla 3 - plan por IA      -> Issues 12-13
+  (tabs)/                 # Home | Progreso | Amigos | Perfil
+    index.tsx             # Pantalla 4 - Pet Mission Hub  -> Issues 18-20
+    progress.tsx          # Pantalla 5 - progreso         -> Issues 24-25
+    friends.tsx           # Pantalla 6a - amigos y retos  -> Issues 28-29
+    profile.tsx           # Pantalla 6b - perfil          -> Issues 06, 26, 32
 components/
   ui/                     # Shared primitives          -> Issue 02
   pet/                    # Pet states and animations
@@ -101,6 +109,8 @@ lib/
   env.ts                  # Typed public env access
 assets/                   # Images and app icons
 ```
+
+The route graph mirrors the 6-screen validation prototype (`prototipo_6_pantallas_evo_ai.md`) so screens can be implemented without route churn. Main navigation is 4 tabs: Home, Progreso, Amigos, Perfil.
 
 ### Routing conventions
 

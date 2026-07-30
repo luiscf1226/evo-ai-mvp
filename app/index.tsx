@@ -11,24 +11,24 @@ const logo = require('@/assets/images/icon.png');
 
 const DESTINATIONS = [
   {
-    href: ROUTES.onboarding.welcome,
-    group: '(onboarding)',
-    title: 'Onboarding',
-    caption: 'Areas, objetivos y primer plan',
+    href: ROUTES.auth.welcome,
+    group: '(auth)',
+    title: 'Bienvenida',
+    caption: 'Pantallas 1-2 · promesa y sign in',
     accent: C.mint,
   },
   {
-    href: ROUTES.auth.signIn,
-    group: '(auth)',
-    title: 'Auth',
-    caption: 'Sign in, sign up y sesion',
+    href: ROUTES.onboarding.setup,
+    group: '(onboarding)',
+    title: 'Onboarding',
+    caption: 'Pantallas 2-3 · areas, objetivo y plan IA',
     accent: C.sky,
   },
   {
     href: ROUTES.tabs.home,
     group: '(tabs)',
     title: 'App',
-    caption: 'Home pet-first, progreso y perfil',
+    caption: 'Pantallas 4-6 · Home, Progreso, Amigos, Perfil',
     accent: C.lavender,
   },
 ] as const;

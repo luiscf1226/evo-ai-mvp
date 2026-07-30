@@ -1,7 +1,9 @@
 /**
  * Temporary placeholder palette so the foundation screens are readable.
  *
- * Issue 02 replaces this with the real design tokens in `lib/theme/`.
+ * Values follow the warm premium direction of the validation prototype (mint,
+ * sky, lavender, coral, navy over soft white surfaces). Issue 02 replaces this
+ * with the real design tokens in `lib/theme/`, sourced from the design artifact.
  * Do not build new UI on top of this file.
  */
 export const PLACEHOLDER_PALETTE = {
