@@ -1,8 +1,8 @@
-node_modules/
-.expo/
-dist/
-build/
-coverage/
+.convex/
 convex/_generated/
-package-lock.json
-*.md
+
+# Product specifications are source material, not formatter-owned docs.
+especificacion_tecnica_funcional_mvp_app_crecimiento_ia.md
+github_issues_plan_evo_ai_mvp.md
+requerimientos_funcionalidades_evo_ai.md
+system_design_evo_ai.md
