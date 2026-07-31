@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { type ColorValue, StyleSheet, Text } from 'react-native';
 
-import { PLACEHOLDER_PALETTE as C } from '@/lib/constants/palette';
+import { colors, fontFamily, shadows, spacing } from '@/lib/theme';
 
 function TabIcon({ glyph, color }: { glyph: string; color: ColorValue }) {
   return <Text style={[styles.icon, { color }]}>{glyph}</Text>;
@@ -19,14 +19,22 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: C.lavender,
-        tabBarInactiveTintColor: C.muted,
+        tabBarActiveTintColor: colors.navy,
+        tabBarInactiveTintColor: colors.textSubtle,
         tabBarStyle: {
-          backgroundColor: C.card,
-          borderTopColor: C.border,
+          height: 78,
+          paddingTop: spacing.xs,
+          paddingBottom: spacing.xs,
+          backgroundColor: colors.glassStrong,
+          borderTopColor: colors.border,
+          ...shadows.soft,
         },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        sceneStyle: { backgroundColor: C.background },
+        tabBarLabelStyle: {
+          fontFamily: fontFamily.body,
+          fontSize: 11,
+          fontWeight: '700',
+        },
+        sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen

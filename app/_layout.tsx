@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { PLACEHOLDER_PALETTE } from '@/lib/constants/palette';
+import { colors } from '@/lib/theme';
 
 export default function RootLayout() {
   return (
@@ -13,7 +13,7 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: PLACEHOLDER_PALETTE.background },
+            contentStyle: { backgroundColor: colors.background },
           }}
         >
           <Stack.Screen name="index" />
