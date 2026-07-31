@@ -33,8 +33,10 @@ AI calls are controlled from the backend through usage limits. XP, coins, streak
 
 - Node.js 20 or newer (developed on 22)
 - npm 10 or newer
-- iOS: Xcode with an installed iOS Simulator runtime
+- iOS: **Xcode 26 or newer** (Swift tools 6.2) plus an installed iOS Simulator runtime
 - Android: Android Studio with an emulator or a device
+
+Expo SDK 57 builds `ExpoModulesJSI` from a Swift package that declares Swift tools `6.2.0`. On Xcode 16.4 (Swift 6.1) the native build fails with `package 'apple' is using Swift tools version 6.2.0 but the installed version is 6.1.0`, and Expo Go 57 crashes at startup inside `react-native-worklets`. Metro, TypeScript, linting and the web target all work on the older toolchain — only the native iOS build needs Xcode 26.
 
 ## Setup
 
@@ -69,11 +71,19 @@ Read env values through `lib/env.ts` instead of touching `process.env` directly.
 
 ### Running on iOS
 
-`npm run ios` runs `expo prebuild` and builds the native project. If `pod install` fails with a Unicode/encoding error, the shell locale is not UTF-8:
+`npm run ios` runs `expo prebuild` and builds the native project. Two gotchas seen on macOS:
 
-```bash
-export LANG=en_US.UTF-8
-```
+1. If `pod install` fails with a Unicode/encoding error, the shell locale is not UTF-8:
+
+   ```bash
+   export LANG=en_US.UTF-8
+   ```
+
+2. If `xcodebuild` reports `Unable to find a destination matching the provided destination specifier`, the installed simulator runtime is older than the Xcode SDK. Install a matching one:
+
+   ```bash
+   xcodebuild -downloadPlatform iOS
+   ```
 
 The generated `ios/` and `android/` folders are build output and are git-ignored — never edit them by hand. Native configuration belongs in `app.json`.
 
