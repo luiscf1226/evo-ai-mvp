@@ -1,14 +1,345 @@
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
-import { ROUTES } from '@/lib/constants/routes';
+import { useState } from 'react';
+import { useAuthActions } from '@convex-dev/auth/react';
+import { useRouter } from 'expo-router';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
-export default function SignInScreen() {
+import { isConvexConfigured } from '@/components/providers';
+import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { ROUTES } from '@/lib/constants/routes';
+import { colors, fontFamily, radius, spacing } from '@/lib/theme';
+
+type AuthMode = 'signIn' | 'signUp';
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getFriendlyError(error: unknown) {
+  const message = error instanceof Error ? error.message : '';
+
+  if (message.includes('Invalid credentials')) {
+    return 'El correo o la contraseña no coinciden.';
+  }
+  if (message.includes('already exists') || message.includes('duplicate')) {
+    return 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.';
+  }
+
+  return 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.';
+}
+
+function ConfiguredAuthForm() {
+  const { signIn } = useAuthActions();
+  const [mode, setMode] = useState<AuthMode>('signIn');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const selectMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setError(null);
+    setInfo(null);
+  };
+
+  const submit = async () => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedName = name.trim();
+
+    setError(null);
+    setInfo(null);
+
+    if (mode === 'signUp' && (normalizedName.length < 2 || normalizedName.length > 80)) {
+      setError('Escribe un nombre de 2 a 80 caracteres.');
+      return;
+    }
+    if (!emailPattern.test(normalizedEmail) || normalizedEmail.length > 254) {
+      setError('Ingresa un correo electrónico válido.');
+      return;
+    }
+    if (password.length < 10 || password.length > 128) {
+      setError('La contraseña debe tener entre 10 y 128 caracteres.');
+      return;
+    }
+    if (mode === 'signUp' && (!/[A-Za-z]/.test(password) || !/\d/.test(password))) {
+      setError('Combina letras y al menos un número en tu contraseña.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await signIn('password', {
+        email: normalizedEmail,
+        password,
+        flow: mode,
+        ...(mode === 'signUp' ? { name: normalizedName } : {}),
+      });
+    } catch (caughtError) {
+      setError(getFriendlyError(caughtError));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <PlaceholderScreen
-      group="(auth)"
-      title="Sign in"
-      description="Aqui vivira el login con email, el sign up y el manejo de sesion contra Convex."
-      builtBy="Issue 05"
-      links={[{ label: '← Volver al inicio', href: ROUTES.root }]}
-    />
+    <GlassCard style={styles.formCard}>
+      <View accessibilityRole="tablist" style={styles.segmentedControl}>
+        {(['signIn', 'signUp'] as const).map((option) => {
+          const active = option === mode;
+          return (
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              key={option}
+              onPress={() => selectMode(option)}
+              style={[styles.segment, active && styles.segmentActive]}
+            >
+              <AppText align="center" tone={active ? 'inverse' : 'muted'} variant="bodyStrong">
+                {option === 'signIn' ? 'Ingresar' : 'Crear cuenta'}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {mode === 'signUp' ? (
+        <View style={styles.field}>
+          <AppText variant="caption">Tu nombre</AppText>
+          <TextInput
+            accessibilityLabel="Tu nombre"
+            autoCapitalize="words"
+            autoComplete="name"
+            onChangeText={setName}
+            placeholder="¿Cómo te llamamos?"
+            placeholderTextColor={colors.textSubtle}
+            style={styles.input}
+            textContentType="name"
+            value={name}
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.field}>
+        <AppText variant="caption">Correo</AppText>
+        <TextInput
+          accessibilityLabel="Correo"
+          autoCapitalize="none"
+          autoComplete="email"
+          inputMode="email"
+          onChangeText={setEmail}
+          placeholder="tu@correo.com"
+          placeholderTextColor={colors.textSubtle}
+          style={styles.input}
+          textContentType="emailAddress"
+          value={email}
+        />
+      </View>
+
+      <View style={styles.field}>
+        <AppText variant="caption">Contraseña</AppText>
+        <View style={styles.passwordField}>
+          <TextInput
+            accessibilityLabel="Contraseña"
+            autoCapitalize="none"
+            autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+            onChangeText={setPassword}
+            placeholder={mode === 'signUp' ? '10+ caracteres, letras y números' : 'Tu contraseña'}
+            placeholderTextColor={colors.textSubtle}
+            secureTextEntry={!showPassword}
+            style={styles.passwordInput}
+            textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
+            value={password}
+          />
+          <Pressable
+            accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            accessibilityRole="button"
+            onPress={() => setShowPassword((visible) => !visible)}
+            style={styles.showButton}
+          >
+            <AppText tone="sky" variant="caption">
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </AppText>
+          </Pressable>
+        </View>
+      </View>
+
+      {mode === 'signIn' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            setInfo('La recuperación por correo se habilitará al conectar el proveedor de email.')
+          }
+        >
+          <AppText align="right" tone="sky" variant="caption">
+            ¿Olvidaste tu contraseña?
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {error ? (
+        <View accessibilityLiveRegion="polite" style={styles.errorBox}>
+          <AppText tone="coral" variant="caption">
+            {error}
+          </AppText>
+        </View>
+      ) : null}
+      {info ? (
+        <View accessibilityLiveRegion="polite" style={styles.infoBox}>
+          <AppText tone="muted" variant="caption">
+            {info}
+          </AppText>
+        </View>
+      ) : null}
+
+      <AppButton
+        fullWidth
+        label={mode === 'signIn' ? 'Entrar a mi espacio' : 'Crear mi cuenta Free'}
+        loading={submitting}
+        onPress={submit}
+        variant="navy"
+      />
+
+      <AppText align="center" tone="subtle" variant="caption">
+        Al continuar aceptas cuidar tu cuenta y tu progreso.
+      </AppText>
+    </GlassCard>
   );
 }
+
+export default function SignInScreen() {
+  const router = useRouter();
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.keyboardView}
+    >
+      <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
+        <Pressable accessibilityRole="button" onPress={() => router.replace(ROUTES.auth.welcome)}>
+          <AppText tone="muted">← Volver</AppText>
+        </Pressable>
+
+        <View style={styles.heading}>
+          <View style={styles.miniPet}>
+            <View style={styles.miniPetFace} />
+          </View>
+          <AppText align="center" variant="display">
+            Tu evolución te espera
+          </AppText>
+          <AppText align="center" tone="muted">
+            Entra o crea tu cuenta. Orbit guardará cada pequeño avance.
+          </AppText>
+        </View>
+
+        {isConvexConfigured ? (
+          <ConfiguredAuthForm />
+        ) : (
+          <GlassCard tone="sky" style={styles.formCard}>
+            <AppText variant="h2">Backend local pendiente</AppText>
+            <AppText tone="muted">
+              Ejecuta `npm run convex:dev` y reinicia Expo para activar el acceso.
+            </AppText>
+          </GlassCard>
+        )}
+      </AppScreen>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  keyboardView: { flex: 1 },
+  screen: {
+    gap: spacing.xl,
+    paddingTop: spacing.sm,
+  },
+  heading: {
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  miniPet: {
+    width: 76,
+    height: 76,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 38,
+    backgroundColor: colors.lavenderSoft,
+    borderWidth: 2,
+    borderColor: colors.mint,
+  },
+  miniPetFace: {
+    width: 44,
+    height: 34,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 5,
+    borderColor: colors.sky,
+  },
+  formCard: {
+    gap: spacing.md,
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    padding: spacing.xxs,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
+  },
+  segment: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+  },
+  segmentActive: {
+    backgroundColor: colors.navy,
+  },
+  field: {
+    gap: spacing.xs,
+  },
+  input: {
+    minHeight: 52,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontFamily: fontFamily.body,
+    fontSize: 16,
+  },
+  passwordField: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  passwordInput: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: spacing.md,
+    color: colors.text,
+    fontFamily: fontFamily.body,
+    fontSize: 16,
+  },
+  showButton: {
+    padding: spacing.sm,
+  },
+  errorBox: {
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.coralSoft,
+  },
+  infoBox: {
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.skySoft,
+  },
+});

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { ConvexProvider, ConvexReactClient } from 'convex/react';
+import { ConvexAuthProvider } from '@convex-dev/auth/react';
+import { ConvexReactClient } from 'convex/react';
 
+import { authTokenStorage } from '@/lib/auth/token-storage';
 import { env } from '@/lib/env';
 
 export const convexClient = env.convexUrl
@@ -20,5 +22,9 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
     return children;
   }
 
-  return <ConvexProvider client={convexClient}>{children}</ConvexProvider>;
+  return (
+    <ConvexAuthProvider client={convexClient} shouldHandleCode={false} storage={authTokenStorage}>
+      {children}
+    </ConvexAuthProvider>
+  );
 }
