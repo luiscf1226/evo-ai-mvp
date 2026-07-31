@@ -43,14 +43,17 @@ Expo SDK 57 builds `ExpoModulesJSI` from a Swift package that declares Swift too
 ```bash
 npm install
 cp .env.example .env
+npm run convex:once
 ```
 
-Then fill in `.env`. Only non-secret values belong there: Expo inlines every `EXPO_PUBLIC_*` variable into the client bundle. Secrets (AI provider keys, webhook secrets) live in the Convex deployment environment.
+The first Convex command configures a development deployment, generates the typed API in `convex/_generated/`, pushes the schema and functions, and writes the local deployment URL to `.env.local`.
+
+Then fill in any remaining values in `.env`. Only non-secret values belong there: Expo inlines every `EXPO_PUBLIC_*` variable into the client bundle. Secrets (AI provider keys, webhook secrets) live in the Convex deployment environment.
 
 | Variable                 | Required | Description                                |
 | ------------------------ | -------- | ------------------------------------------ |
 | `EXPO_PUBLIC_APP_ENV`    | no       | `development` \| `preview` \| `production` |
-| `EXPO_PUBLIC_CONVEX_URL` | later    | Convex deployment URL, wired in Issue 03   |
+| `EXPO_PUBLIC_CONVEX_URL` | yes      | Public Convex URL; generated in `.env.local` |
 
 Read env values through `lib/env.ts` instead of touching `process.env` directly.
 
@@ -62,12 +65,51 @@ Read env values through `lib/env.ts` instead of touching `process.env` directly.
 | `npm run ios`          | Build and run the native iOS app on a simulator                  |
 | `npm run android`      | Build and run the native Android app                             |
 | `npm run web`          | Run the app in a browser                                         |
+| `npm run convex:dev`   | Start Convex, push changes, and watch backend files               |
+| `npm run convex:once`  | Push Convex once and exit                                          |
+| `npm run convex:codegen` | Regenerate `convex/_generated/`                                 |
+| `npm run convex:health` | Execute `health:healthCheck` against the dev deployment          |
+| `npm run convex:typecheck` | Typecheck the Convex runtime project                          |
 | `npm run typecheck`    | `tsc --noEmit`                                                   |
 | `npm run lint`         | ESLint                                                           |
 | `npm run lint:fix`     | ESLint with autofix                                              |
 | `npm run format`       | Prettier write                                                   |
 | `npm run format:check` | Prettier check                                                   |
 | `npm run check`        | typecheck + lint + format check                                  |
+
+### Running Convex locally
+
+Convex supports a local deployment without an account. Start it in one terminal:
+
+```bash
+npm run convex:dev
+```
+
+Then start Expo in a second terminal:
+
+```bash
+npm start
+```
+
+`convex dev` writes `CONVEX_DEPLOYMENT`, `EXPO_PUBLIC_CONVEX_URL`, and `EXPO_PUBLIC_CONVEX_SITE_URL` to the git-ignored `.env.local`. Restart Expo after the URL changes so the public value is rebundled.
+
+To verify the backend directly:
+
+```bash
+npm run convex:health
+```
+
+Expected result:
+
+```json
+{
+  "service": "evo-ai-backend",
+  "status": "ok",
+  "version": 1
+}
+```
+
+Run `npx convex login` before `npm run convex:dev` if you want to link this checkout to a cloud Convex project instead. Generated files in `convex/_generated/` are committed because they provide the end-to-end API types used by the app.
 
 ### Running on iOS
 
@@ -106,15 +148,20 @@ app/                      # Expo Router routes (file-based)
     friends.tsx           # Pantalla 6a - amigos y retos  -> Issues 28-29
     profile.tsx           # Pantalla 6b - perfil          -> Issues 06, 26, 32
 components/
+  providers/               # Root service providers (Convex)
+  system/                  # Temporary foundation/status surfaces
   ui/                     # Shared primitives          -> Issue 02
   pet/                    # Pet states and animations
   missions/               # Mission cards and bubbles
   gamification/           # XP, coins, streaks, levels
   avatar/                 # Non-human avatar
-convex/                   # Convex schema and functions -> Issues 03-04
+convex/
+  schema.ts               # Initial validated schema   -> Issue 03
+  health.ts               # Backend health query       -> Issue 03
+  _generated/             # Checked-in typed API
 lib/
   theme/                  # Design tokens              -> Issue 02
-  constants/              # routes.ts, placeholder palette
+  constants/              # Shared route constants
   utils/
   env.ts                  # Typed public env access
 assets/                   # Images and app icons
@@ -131,7 +178,7 @@ The route graph mirrors the 6-screen validation prototype (`prototipo_6_pantalla
 
 ## Current Status
 
-Foundation (Issue 01) is in place: Expo + TypeScript app, Expo Router with the base route groups, folder structure, linting/formatting, and env var support. Screens are intentional placeholders — the visual theme lands in Issue 02 and the pet-first Home in Issues 18-20.
+Foundation Issues 01-03 are in place: Expo + TypeScript and routing, the shared pet-first visual system, and a working Convex provider/schema/query pipeline. The temporary style guide shows live backend health when a deployment URL is configured. Product screens remain intentional placeholders for their owning feature issues.
 
 ## Main Docs
 

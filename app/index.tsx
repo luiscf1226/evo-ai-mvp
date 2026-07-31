@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
 import { MissionBubble } from '@/components/missions';
 import { PetStage } from '@/components/pet';
+import { ConvexHealthCard } from '@/components/system';
 import {
   AppButton,
   AppScreen,
@@ -103,6 +104,8 @@ export default function StyleGuideScreen() {
           ))}
         </View>
       </View>
+
+      <ConvexHealthCard />
 
       <Section
         eyebrow="Pet-first surface"
