@@ -1,8 +1,11 @@
 import { type Href, Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { PLACEHOLDER_PALETTE as C } from '@/lib/constants/palette';
+import { colors, radius, spacing } from '@/lib/theme';
+
+import { AppScreen } from './app-screen';
+import { AppText } from './app-text';
+import { GlassCard } from './glass-card';
 
 export type PlaceholderLink = {
   label: string;
@@ -20,10 +23,8 @@ type PlaceholderScreenProps = {
 };
 
 /**
- * Scaffolding screen used by the foundation route groups.
- *
- * Each of these is replaced by real UI in a later issue; the component exists so
- * the navigation graph is verifiable today without pre-empting the design work.
+ * Temporary route shell. It intentionally uses the real Issue 02 primitives so
+ * foundation routes cannot drift into one-off visual styles.
  */
 export function PlaceholderScreen({
   group,
@@ -33,16 +34,21 @@ export function PlaceholderScreen({
   links = [],
 }: PlaceholderScreenProps) {
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <AppScreen>
       <View style={styles.content}>
-        <Text style={styles.group}>{group}</Text>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>Se construye en {builtBy}</Text>
-        </View>
+        <AppText variant="overline" tone="lavender">
+          {group}
+        </AppText>
+        <AppText variant="h1">{title}</AppText>
+        <AppText tone="muted">{description}</AppText>
 
-        {links.length > 0 && (
+        <GlassCard tone="lavender" style={styles.badge}>
+          <AppText variant="caption" tone="lavender" style={styles.badgeText}>
+            Se construye en {builtBy}
+          </AppText>
+        </GlassCard>
+
+        {links.length > 0 ? (
           <View style={styles.links}>
             {links.map((link) => (
               <Link key={link.label} href={link.href} style={styles.link}>
@@ -50,62 +56,35 @@ export function PlaceholderScreen({
               </Link>
             ))}
           </View>
-        )}
+        ) : null}
       </View>
-    </SafeAreaView>
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: C.background,
-  },
   content: {
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 10,
-  },
-  group: {
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: C.lavender,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: C.navy,
-  },
-  description: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: C.muted,
+    gap: spacing.sm,
   },
   badge: {
     alignSelf: 'flex-start',
-    marginTop: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.round,
   },
   badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: C.muted,
+    fontWeight: '700',
   },
   links: {
-    marginTop: 18,
-    gap: 12,
+    marginTop: spacing.lg,
+    gap: spacing.sm,
   },
   link: {
+    color: colors.skyDeep,
     fontSize: 15,
     fontWeight: '700',
-    color: C.sky,
   },
 });
