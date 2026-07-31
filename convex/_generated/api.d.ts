@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
+import type * as profiles from "../profiles.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
 import type * as validators from "../validators.js";
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   health: typeof health;
   http: typeof http;
+  profiles: typeof profiles;
   seed: typeof seed;
   users: typeof users;
   validators: typeof validators;

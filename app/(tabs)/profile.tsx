@@ -1,14 +1,557 @@
-import { PlaceholderScreen } from '@/components/ui/placeholder-screen';
-import { ROUTES } from '@/lib/constants/routes';
+import { useMemo, useState } from 'react';
+import { useMutation, useQuery } from 'convex/react';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-export default function ProfileTabScreen() {
+import { SignOutButton } from '@/components/auth';
+import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { api } from '@/convex/_generated/api';
+import { colors, fontFamily, radius, spacing } from '@/lib/theme';
+
+type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+type Intensity = 'soft' | 'balanced' | 'intense';
+
+type ProfileData = {
+  email: string;
+  name: string;
+  language: string;
+  country: string;
+  timezone: string;
+  availableDays: Weekday[];
+  morningReminderTime?: string;
+  nightReminderTime?: string;
+  intensityLevel: Intensity;
+  plan: 'free' | 'pro' | 'max';
+};
+
+const weekdays: { value: Weekday; label: string }[] = [
+  { value: 'monday', label: 'L' },
+  { value: 'tuesday', label: 'M' },
+  { value: 'wednesday', label: 'X' },
+  { value: 'thursday', label: 'J' },
+  { value: 'friday', label: 'V' },
+  { value: 'saturday', label: 'S' },
+  { value: 'sunday', label: 'D' },
+];
+
+const intensityOptions: {
+  value: Intensity;
+  title: string;
+  description: string;
+  tone: 'mint' | 'sky' | 'lavender';
+}[] = [
+  { value: 'soft', title: 'Suave', description: 'Pasos pequeños', tone: 'mint' },
+  { value: 'balanced', title: 'Balance', description: 'Ritmo sostenible', tone: 'sky' },
+  { value: 'intense', title: 'Intenso', description: 'Más desafío', tone: 'lavender' },
+];
+
+const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+function ProfileLoading() {
   return (
-    <PlaceholderScreen
-      group="(tabs) · pantalla 6b"
-      title="Perfil"
-      description="Preferencias, plan Free/Pro/Max, notificaciones y controles de privacidad."
-      builtBy="Issues 06, 26 y 32"
-      links={[{ label: '← Volver al inicio', href: ROUTES.root }]}
-    />
+    <AppScreen tone="lavender">
+      <View style={styles.centered}>
+        <ActivityIndicator color={colors.navy} />
+        <AppText tone="muted">Cargando tus preferencias…</AppText>
+      </View>
+    </AppScreen>
   );
 }
+
+export default function ProfileTabScreen() {
+  const profile = useQuery(api.profiles.getProfile);
+
+  if (profile === undefined) {
+    return <ProfileLoading />;
+  }
+
+  if (profile === null) {
+    return (
+      <AppScreen tone="lavender">
+        <View style={styles.centered}>
+          <GlassCard style={styles.section}>
+            <AppText variant="h2">Tu perfil aún no está listo</AppText>
+            <AppText tone="muted">Cierra y vuelve a abrir la app para sincronizarlo.</AppText>
+          </GlassCard>
+        </View>
+      </AppScreen>
+    );
+  }
+
+  return <ProfileForm key={profile.email} profile={profile} />;
+}
+
+function ProfileForm({ profile }: { profile: ProfileData }) {
+  const updateProfile = useMutation(api.profiles.updateProfile);
+  const [name, setName] = useState(profile.name);
+  const [language, setLanguage] = useState(profile.language);
+  const [country, setCountry] = useState(profile.country);
+  const [timezone, setTimezone] = useState(profile.timezone);
+  const [availableDays, setAvailableDays] = useState<Weekday[]>(profile.availableDays);
+  const [morningTime, setMorningTime] = useState(profile.morningReminderTime ?? '08:00');
+  const [nightTime, setNightTime] = useState(profile.nightReminderTime ?? '21:00');
+  const [intensity, setIntensity] = useState<Intensity>(profile.intensityLevel);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+
+  const savedLabel = useMemo(() => {
+    if (!savedAt) return null;
+    return `Guardado a las ${new Date(savedAt).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    })}`;
+  }, [savedAt]);
+
+  const toggleDay = (day: Weekday) => {
+    setSavedAt(null);
+    setAvailableDays((current) =>
+      current.includes(day) ? current.filter((item) => item !== day) : [...current, day],
+    );
+  };
+
+  const save = async () => {
+    setError(null);
+    setSavedAt(null);
+
+    if (name.trim().length < 2 || name.trim().length > 80) {
+      setError('Escribe un nombre de 2 a 80 caracteres.');
+      return;
+    }
+    if (country.trim().length < 2) {
+      setError('Escribe tu país.');
+      return;
+    }
+    if (timezone.trim().length < 3) {
+      setError('Escribe una zona horaria válida.');
+      return;
+    }
+    if (availableDays.length === 0) {
+      setError('Selecciona al menos un día activo.');
+      return;
+    }
+    if (!timePattern.test(morningTime) || !timePattern.test(nightTime)) {
+      setError('Usa el formato HH:MM para los horarios.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const result = await updateProfile({
+        name: name.trim(),
+        language,
+        country: country.trim(),
+        timezone: timezone.trim(),
+        availableDays,
+        morningReminderTime: morningTime,
+        nightReminderTime: nightTime,
+        intensityLevel: intensity,
+      });
+      setSavedAt(result.updatedAt);
+    } catch {
+      setError('No pudimos guardar los cambios. Revisa tus datos e inténtalo de nuevo.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
+      <View style={styles.header}>
+        <View>
+          <AppText tone="lavender" variant="overline">
+            TU ESPACIO
+          </AppText>
+          <AppText variant="display">Perfil</AppText>
+        </View>
+        <View style={styles.petAvatar}>
+          <View style={styles.petFace} />
+        </View>
+      </View>
+
+      <GlassCard style={styles.accountCard} tone="navy">
+        <View style={styles.accountCopy}>
+          <AppText tone="inverse" variant="h3">
+            {name || profile.name}
+          </AppText>
+          <AppText tone="subtle" variant="caption">
+            {profile.email}
+          </AppText>
+        </View>
+        <View style={styles.planBadge}>
+          <AppText tone="mint" variant="caption">
+            PLAN {profile.plan.toUpperCase()}
+          </AppText>
+        </View>
+      </GlassCard>
+
+      <GlassCard style={styles.section}>
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionIconMint}>
+            <AppText>✦</AppText>
+          </View>
+          <View style={styles.sectionTitle}>
+            <AppText variant="h3">Lo básico</AppText>
+            <AppText tone="muted" variant="caption">
+              Para hablarte de forma más cercana.
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <AppText variant="caption">Nombre</AppText>
+          <TextInput
+            accessibilityLabel="Nombre"
+            autoCapitalize="words"
+            onChangeText={(value) => {
+              setName(value);
+              setSavedAt(null);
+            }}
+            placeholder="Tu nombre"
+            placeholderTextColor={colors.textSubtle}
+            style={styles.input}
+            value={name}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <AppText variant="caption">Idioma</AppText>
+          <View style={styles.row}>
+            {[
+              { value: 'es', label: 'Español' },
+              { value: 'en', label: 'English' },
+            ].map((option) => (
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: language === option.value }}
+                key={option.value}
+                onPress={() => {
+                  setLanguage(option.value);
+                  setSavedAt(null);
+                }}
+                style={[styles.choice, language === option.value && styles.choiceActive]}
+              >
+                <AppText
+                  align="center"
+                  tone={language === option.value ? 'inverse' : 'muted'}
+                  variant="bodyStrong"
+                >
+                  {option.label}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <AppText variant="caption">País</AppText>
+          <TextInput
+            accessibilityLabel="País"
+            autoCapitalize="words"
+            onChangeText={(value) => {
+              setCountry(value);
+              setSavedAt(null);
+            }}
+            placeholder="Honduras"
+            placeholderTextColor={colors.textSubtle}
+            style={styles.input}
+            value={country}
+          />
+        </View>
+
+        <View style={styles.field}>
+          <AppText variant="caption">Zona horaria</AppText>
+          <TextInput
+            accessibilityLabel="Zona horaria"
+            autoCapitalize="none"
+            onChangeText={(value) => {
+              setTimezone(value);
+              setSavedAt(null);
+            }}
+            placeholder="America/Tegucigalpa"
+            placeholderTextColor={colors.textSubtle}
+            style={styles.input}
+            value={timezone}
+          />
+          <AppText tone="subtle" variant="caption">
+            Usamos formato IANA para ajustar recordatorios y misiones.
+          </AppText>
+        </View>
+      </GlassCard>
+
+      <GlassCard style={styles.section} tone="mint">
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionIconSky}>
+            <AppText>☀</AppText>
+          </View>
+          <View style={styles.sectionTitle}>
+            <AppText variant="h3">Tu ritmo</AppText>
+            <AppText tone="muted" variant="caption">
+              Evo acomodará misiones y recordatorios aquí.
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <AppText variant="caption">Días activos</AppText>
+          <View style={styles.daysRow}>
+            {weekdays.map((day) => {
+              const selected = availableDays.includes(day.value);
+              return (
+                <Pressable
+                  accessibilityLabel={day.value}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
+                  key={day.value}
+                  onPress={() => toggleDay(day.value)}
+                  style={[styles.day, selected && styles.dayActive]}
+                >
+                  <AppText tone={selected ? 'inverse' : 'muted'} variant="caption">
+                    {day.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.row}>
+          <View style={styles.timeField}>
+            <AppText variant="caption">Mañana</AppText>
+            <TextInput
+              accessibilityLabel="Horario de mañana"
+              inputMode="text"
+              onChangeText={(value) => {
+                setMorningTime(value);
+                setSavedAt(null);
+              }}
+              placeholder="08:00"
+              placeholderTextColor={colors.textSubtle}
+              style={styles.input}
+              value={morningTime}
+            />
+          </View>
+          <View style={styles.timeField}>
+            <AppText variant="caption">Noche</AppText>
+            <TextInput
+              accessibilityLabel="Horario de noche"
+              inputMode="text"
+              onChangeText={(value) => {
+                setNightTime(value);
+                setSavedAt(null);
+              }}
+              placeholder="21:00"
+              placeholderTextColor={colors.textSubtle}
+              style={styles.input}
+              value={nightTime}
+            />
+          </View>
+        </View>
+      </GlassCard>
+
+      <View style={styles.sectionStandalone}>
+        <View>
+          <AppText variant="h3">Intensidad</AppText>
+          <AppText tone="muted" variant="caption">
+            Puedes cambiarla cuando tu semana cambie.
+          </AppText>
+        </View>
+        <View style={styles.intensityGrid}>
+          {intensityOptions.map((option) => {
+            const selected = intensity === option.value;
+            return (
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                key={option.value}
+                onPress={() => {
+                  setIntensity(option.value);
+                  setSavedAt(null);
+                }}
+                style={styles.intensityPressable}
+              >
+                <GlassCard
+                  style={[styles.intensityCard, selected && styles.intensitySelected]}
+                  tone={option.tone}
+                >
+                  <AppText variant="bodyStrong">{option.title}</AppText>
+                  <AppText tone="muted" variant="caption">
+                    {option.description}
+                  </AppText>
+                </GlassCard>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {error ? (
+        <View accessibilityLiveRegion="polite" style={styles.errorBox}>
+          <AppText tone="coral" variant="caption">
+            {error}
+          </AppText>
+        </View>
+      ) : null}
+      {savedLabel ? (
+        <View accessibilityLiveRegion="polite" style={styles.savedBox}>
+          <AppText tone="mint" variant="caption">
+            ✓ {savedLabel}
+          </AppText>
+        </View>
+      ) : null}
+
+      <AppButton
+        fullWidth
+        label="Guardar preferencias"
+        loading={saving}
+        onPress={save}
+        variant="navy"
+      />
+      <SignOutButton fullWidth variant="ghost" />
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    gap: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  petAvatar: {
+    width: 58,
+    height: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 29,
+    backgroundColor: colors.mintSoft,
+    borderWidth: 2,
+    borderColor: colors.mint,
+  },
+  petFace: {
+    width: 34,
+    height: 26,
+    borderRadius: 14,
+    backgroundColor: colors.white,
+    borderWidth: 4,
+    borderColor: colors.sky,
+  },
+  accountCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.navy,
+  },
+  accountCopy: { flex: 1 },
+  planBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.round,
+    backgroundColor: colors.navySoft,
+  },
+  section: { gap: spacing.lg },
+  sectionStandalone: { gap: spacing.md },
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  sectionTitle: { flex: 1 },
+  sectionIconMint: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.mint,
+  },
+  sectionIconSky: {
+    width: 42,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.skySoft,
+  },
+  field: { gap: spacing.xs },
+  input: {
+    minHeight: 50,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontFamily: fontFamily.body,
+    fontSize: 16,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  choice: {
+    flex: 1,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  choiceActive: {
+    borderColor: colors.navy,
+    backgroundColor: colors.navy,
+  },
+  daysRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.xxs,
+  },
+  day: {
+    width: 39,
+    height: 39,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  dayActive: {
+    backgroundColor: colors.navy,
+    borderColor: colors.navy,
+  },
+  timeField: { flex: 1, gap: spacing.xs },
+  intensityGrid: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  intensityPressable: { flex: 1 },
+  intensityCard: {
+    minHeight: 106,
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  intensitySelected: {
+    borderWidth: 2,
+    borderColor: colors.navy,
+  },
+  errorBox: {
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.coralSoft,
+  },
+  savedBox: {
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.mintSoft,
+  },
+});
