@@ -25,7 +25,7 @@ function readAppEnv(): AppEnv {
 export const env = {
   /** Which environment this bundle targets. Defaults to `development`. */
   appEnv: readAppEnv(),
-  /** Convex deployment URL. Empty until Issue 03 wires Convex. */
+  /** Public Convex deployment URL written by `npx convex dev`. */
   convexUrl: process.env.EXPO_PUBLIC_CONVEX_URL ?? '',
 } as const;
 
