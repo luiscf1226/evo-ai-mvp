@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
+import { authTables } from '@convex-dev/auth/server';
 
 import {
   aiActionTypeValidator,
@@ -34,16 +35,24 @@ const challengeStatusValidator = v.union(
 );
 
 export default defineSchema({
+  ...authTables,
+
   users: defineTable({
-    email: v.string(),
     name: v.string(),
+    image: v.optional(v.string()),
+    email: v.string(),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
     authProvider: v.union(v.literal('email'), v.literal('google'), v.literal('apple')),
     externalAuthId: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
     deletedAt: v.optional(v.number()),
   })
-    .index('by_email', ['email'])
+    .index('email', ['email'])
+    .index('phone', ['phone'])
     .index('by_externalAuthId', ['externalAuthId']),
 
   profiles: defineTable({

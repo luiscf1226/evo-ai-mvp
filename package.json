@@ -23,6 +23,8 @@
     "check": "npm run typecheck && npm run convex:typecheck && npm run lint && npm run format:check"
   },
   "dependencies": {
+    "@auth/core": "^0.41.3",
+    "@convex-dev/auth": "^0.0.94",
     "convex": "^1.42.3",
     "expo": "~57.0.9",
     "expo-constants": "~57.0.8",
@@ -30,6 +32,7 @@
     "expo-image": "~57.0.1",
     "expo-linking": "~57.0.4",
     "expo-router": "~57.0.9",
+    "expo-secure-store": "~57.0.1",
     "expo-splash-screen": "~57.0.5",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.2",
