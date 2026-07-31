@@ -14,6 +14,7 @@
     "convex:health": "convex run health:healthCheck",
     "convex:seed": "convex run seed:catalogItems",
     "convex:seed-status": "convex run seed:catalogSummary",
+    "convex:entitlements-check": "convex run subscriptions:verifyPlanMatrix",
     "convex:typecheck": "tsc -p convex/tsconfig.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

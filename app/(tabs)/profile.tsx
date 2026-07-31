@@ -82,6 +82,7 @@ export default function ProfileTabScreen() {
 
 function ProfileForm({ profile }: { profile: ProfileData }) {
   const updateProfile = useMutation(api.profiles.updateProfile);
+  const entitlements = useQuery(api.subscriptions.getEntitlements);
   const [name, setName] = useState(profile.name);
   const [language, setLanguage] = useState(profile.language);
   const [country, setCountry] = useState(profile.country);
@@ -183,6 +184,40 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           </AppText>
         </View>
       </GlassCard>
+
+      {entitlements ? (
+        <GlassCard style={styles.entitlementCard} tone="sky">
+          <View style={styles.entitlementHeading}>
+            <View>
+              <AppText variant="h3">Tu ritmo incluido</AppText>
+              <AppText tone="muted" variant="caption">
+                Límites actuales de tu plan {entitlements.plan.toUpperCase()}.
+              </AppText>
+            </View>
+            <AppText tone="sky">◎</AppText>
+          </View>
+          <View style={styles.entitlementRow}>
+            <View style={styles.entitlementStat}>
+              <AppText variant="numeric">{entitlements.limits.activeGoals.allowance}</AppText>
+              <AppText tone="muted" variant="caption">
+                metas activas
+              </AppText>
+            </View>
+            <View style={styles.entitlementStat}>
+              <AppText variant="numeric">{entitlements.limits.aiActions.allowance}</AppText>
+              <AppText tone="muted" variant="caption">
+                acciones IA / mes
+              </AppText>
+            </View>
+            <View style={styles.entitlementStat}>
+              <AppText variant="numeric">{entitlements.limits.coinEarnings.allowance}</AppText>
+              <AppText tone="muted" variant="caption">
+                coins / semana
+              </AppText>
+            </View>
+          </View>
+        </GlassCard>
+      ) : null}
 
       <GlassCard style={styles.section}>
         <View style={styles.sectionHeading}>
@@ -457,6 +492,24 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.round,
     backgroundColor: colors.navySoft,
+  },
+  entitlementCard: { gap: spacing.md },
+  entitlementHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  entitlementRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  entitlementStat: {
+    flex: 1,
+    minHeight: 82,
+    justifyContent: 'center',
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
   },
   section: { gap: spacing.lg },
   sectionStandalone: { gap: spacing.md },
