@@ -6,6 +6,7 @@ import {
   aiActionTypeValidator,
   catalogItemValidator,
   growthAreaTypeValidator,
+  intensityLevelValidator,
   planValidator,
   weekdayValidator,
 } from './validators';
@@ -68,7 +69,7 @@ export default defineSchema({
         endTime: v.string(),
       }),
     ),
-    intensityLevel: v.union(v.literal('gentle'), v.literal('balanced'), v.literal('ambitious')),
+    intensityLevel: intensityLevelValidator,
     onboardingCompleted: v.boolean(),
     morningReminderTime: v.optional(v.string()),
     nightReminderTime: v.optional(v.string()),

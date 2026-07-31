@@ -19,6 +19,12 @@ export const weekdayValidator = v.union(
   v.literal('sunday'),
 );
 
+export const intensityLevelValidator = v.union(
+  v.literal('soft'),
+  v.literal('balanced'),
+  v.literal('intense'),
+);
+
 export const catalogTargetValidator = v.union(v.literal('avatar'), v.literal('pet'));
 
 export const catalogItemTypeValidator = v.union(
