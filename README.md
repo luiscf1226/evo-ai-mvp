@@ -17,6 +17,122 @@ The core experience is:
 5. Missions disappear after completion.
 6. XP, coins, streaks, progress, and unlocks update.
 
+## MVP Stack
+
+- React Native `0.86` + Expo SDK `57`
+- TypeScript (strict)
+- Expo Router (file-based routing)
+- Convex (backend and database)
+- React Native Reanimated
+- Expo Notifications
+- RevenueCat
+
+AI calls are controlled from the backend through usage limits. XP, coins, streaks, rewards, payments, and unlocks should be backend logic and should not require AI calls.
+
+## Requirements
+
+- Node.js 20 or newer (developed on 22)
+- npm 10 or newer
+- iOS: **Xcode 26 or newer** (Swift tools 6.2) plus an installed iOS Simulator runtime
+- Android: Android Studio with an emulator or a device
+
+Expo SDK 57 builds `ExpoModulesJSI` from a Swift package that declares Swift tools `6.2.0`. On Xcode 16.4 (Swift 6.1) the native build fails with `package 'apple' is using Swift tools version 6.2.0 but the installed version is 6.1.0`, and Expo Go 57 crashes at startup inside `react-native-worklets`. Metro, TypeScript, linting and the web target all work on the older toolchain — only the native iOS build needs Xcode 26.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env
+```
+
+Then fill in `.env`. Only non-secret values belong there: Expo inlines every `EXPO_PUBLIC_*` variable into the client bundle. Secrets (AI provider keys, webhook secrets) live in the Convex deployment environment.
+
+| Variable                 | Required | Description                                |
+| ------------------------ | -------- | ------------------------------------------ |
+| `EXPO_PUBLIC_APP_ENV`    | no       | `development` \| `preview` \| `production` |
+| `EXPO_PUBLIC_CONVEX_URL` | later    | Convex deployment URL, wired in Issue 03   |
+
+Read env values through `lib/env.ts` instead of touching `process.env` directly.
+
+## Commands
+
+| Command                | What it does                                                     |
+| ---------------------- | ---------------------------------------------------------------- |
+| `npm start`            | Start the Metro dev server (press `i` / `a` to open a simulator) |
+| `npm run ios`          | Build and run the native iOS app on a simulator                  |
+| `npm run android`      | Build and run the native Android app                             |
+| `npm run web`          | Run the app in a browser                                         |
+| `npm run typecheck`    | `tsc --noEmit`                                                   |
+| `npm run lint`         | ESLint                                                           |
+| `npm run lint:fix`     | ESLint with autofix                                              |
+| `npm run format`       | Prettier write                                                   |
+| `npm run format:check` | Prettier check                                                   |
+| `npm run check`        | typecheck + lint + format check                                  |
+
+### Running on iOS
+
+`npm run ios` runs `expo prebuild` and builds the native project. Two gotchas seen on macOS:
+
+1. If `pod install` fails with a Unicode/encoding error, the shell locale is not UTF-8:
+
+   ```bash
+   export LANG=en_US.UTF-8
+   ```
+
+2. If `xcodebuild` reports `Unable to find a destination matching the provided destination specifier`, the installed simulator runtime is older than the Xcode SDK. Install a matching one:
+
+   ```bash
+   xcodebuild -downloadPlatform iOS
+   ```
+
+The generated `ios/` and `android/` folders are build output and are git-ignored — never edit them by hand. Native configuration belongs in `app.json`.
+
+## Project Structure
+
+```text
+app/                      # Expo Router routes (file-based)
+  _layout.tsx             # Root stack + providers
+  index.tsx               # Temporary entry screen
+  +not-found.tsx
+  (auth)/
+    welcome.tsx           # Pantalla 1 - Bienvenida       -> Issues 02, 05
+    sign-in.tsx           # Sign in / sign up             -> Issue 05
+  (onboarding)/
+    setup.tsx             # Pantalla 2 - areas y objetivo -> Issues 09-10
+    plan-preview.tsx      # Pantalla 3 - plan por IA      -> Issues 12-13
+  (tabs)/                 # Home | Progreso | Amigos | Perfil
+    index.tsx             # Pantalla 4 - Pet Mission Hub  -> Issues 18-20
+    progress.tsx          # Pantalla 5 - progreso         -> Issues 24-25
+    friends.tsx           # Pantalla 6a - amigos y retos  -> Issues 28-29
+    profile.tsx           # Pantalla 6b - perfil          -> Issues 06, 26, 32
+components/
+  ui/                     # Shared primitives          -> Issue 02
+  pet/                    # Pet states and animations
+  missions/               # Mission cards and bubbles
+  gamification/           # XP, coins, streaks, levels
+  avatar/                 # Non-human avatar
+convex/                   # Convex schema and functions -> Issues 03-04
+lib/
+  theme/                  # Design tokens              -> Issue 02
+  constants/              # routes.ts, placeholder palette
+  utils/
+  env.ts                  # Typed public env access
+assets/                   # Images and app icons
+```
+
+The route graph mirrors the 6-screen validation prototype (`prototipo_6_pantallas_evo_ai.md`) so screens can be implemented without route churn. Main navigation is 4 tabs: Home, Progreso, Amigos, Perfil.
+
+### Routing conventions
+
+- Routes live in `app/` and are grouped with Expo Router groups: `(auth)`, `(onboarding)`, `(tabs)`.
+- Navigate with the constants in `lib/constants/routes.ts`, not with hardcoded strings.
+- Typed routes are enabled (`experiments.typedRoutes`), so `Href` values are checked at compile time.
+- Path alias: `@/` maps to the repo root, e.g. `import { ROUTES } from '@/lib/constants/routes'`.
+
+## Current Status
+
+Foundation (Issue 01) is in place: Expo + TypeScript app, Expo Router with the base route groups, folder structure, linting/formatting, and env var support. Screens are intentional placeholders — the visual theme lands in Issue 02 and the pet-first Home in Issues 18-20.
+
 ## Main Docs
 
 - `especificacion_tecnica_funcional_mvp_app_crecimiento_ia.md`
@@ -25,31 +141,12 @@ The core experience is:
 - `prototipo_6_pantallas_evo_ai.md`
 - `github_issues_plan_evo_ai_mvp.md`
 
-## MVP Stack
-
-- React Native
-- Expo
-- TypeScript
-- Convex
-- Expo Router
-- React Native Reanimated
-- Expo Notifications
-- RevenueCat
-
 ## Plans
 
 - Free
 - Pro
 - Max
 
-AI calls are controlled from the backend through usage limits. XP, coins, streaks, rewards, payments, and unlocks should be backend logic and should not require AI calls.
-
 ## Assets
 
-MVP visual assets are in:
-
-- `assets/mvp/`
-
-## Current Status
-
-This repository currently contains the product specification, system design, prototype plan, visual references, and GitHub Issues roadmap for building the MVP.
+MVP visual assets are in `assets/mvp/`. App icon and splash images are in `assets/images/`.

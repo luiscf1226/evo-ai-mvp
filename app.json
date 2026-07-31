@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Evo AI",
+    "slug": "evo-ai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "evoai",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/images/icon.png",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.evoai.app"
+    },
+    "android": {
+      "package": "com.evoai.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F7FAFF",
+        "foregroundImage": "./assets/images/icon.png"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7FAFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 180
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
