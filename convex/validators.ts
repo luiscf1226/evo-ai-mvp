@@ -1,0 +1,77 @@
+import { v } from 'convex/values';
+
+export const planValidator = v.union(v.literal('free'), v.literal('pro'), v.literal('max'));
+
+export const growthAreaTypeValidator = v.union(
+  v.literal('health_wellness'),
+  v.literal('career_studies'),
+  v.literal('relationships_social'),
+  v.literal('personal_growth'),
+);
+
+export const weekdayValidator = v.union(
+  v.literal('monday'),
+  v.literal('tuesday'),
+  v.literal('wednesday'),
+  v.literal('thursday'),
+  v.literal('friday'),
+  v.literal('saturday'),
+  v.literal('sunday'),
+);
+
+export const catalogTargetValidator = v.union(v.literal('avatar'), v.literal('pet'));
+
+export const catalogItemTypeValidator = v.union(
+  v.literal('skin'),
+  v.literal('accessory'),
+  v.literal('aura'),
+  v.literal('background'),
+  v.literal('badge'),
+  v.literal('effect'),
+  v.literal('animation'),
+);
+
+export const catalogRarityValidator = v.union(
+  v.literal('common'),
+  v.literal('rare'),
+  v.literal('epic'),
+  v.literal('legendary'),
+);
+
+export const catalogUnlockRequirementValidator = v.union(
+  v.literal('none'),
+  v.literal('level'),
+  v.literal('streak'),
+  v.literal('goal'),
+  v.literal('challenge'),
+  v.literal('plan'),
+  v.literal('coins'),
+);
+
+export const catalogItemValidator = v.object({
+  slug: v.string(),
+  targetType: catalogTargetValidator,
+  name: v.string(),
+  description: v.string(),
+  itemType: catalogItemTypeValidator,
+  rarity: catalogRarityValidator,
+  planRequired: planValidator,
+  coinPrice: v.number(),
+  unlockRequirementType: catalogUnlockRequirementValidator,
+  unlockRequirementValue: v.optional(v.number()),
+  assetUrl: v.string(),
+  isActive: v.boolean(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+});
+
+export const aiActionTypeValidator = v.union(
+  v.literal('plan_generation'),
+  v.literal('plan_regeneration'),
+  v.literal('morning_checkin'),
+  v.literal('night_reflection'),
+  v.literal('coach_message'),
+  v.literal('weekly_summary'),
+  v.literal('challenge_generation'),
+  v.literal('speech_to_text'),
+);

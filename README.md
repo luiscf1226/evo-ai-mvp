@@ -50,32 +50,34 @@ The first Convex command configures a development deployment, generates the type
 
 Then fill in any remaining values in `.env`. Only non-secret values belong there: Expo inlines every `EXPO_PUBLIC_*` variable into the client bundle. Secrets (AI provider keys, webhook secrets) live in the Convex deployment environment.
 
-| Variable                 | Required | Description                                |
-| ------------------------ | -------- | ------------------------------------------ |
-| `EXPO_PUBLIC_APP_ENV`    | no       | `development` \| `preview` \| `production` |
+| Variable                 | Required | Description                                  |
+| ------------------------ | -------- | -------------------------------------------- |
+| `EXPO_PUBLIC_APP_ENV`    | no       | `development` \| `preview` \| `production`   |
 | `EXPO_PUBLIC_CONVEX_URL` | yes      | Public Convex URL; generated in `.env.local` |
 
 Read env values through `lib/env.ts` instead of touching `process.env` directly.
 
 ## Commands
 
-| Command                | What it does                                                     |
-| ---------------------- | ---------------------------------------------------------------- |
-| `npm start`            | Start the Metro dev server (press `i` / `a` to open a simulator) |
-| `npm run ios`          | Build and run the native iOS app on a simulator                  |
-| `npm run android`      | Build and run the native Android app                             |
-| `npm run web`          | Run the app in a browser                                         |
-| `npm run convex:dev`   | Start Convex, push changes, and watch backend files               |
-| `npm run convex:once`  | Push Convex once and exit                                          |
-| `npm run convex:codegen` | Regenerate `convex/_generated/`                                 |
-| `npm run convex:health` | Execute `health:healthCheck` against the dev deployment          |
-| `npm run convex:typecheck` | Typecheck the Convex runtime project                          |
-| `npm run typecheck`    | `tsc --noEmit`                                                   |
-| `npm run lint`         | ESLint                                                           |
-| `npm run lint:fix`     | ESLint with autofix                                              |
-| `npm run format`       | Prettier write                                                   |
-| `npm run format:check` | Prettier check                                                   |
-| `npm run check`        | typecheck + lint + format check                                  |
+| Command                      | What it does                                                     |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `npm start`                  | Start the Metro dev server (press `i` / `a` to open a simulator) |
+| `npm run ios`                | Build and run the native iOS app on a simulator                  |
+| `npm run android`            | Build and run the native Android app                             |
+| `npm run web`                | Run the app in a browser                                         |
+| `npm run convex:dev`         | Start Convex, push changes, and watch backend files              |
+| `npm run convex:once`        | Push Convex once and exit                                        |
+| `npm run convex:codegen`     | Regenerate `convex/_generated/`                                  |
+| `npm run convex:health`      | Execute `health:healthCheck` against the dev deployment          |
+| `npm run convex:seed`        | Idempotently create the starter Free/Pro/Max catalog             |
+| `npm run convex:seed-status` | Show catalog totals by plan and avatar/pet target                |
+| `npm run convex:typecheck`   | Typecheck the Convex runtime project                             |
+| `npm run typecheck`          | `tsc --noEmit`                                                   |
+| `npm run lint`               | ESLint                                                           |
+| `npm run lint:fix`           | ESLint with autofix                                              |
+| `npm run format`             | Prettier write                                                   |
+| `npm run format:check`       | Prettier check                                                   |
+| `npm run check`              | typecheck + lint + format check                                  |
 
 ### Running Convex locally
 
@@ -108,6 +110,15 @@ Expected result:
   "version": 1
 }
 ```
+
+Bootstrap the starter avatar and pet catalog after the backend is running:
+
+```bash
+npm run convex:seed
+npm run convex:seed-status
+```
+
+The seed is safe to run repeatedly. It creates or reconciles six prototype-aligned items: one avatar item and one pet item for each Free, Pro, and Max plan. The mutation is internal, so app clients cannot invoke catalog administration.
 
 Run `npx convex login` before `npm run convex:dev` if you want to link this checkout to a cloud Convex project instead. Generated files in `convex/_generated/` are committed because they provide the end-to-end API types used by the app.
 
@@ -156,7 +167,9 @@ components/
   gamification/           # XP, coins, streaks, levels
   avatar/                 # Non-human avatar
 convex/
-  schema.ts               # Initial validated schema   -> Issue 03
+  schema.ts               # Typed MVP data model       -> Issue 04
+  validators.ts           # Shared domain validators   -> Issue 04
+  seed.ts                 # Starter catalog seed       -> Issue 04
   health.ts               # Backend health query       -> Issue 03
   _generated/             # Checked-in typed API
 lib/
@@ -178,7 +191,7 @@ The route graph mirrors the 6-screen validation prototype (`prototipo_6_pantalla
 
 ## Current Status
 
-Foundation Issues 01-03 are in place: Expo + TypeScript and routing, the shared pet-first visual system, and a working Convex provider/schema/query pipeline. The temporary style guide shows live backend health when a deployment URL is configured. Product screens remain intentional placeholders for their owning feature issues.
+Foundation Issues 01-04 are in place: Expo + TypeScript and routing, the shared pet-first visual system, a working Convex provider/query pipeline, and the typed MVP data model with its initial avatar/pet catalog. The temporary style guide shows live backend health when a deployment URL is configured. Product screens remain intentional placeholders for their owning feature issues.
 
 ## Main Docs
 

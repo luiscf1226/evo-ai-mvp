@@ -12,6 +12,8 @@
     "convex:once": "convex dev --once",
     "convex:codegen": "convex codegen",
     "convex:health": "convex run health:healthCheck",
+    "convex:seed": "convex run seed:catalogItems",
+    "convex:seed-status": "convex run seed:catalogSummary",
     "convex:typecheck": "tsc -p convex/tsconfig.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
