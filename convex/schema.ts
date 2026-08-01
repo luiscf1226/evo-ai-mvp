@@ -9,6 +9,8 @@ import {
   intensityLevelValidator,
   missionDifficultyValidator,
   missionImportanceValidator,
+  missionSourceValidator,
+  missionStatusValidator,
   onboardingAvatarStyleValidator,
   onboardingPetStyleValidator,
   planValidator,
@@ -20,15 +22,6 @@ const goalStatusValidator = v.union(
   v.literal('active'),
   v.literal('paused'),
   v.literal('completed'),
-  v.literal('archived'),
-);
-
-const missionStatusValidator = v.union(
-  v.literal('pending'),
-  v.literal('active_today'),
-  v.literal('completed'),
-  v.literal('postponed'),
-  v.literal('skipped'),
   v.literal('archived'),
 );
 
@@ -185,12 +178,7 @@ export default defineSchema({
     xpReward: v.number(),
     coinReward: v.number(),
     status: missionStatusValidator,
-    source: v.union(
-      v.literal('ai_plan'),
-      v.literal('ai_adjustment'),
-      v.literal('manual'),
-      v.literal('challenge'),
-    ),
+    source: missionSourceValidator,
     completedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
