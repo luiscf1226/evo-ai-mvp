@@ -9,6 +9,7 @@ import {
   intensityLevelValidator,
   missionDifficultyValidator,
   missionImportanceValidator,
+  missionStatusValidator,
   onboardingAvatarStyleValidator,
   onboardingPetStyleValidator,
   planValidator,
@@ -20,15 +21,6 @@ const goalStatusValidator = v.union(
   v.literal('active'),
   v.literal('paused'),
   v.literal('completed'),
-  v.literal('archived'),
-);
-
-const missionStatusValidator = v.union(
-  v.literal('pending'),
-  v.literal('active_today'),
-  v.literal('completed'),
-  v.literal('postponed'),
-  v.literal('skipped'),
   v.literal('archived'),
 );
 
@@ -200,6 +192,7 @@ export default defineSchema({
     .index('by_userId_and_status_and_date', ['userId', 'status', 'date'])
     .index('by_status_and_date', ['status', 'date'])
     .index('by_goalId_and_date', ['goalId', 'date'])
+    .index('by_milestoneId', ['milestoneId'])
     .index('by_challengeId_and_status', ['challengeId', 'status']),
 
   conversations: defineTable({

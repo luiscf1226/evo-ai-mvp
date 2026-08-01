@@ -6,6 +6,7 @@ import { getPlanLimits, type Plan } from './lib/entitlements';
 import { getUsagePeriodStart } from './lib/timeWindows';
 import {
   assertCanUseAI,
+  awardCoinsForUser,
   canEarnCoins,
   canRegeneratePlan,
   canUseAI,
@@ -233,70 +234,9 @@ export const awardCoins = internalMutation({
     weeklyRemaining: v.number(),
     coinEventId: v.id('coinEvents'),
     reused: v.boolean(),
+    capped: v.boolean(),
   }),
-  handler: async (ctx, args) => {
-    validateUsageMetadata({ requestId: args.requestId });
-    const requestId = args.requestId.trim();
-    const existing = await ctx.db
-      .query('coinEvents')
-      .withIndex('by_userId_and_requestId', (queryBuilder) =>
-        queryBuilder.eq('userId', args.userId).eq('requestId', requestId),
-      )
-      .unique();
-    if (existing) {
-      const progress = await ctx.db
-        .query('userProgress')
-        .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', args.userId))
-        .unique();
-      const summary = await canEarnCoins(ctx, args.userId, 1);
-      return {
-        coinBalance: progress?.coinBalance ?? 0,
-        weeklyRemaining: summary.remaining,
-        coinEventId: existing._id,
-        reused: true,
-      };
-    }
-
-    const authorization = await canEarnCoins(ctx, args.userId, args.amount);
-    if (!authorization.allowed) {
-      throw new ConvexError({
-        code: 'WEEKLY_COIN_LIMIT_REACHED',
-        plan: authorization.plan,
-        limit: authorization.limit,
-        remaining: authorization.remaining,
-      });
-    }
-    if (args.description.trim().length < 2 || args.description.length > 160) {
-      throw new ConvexError({ code: 'INVALID_COIN_DESCRIPTION' });
-    }
-
-    const progress = await ctx.db
-      .query('userProgress')
-      .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', args.userId))
-      .unique();
-    if (!progress) throw new ConvexError({ code: 'PROGRESS_NOT_FOUND' });
-
-    const now = Date.now();
-    const coinBalance = progress.coinBalance + args.amount;
-    const coinEventId = await ctx.db.insert('coinEvents', {
-      userId: args.userId,
-      requestId,
-      sourceType: args.sourceType,
-      sourceId: args.sourceId,
-      amount: args.amount,
-      direction: 'earn',
-      description: args.description.trim(),
-      createdAt: now,
-    });
-    await ctx.db.patch(progress._id, { coinBalance, updatedAt: now });
-
-    return {
-      coinBalance,
-      weeklyRemaining: authorization.remaining - args.amount,
-      coinEventId,
-      reused: false,
-    };
-  },
+  handler: async (ctx, args) => awardCoinsForUser(ctx, args),
 });
 
 const summaryQuotaValidator = v.object({

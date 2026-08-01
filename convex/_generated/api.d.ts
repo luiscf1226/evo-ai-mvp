@@ -10,10 +10,13 @@
 
 import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
+import type * as gamification from "../gamification.js";
+import type * as goals from "../goals.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
 import type * as lib_entitlements from "../lib/entitlements.js";
 import type * as lib_timeWindows from "../lib/timeWindows.js";
+import type * as missions from "../missions.js";
 import type * as onboarding from "../onboarding.js";
 import type * as planActivation from "../planActivation.js";
 import type * as planGenerator from "../planGenerator.js";
@@ -21,6 +24,8 @@ import type * as planPreviewStore from "../planPreviewStore.js";
 import type * as profiles from "../profiles.js";
 import type * as seed from "../seed.js";
 import type * as services_aiService from "../services/aiService.js";
+import type * as services_gamificationService from "../services/gamificationService.js";
+import type * as services_goalProgressService from "../services/goalProgressService.js";
 import type * as services_planGeneratorService from "../services/planGeneratorService.js";
 import type * as services_usageLimitService from "../services/usageLimitService.js";
 import type * as subscriptions from "../subscriptions.js";
@@ -37,10 +42,13 @@ import type {
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   auth: typeof auth;
+  gamification: typeof gamification;
+  goals: typeof goals;
   health: typeof health;
   http: typeof http;
   "lib/entitlements": typeof lib_entitlements;
   "lib/timeWindows": typeof lib_timeWindows;
+  missions: typeof missions;
   onboarding: typeof onboarding;
   planActivation: typeof planActivation;
   planGenerator: typeof planGenerator;
@@ -48,6 +56,8 @@ declare const fullApi: ApiFromModules<{
   profiles: typeof profiles;
   seed: typeof seed;
   "services/aiService": typeof services_aiService;
+  "services/gamificationService": typeof services_gamificationService;
+  "services/goalProgressService": typeof services_goalProgressService;
   "services/planGeneratorService": typeof services_planGeneratorService;
   "services/usageLimitService": typeof services_usageLimitService;
   subscriptions: typeof subscriptions;

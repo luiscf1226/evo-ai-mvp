@@ -12,7 +12,12 @@ import {
 import { getUsagePeriodStart } from '../lib/timeWindows';
 
 export type AIActionType = Doc<'aiUsage'>['actionType'];
+export type CoinSourceType = Extract<
+  Doc<'coinEvents'>['sourceType'],
+  'mission' | 'challenge' | 'streak'
+>;
 type ReadContext = Pick<QueryCtx | MutationCtx, 'db'>;
+type WriteContext = Pick<MutationCtx, 'db'>;
 
 const AI_ACTION_CREDIT_COSTS: Record<Exclude<AIActionType, 'speech_to_text'>, number> = {
   coach_message: 1,
@@ -47,7 +52,7 @@ export function getAIActionCreditCost(actionType: AIActionType, durationSeconds?
   return Math.max(1, Math.ceil(seconds / 60));
 }
 
-async function getUserTimezone(ctx: ReadContext, userId: Id<'users'>) {
+export async function getUserTimezone(ctx: ReadContext, userId: Id<'users'>) {
   const profile = await ctx.db
     .query('profiles')
     .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', userId))
@@ -316,6 +321,99 @@ export async function getUsageSummaryForUser(
       remaining: coinSummary.remaining,
       period: 'week' as const,
     },
+  };
+}
+
+export type AwardCoinsArgs = {
+  userId: Id<'users'>;
+  requestId: string;
+  amount: number;
+  sourceType: CoinSourceType;
+  sourceId?: Id<'missions'> | Id<'challenges'>;
+  description: string;
+};
+
+export type AwardCoinsResult = {
+  coinBalance: number;
+  weeklyRemaining: number;
+  coinEventId: Id<'coinEvents'>;
+  reused: boolean;
+  capped: boolean;
+};
+
+/**
+ * Shared coin-award logic used both by the `usageLimits.awardCoins` internalMutation
+ * (invoked via `ctx.runMutation` from actions) and directly by mutations, such as
+ * `missions.completeMission`, that cannot call another mutation through `ctx.runMutation`.
+ */
+export async function awardCoinsForUser(
+  ctx: WriteContext,
+  args: AwardCoinsArgs,
+): Promise<AwardCoinsResult> {
+  if (args.requestId.trim().length < 8 || args.requestId.length > 128) {
+    throw new ConvexError({ code: 'INVALID_REQUEST_ID' });
+  }
+  const requestId = args.requestId.trim();
+  const existing = await ctx.db
+    .query('coinEvents')
+    .withIndex('by_userId_and_requestId', (queryBuilder) =>
+      queryBuilder.eq('userId', args.userId).eq('requestId', requestId),
+    )
+    .unique();
+  if (existing) {
+    const progress = await ctx.db
+      .query('userProgress')
+      .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', args.userId))
+      .unique();
+    const summary = await canEarnCoins(ctx, args.userId, 1);
+    return {
+      coinBalance: progress?.coinBalance ?? 0,
+      weeklyRemaining: summary.remaining,
+      coinEventId: existing._id,
+      reused: true,
+      capped: false,
+    };
+  }
+
+  const authorization = await canEarnCoins(ctx, args.userId, args.amount);
+  if (!authorization.allowed) {
+    throw new ConvexError({
+      code: 'WEEKLY_COIN_LIMIT_REACHED',
+      plan: authorization.plan,
+      limit: authorization.limit,
+      remaining: authorization.remaining,
+    });
+  }
+  if (args.description.trim().length < 2 || args.description.length > 160) {
+    throw new ConvexError({ code: 'INVALID_COIN_DESCRIPTION' });
+  }
+
+  const progress = await ctx.db
+    .query('userProgress')
+    .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', args.userId))
+    .unique();
+  if (!progress) throw new ConvexError({ code: 'PROGRESS_NOT_FOUND' });
+
+  const now = Date.now();
+  const coinBalance = progress.coinBalance + args.amount;
+  const coinEventId = await ctx.db.insert('coinEvents', {
+    userId: args.userId,
+    requestId,
+    sourceType: args.sourceType,
+    sourceId: args.sourceId,
+    amount: args.amount,
+    direction: 'earn',
+    description: args.description.trim(),
+    createdAt: now,
+  });
+  await ctx.db.patch(progress._id, { coinBalance, updatedAt: now });
+
+  return {
+    coinBalance,
+    weeklyRemaining: authorization.remaining - args.amount,
+    coinEventId,
+    reused: false,
+    capped: false,
   };
 }
 
