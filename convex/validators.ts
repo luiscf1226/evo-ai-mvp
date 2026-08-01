@@ -78,6 +78,7 @@ export const aiActionTypeValidator = v.union(
   v.literal('night_reflection'),
   v.literal('coach_message'),
   v.literal('weekly_summary'),
+  v.literal('monthly_analysis'),
   v.literal('challenge_generation'),
   v.literal('speech_to_text'),
 );

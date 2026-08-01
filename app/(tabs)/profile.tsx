@@ -83,6 +83,7 @@ export default function ProfileTabScreen() {
 function ProfileForm({ profile }: { profile: ProfileData }) {
   const updateProfile = useMutation(api.profiles.updateProfile);
   const entitlements = useQuery(api.subscriptions.getEntitlements);
+  const usageSummary = useQuery(api.usageLimits.getUsageSummary, {});
   const [name, setName] = useState(profile.name);
   const [language, setLanguage] = useState(profile.language);
   const [country, setCountry] = useState(profile.country);
@@ -204,15 +205,19 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
               </AppText>
             </View>
             <View style={styles.entitlementStat}>
-              <AppText variant="numeric">{entitlements.limits.aiActions.allowance}</AppText>
+              <AppText variant="numeric">
+                {usageSummary?.credits.remaining ?? entitlements.limits.aiActions.allowance}
+              </AppText>
               <AppText tone="muted" variant="caption">
-                acciones IA / mes
+                créditos IA restantes
               </AppText>
             </View>
             <View style={styles.entitlementStat}>
-              <AppText variant="numeric">{entitlements.limits.coinEarnings.allowance}</AppText>
+              <AppText variant="numeric">
+                {usageSummary?.coins.remaining ?? entitlements.limits.coinEarnings.allowance}
+              </AppText>
               <AppText tone="muted" variant="caption">
-                coins / semana
+                coins restantes
               </AppText>
             </View>
           </View>
