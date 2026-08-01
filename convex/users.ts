@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 
 import { mutation, query } from './_generated/server';
+import { checkUnlocksForUser } from './services/rewardService';
 
 const sessionStateValidator = v.union(
   v.null(),
@@ -148,6 +149,8 @@ export const ensureCurrentUser = mutation({
       });
       createdRecords += 1;
     }
+
+    createdRecords += (await checkUnlocksForUser(ctx, userId, now)).length;
 
     return {
       createdRecords,

@@ -20,6 +20,7 @@
     "convex:missions-check": "convex run missions:verifyMissionEngineCases",
     "convex:gamification-check": "convex run gamification:verifyGamificationCases",
     "convex:goal-progress-check": "convex run goals:verifyGoalProgressCases",
+    "convex:rewards-check": "convex run rewards:verifyUnlockCases",
     "convex:typecheck": "tsc -p convex/tsconfig.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
