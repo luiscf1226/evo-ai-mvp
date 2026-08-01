@@ -13,12 +13,14 @@ import {
   recalculateGoalProgressForUser,
   recalculateMilestoneProgressForUser,
 } from './services/goalProgressService';
+import { checkUnlocksForUser } from './services/rewardService';
 import { awardCoinsForUser, getUserTimezone } from './services/usageLimitService';
 import { getUsagePeriodStart } from './lib/timeWindows';
 import {
   missionDifficultyValidator,
   missionImportanceValidator,
   missionValidator,
+  catalogItemDocumentValidator,
 } from './validators';
 
 type DatabaseContext = Pick<QueryCtx | MutationCtx, 'db'>;
@@ -192,6 +194,7 @@ const completeMissionResultValidator = v.object({
   longestStreak: v.number(),
   goalProgressPercent: v.optional(v.number()),
   milestoneProgressPercent: v.optional(v.number()),
+  newlyUnlocked: v.array(catalogItemDocumentValidator),
 });
 
 /** Completing an already-completed mission is a no-op — no double rewards. */
@@ -221,6 +224,7 @@ export const completeMission = mutation({
         longestStreak: progress?.longestStreak ?? 0,
         goalProgressPercent: goal?.progressPercent,
         milestoneProgressPercent: milestone?.progressPercent,
+        newlyUnlocked: [],
       };
     }
     if (mission.status === 'archived') {
@@ -268,6 +272,7 @@ export const completeMission = mutation({
       ctx,
       mission,
     );
+    const newlyUnlocked = await checkUnlocksForUser(ctx, userId, now);
 
     const updatedMission = await ctx.db.get(mission._id);
     if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
@@ -284,6 +289,7 @@ export const completeMission = mutation({
       longestStreak: streakResult.longestStreak,
       goalProgressPercent,
       milestoneProgressPercent,
+      newlyUnlocked,
     };
   },
 });

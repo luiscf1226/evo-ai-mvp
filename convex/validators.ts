@@ -133,6 +133,25 @@ export const catalogItemValidator = v.object({
   updatedAt: v.number(),
 });
 
+export const catalogItemDocumentValidator = v.object({
+  _id: v.id('catalogItems'),
+  _creationTime: v.number(),
+  slug: v.string(),
+  targetType: catalogTargetValidator,
+  name: v.string(),
+  description: v.string(),
+  itemType: catalogItemTypeValidator,
+  rarity: catalogRarityValidator,
+  planRequired: planValidator,
+  coinPrice: v.number(),
+  unlockRequirementType: catalogUnlockRequirementValidator,
+  unlockRequirementValue: v.optional(v.number()),
+  assetUrl: v.string(),
+  isActive: v.boolean(),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+});
+
 export const aiActionTypeValidator = v.union(
   v.literal('plan_generation'),
   v.literal('plan_regeneration'),

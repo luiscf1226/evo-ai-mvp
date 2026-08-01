@@ -103,16 +103,16 @@ describe('Convex backend functions', () => {
     const t = convexTest(schema, modules);
 
     await expect(t.mutation(internal.seed.catalogItems)).resolves.toEqual({
-      inserted: 6,
+      inserted: 10,
       updated: 0,
       unchanged: 0,
-      total: 6,
+      total: 10,
     });
     await expect(t.mutation(internal.seed.catalogItems)).resolves.toEqual({
       inserted: 0,
       updated: 0,
-      unchanged: 6,
-      total: 6,
+      unchanged: 10,
+      total: 10,
     });
     const starter = await t.run((ctx) =>
       ctx.db
@@ -124,13 +124,13 @@ describe('Convex backend functions', () => {
     await expect(t.mutation(internal.seed.catalogItems)).resolves.toEqual({
       inserted: 0,
       updated: 1,
-      unchanged: 5,
-      total: 6,
+      unchanged: 9,
+      total: 10,
     });
     await expect(t.query(api.seed.catalogSummary)).resolves.toEqual({
-      total: 6,
-      byPlan: { free: 2, pro: 2, max: 2 },
-      byTarget: { avatar: 3, pet: 3 },
+      total: 10,
+      byPlan: { free: 5, pro: 3, max: 2 },
+      byTarget: { avatar: 5, pet: 5 },
     });
   });
 
