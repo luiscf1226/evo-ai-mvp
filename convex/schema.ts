@@ -7,6 +7,8 @@ import {
   catalogItemValidator,
   growthAreaTypeValidator,
   intensityLevelValidator,
+  missionDifficultyValidator,
+  missionImportanceValidator,
   onboardingAvatarStyleValidator,
   onboardingPetStyleValidator,
   planValidator,
@@ -100,6 +102,34 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index('by_userId', ['userId']),
 
+  planPreviews: defineTable({
+    userId: v.id('users'),
+    draftGoalId: v.id('goals'),
+    requestId: v.string(),
+    generationNumber: v.number(),
+    generationType: v.union(v.literal('initial'), v.literal('regeneration')),
+    goal: v.object({ title: v.string(), description: v.string() }),
+    monthlyMilestone: v.object({ title: v.string(), description: v.string() }),
+    weeklyMilestone: v.object({ title: v.string(), description: v.string() }),
+    missions: v.array(
+      v.object({
+        title: v.string(),
+        description: v.string(),
+        estimatedMinutes: v.number(),
+        difficulty: missionDifficultyValidator,
+        importance: missionImportanceValidator,
+        xpReward: v.number(),
+        coinReward: v.number(),
+      }),
+    ),
+    status: v.union(v.literal('ready'), v.literal('activated'), v.literal('superseded')),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_userId_and_requestId', ['userId', 'requestId'])
+    .index('by_draftGoalId_and_status', ['draftGoalId', 'status']),
+
   goals: defineTable({
     userId: v.id('users'),
     areaId: v.id('growthAreas'),
@@ -149,8 +179,8 @@ export default defineSchema({
     description: v.string(),
     date: v.number(),
     estimatedMinutes: v.number(),
-    difficulty: v.union(v.literal('easy'), v.literal('medium'), v.literal('hard')),
-    importance: v.union(v.literal('low'), v.literal('medium'), v.literal('high')),
+    difficulty: missionDifficultyValidator,
+    importance: missionImportanceValidator,
     xpReward: v.number(),
     coinReward: v.number(),
     status: missionStatusValidator,

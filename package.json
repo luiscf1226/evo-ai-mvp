@@ -16,6 +16,7 @@
     "convex:seed-status": "convex run seed:catalogSummary",
     "convex:entitlements-check": "convex run subscriptions:verifyPlanMatrix",
     "convex:usage-check": "convex run usageLimits:verifyUsageLimitCases",
+    "convex:plan-check": "convex run planGenerator:verifyPlanNormalization",
     "convex:typecheck": "tsc -p convex/tsconfig.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

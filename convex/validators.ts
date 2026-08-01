@@ -21,6 +21,18 @@ export const onboardingAvatarStyleValidator = v.union(
   v.literal('lavender'),
 );
 
+export const missionDifficultyValidator = v.union(
+  v.literal('easy'),
+  v.literal('medium'),
+  v.literal('hard'),
+);
+
+export const missionImportanceValidator = v.union(
+  v.literal('low'),
+  v.literal('medium'),
+  v.literal('high'),
+);
+
 export const weekdayValidator = v.union(
   v.literal('monday'),
   v.literal('tuesday'),
