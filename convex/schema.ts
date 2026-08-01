@@ -282,13 +282,16 @@ export default defineSchema({
     requestId: v.optional(v.string()),
     sourceType: v.union(
       v.literal('mission'),
+      v.literal('reflection'),
       v.literal('challenge'),
       v.literal('streak'),
       v.literal('catalog_purchase'),
       v.literal('refund'),
       v.literal('admin_adjustment'),
     ),
-    sourceId: v.optional(v.union(v.id('missions'), v.id('challenges'), v.id('catalogItems'))),
+    sourceId: v.optional(
+      v.union(v.id('missions'), v.id('checkIns'), v.id('challenges'), v.id('catalogItems')),
+    ),
     amount: v.number(),
     direction: v.union(
       v.literal('earn'),

@@ -243,6 +243,14 @@ describe('HomeTabScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/morning-checkin');
   });
 
+  it('opens the night reflection from Home', () => {
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Reflexión nocturna' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/night-reflection');
+  });
+
   it('opens the progress and profile quick actions', () => {
     const screen = render(<HomeTabScreen />);
 

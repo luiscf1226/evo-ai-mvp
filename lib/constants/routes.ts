@@ -37,5 +37,7 @@ export const ROUTES = {
     coach: '/(tabs)/coach',
     /** Check-in guiado para ajustar el día. */
     morningCheckIn: '/(tabs)/morning-checkin',
+    /** Reflexión privada para cerrar el día. */
+    nightReflection: '/(tabs)/night-reflection',
   },
 } as const;

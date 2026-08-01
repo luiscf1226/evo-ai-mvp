@@ -336,6 +336,12 @@ function HomeContent() {
         />
         <AppButton
           fullWidth
+          label="Reflexión nocturna"
+          onPress={() => router.push(ROUTES.tabs.nightReflection)}
+          variant="secondary"
+        />
+        <AppButton
+          fullWidth
           label="Hablar con Evo"
           onPress={() => router.push(ROUTES.tabs.coach)}
           style={styles.talkButton}
