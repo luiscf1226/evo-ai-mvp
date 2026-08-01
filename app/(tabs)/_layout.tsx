@@ -75,6 +75,10 @@ export default function TabsLayout() {
           name="morning-checkin"
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Check-in de mañana' }}
         />
+        <Tabs.Screen
+          name="customization"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Personalización' }}
+        />
       </Tabs>
     </AuthRouteGate>
   );

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SignOutButton } from '@/components/auth';
@@ -82,6 +83,7 @@ export default function ProfileTabScreen() {
 }
 
 function ProfileForm({ profile }: { profile: ProfileData }) {
+  const router = useRouter();
   const updateProfile = useMutation(api.profiles.updateProfile);
   const entitlements = useQuery(api.subscriptions.getEntitlements);
   const usageSummary = useQuery(api.usageLimits.getUsageSummary, {});
@@ -185,6 +187,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           </AppText>
         </View>
       </GlassCard>
+
+      <AppButton
+        accessibilityLabel="Personalizar avatar y pet"
+        fullWidth
+        label="Personalizar avatar y pet"
+        onPress={() => router.push('/customization')}
+        variant="secondary"
+      />
 
       {entitlements ? (
         <GlassCard style={styles.entitlementCard} tone="sky">
