@@ -40,7 +40,8 @@ Went through the `add-feature` skill: clarifying questions were asked and answer
 written and approved. That approved plan is reproduced in full below — follow it, don't re-plan.
 
 **Decisions the user already made (do not re-litigate):**
-1. Trigger scope: wire only the 2 *live* in-app triggers (AI/message limit, Pro/Max-locked item) +
+
+1. Trigger scope: wire only the 2 _live_ in-app triggers (AI/message limit, Pro/Max-locked item) +
    a persistent "Ver planes" CTA in Profile. Goal-limit and regeneration-limit triggers stay inside
    onboarding untouched (no real surface exists outside onboarding today). Friend-challenges trigger
    is skipped entirely — that feature doesn't exist yet (#28/#29 are still placeholders).
