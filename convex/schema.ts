@@ -246,6 +246,7 @@ export default defineSchema({
 
   coinEvents: defineTable({
     userId: v.id('users'),
+    requestId: v.optional(v.string()),
     sourceType: v.union(
       v.literal('mission'),
       v.literal('challenge'),
@@ -267,6 +268,7 @@ export default defineSchema({
   })
     .index('by_userId', ['userId'])
     .index('by_userId_and_createdAt', ['userId', 'createdAt'])
+    .index('by_userId_and_requestId', ['userId', 'requestId'])
     .index('by_userId_and_direction_and_createdAt', ['userId', 'direction', 'createdAt']),
 
   avatarStates: defineTable({
@@ -351,14 +353,21 @@ export default defineSchema({
   aiUsage: defineTable({
     userId: v.id('users'),
     actionType: aiActionTypeValidator,
+    status: v.union(v.literal('reserved'), v.literal('succeeded'), v.literal('failed')),
+    creditCost: v.number(),
+    requestId: v.optional(v.string()),
+    goalId: v.optional(v.id('goals')),
+    durationSeconds: v.optional(v.number()),
     modelUsed: v.string(),
     inputTokenEstimate: v.number(),
     outputTokenEstimate: v.number(),
     costEstimate: v.number(),
+    errorCode: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index('by_userId', ['userId'])
     .index('by_userId_and_createdAt', ['userId', 'createdAt'])
+    .index('by_userId_and_requestId', ['userId', 'requestId'])
     .index('by_userId_and_actionType_and_createdAt', ['userId', 'actionType', 'createdAt']),
 
   friendships: defineTable({

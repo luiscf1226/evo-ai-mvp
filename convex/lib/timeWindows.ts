@@ -1,0 +1,82 @@
+export type UsagePeriod = 'day' | 'week' | 'month';
+
+type DateParts = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function getFormatter(timezone: string) {
+  const cached = formatters.get(timezone);
+  if (cached) return cached;
+
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
+  formatters.set(timezone, formatter);
+  return formatter;
+}
+
+function getZonedParts(timestamp: number, timezone: string): DateParts {
+  const parts = getFormatter(timezone).formatToParts(new Date(timestamp));
+  const values = Object.fromEntries(
+    parts.filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]),
+  );
+
+  return {
+    year: Number(values.year),
+    month: Number(values.month),
+    day: Number(values.day),
+    hour: Number(values.hour),
+    minute: Number(values.minute),
+    second: Number(values.second),
+  };
+}
+
+function getTimezoneOffset(timestamp: number, timezone: string) {
+  const parts = getZonedParts(timestamp, timezone);
+  const roundedTimestamp = Math.floor(timestamp / 1000) * 1000;
+  return (
+    Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) -
+    roundedTimestamp
+  );
+}
+
+function localMidnightToUtc(year: number, month: number, day: number, timezone: string) {
+  const localAsUtc = Date.UTC(year, month - 1, day);
+  const firstGuess = localAsUtc - getTimezoneOffset(localAsUtc, timezone);
+  return localAsUtc - getTimezoneOffset(firstGuess, timezone);
+}
+
+/** Returns the UTC timestamp for the user's local calendar boundary. Weeks start Monday. */
+export function getUsagePeriodStart(timestamp: number, period: UsagePeriod, timezone: string) {
+  const current = getZonedParts(timestamp, timezone);
+  let year = current.year;
+  let month = current.month;
+  let day = current.day;
+
+  if (period === 'month') {
+    day = 1;
+  } else if (period === 'week') {
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const daysSinceMonday = (weekday + 6) % 7;
+    const monday = new Date(Date.UTC(year, month - 1, day - daysSinceMonday));
+    year = monday.getUTCFullYear();
+    month = monday.getUTCMonth() + 1;
+    day = monday.getUTCDate();
+  }
+
+  return localMidnightToUtc(year, month, day, timezone);
+}

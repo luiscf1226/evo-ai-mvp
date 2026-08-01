@@ -12,9 +12,12 @@ import type * as auth from "../auth.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
 import type * as lib_entitlements from "../lib/entitlements.js";
+import type * as lib_timeWindows from "../lib/timeWindows.js";
 import type * as profiles from "../profiles.js";
 import type * as seed from "../seed.js";
+import type * as services_usageLimitService from "../services/usageLimitService.js";
 import type * as subscriptions from "../subscriptions.js";
+import type * as usageLimits from "../usageLimits.js";
 import type * as users from "../users.js";
 import type * as validators from "../validators.js";
 
@@ -29,9 +32,12 @@ declare const fullApi: ApiFromModules<{
   health: typeof health;
   http: typeof http;
   "lib/entitlements": typeof lib_entitlements;
+  "lib/timeWindows": typeof lib_timeWindows;
   profiles: typeof profiles;
   seed: typeof seed;
+  "services/usageLimitService": typeof services_usageLimitService;
   subscriptions: typeof subscriptions;
+  usageLimits: typeof usageLimits;
   users: typeof users;
   validators: typeof validators;
 }>;
