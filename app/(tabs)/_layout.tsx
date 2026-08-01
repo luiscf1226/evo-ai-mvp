@@ -71,6 +71,10 @@ export default function TabsLayout() {
           name="coach"
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Hablar con Evo' }}
         />
+        <Tabs.Screen
+          name="morning-checkin"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Check-in de mañana' }}
+        />
       </Tabs>
     </AuthRouteGate>
   );

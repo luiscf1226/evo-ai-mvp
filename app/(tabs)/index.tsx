@@ -330,6 +330,12 @@ function HomeContent() {
       <View style={styles.primaryActions}>
         <AppButton
           fullWidth
+          label="Check-in de mañana"
+          onPress={() => router.push(ROUTES.tabs.morningCheckIn)}
+          variant="secondary"
+        />
+        <AppButton
+          fullWidth
           label="Hablar con Evo"
           onPress={() => router.push(ROUTES.tabs.coach)}
           style={styles.talkButton}

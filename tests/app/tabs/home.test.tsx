@@ -235,6 +235,14 @@ describe('HomeTabScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/coach');
   });
 
+  it('opens the morning check-in from Home', () => {
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Check-in de mañana' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/morning-checkin');
+  });
+
   it('opens the progress and profile quick actions', () => {
     const screen = render(<HomeTabScreen />);
 

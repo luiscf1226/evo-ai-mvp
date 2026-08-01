@@ -89,6 +89,41 @@ function extractAssistantMessage(data: AIJsonValue) {
   throw new ConvexError({ code: 'COACH_RESPONSE_INVALID' });
 }
 
+function buildMockCoachResponse(
+  content: string,
+  context: { petName: string; missionTitles: string[] },
+): AIJsonValue {
+  const normalized = content.toLocaleLowerCase('es');
+  const firstMission = context.missionTitles[0] ?? 'tu paso más corto de hoy';
+
+  if (normalized.includes('pequeñ') || normalized.includes('difícil')) {
+    return {
+      message: `Hagamos “${firstMission}” más liviana: dedica solo dos minutos a abrir el camino. Si al terminar quieres parar, ese inicio ya cuenta.`,
+      tone: 'practical',
+      suggestedReplies: ['Sí, solo dos minutos', 'Prefiero moverla', 'Dame otra opción'],
+    };
+  }
+  if (normalized.includes('ánimo') || normalized.includes('animo')) {
+    return {
+      message: `No necesitas sentirte listo para avanzar. Ya hiciste algo importante al decirlo; elige una acción mínima y ${context.petName} se queda contigo.`,
+      tone: 'encouraging',
+      suggestedReplies: ['Voy a intentarlo', 'Recuérdame mi misión', 'Necesito una pausa'],
+    };
+  }
+  if (normalized.includes('empez')) {
+    return {
+      message: `Empecemos por “${firstMission}”. Prepara únicamente lo necesario para el primer minuto y dime cuando esté listo.`,
+      tone: 'practical',
+      suggestedReplies: ['Ya está listo', 'Hazlo más pequeño', 'Cambiar de misión'],
+    };
+  }
+  return {
+    message: `Te escucho. Para avanzar con “${firstMission}”, elijamos juntos una acción concreta que puedas hacer ahora sin exigirte de más.`,
+    tone: 'calm',
+    suggestedReplies: ['Ayúdame a elegir', 'Hazlo más pequeño', 'Necesito ánimo'],
+  };
+}
+
 export const createConversation = mutation({
   args: { type: conversationTypeValidator },
   returns: conversationValidator,
@@ -288,12 +323,19 @@ export const sendCoachMessage = action({
         .join('\n'),
       responseSchema: {
         type: 'object',
-        properties: { message: { type: 'string' } },
-        required: ['message'],
+        properties: {
+          message: { type: 'string' },
+          tone: { type: 'string', enum: ['calm', 'encouraging', 'practical'] },
+          suggestedReplies: {
+            type: 'array',
+            items: { type: 'string' },
+            minItems: 2,
+            maxItems: 3,
+          },
+        },
+        required: ['message', 'tone', 'suggestedReplies'],
       },
-      mockResponse: {
-        message: 'Estoy contigo. Elijamos un paso tan pequeño que puedas empezarlo ahora.',
-      },
+      mockResponse: buildMockCoachResponse(content, context),
     });
     if (!result.ok) return { ok: false, error: result.error };
 
