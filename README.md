@@ -87,6 +87,9 @@ out of product services.
 | `npm run convex:seed`        | Idempotently create the starter Free/Pro/Max catalog             |
 | `npm run convex:seed-status` | Show catalog totals by plan and avatar/pet target                |
 | `npm run convex:typecheck`   | Typecheck the Convex runtime project                             |
+| `npm test`                   | Run the Jest unit and backend integration test suite             |
+| `npm run test:watch`         | Re-run affected tests while files change                         |
+| `npm run test:coverage`      | Run tests and write the coverage report to `coverage/`           |
 | `npm run typecheck`          | `tsc --noEmit`                                                   |
 | `npm run lint`               | ESLint                                                           |
 | `npm run lint:fix`           | ESLint with autofix                                              |
