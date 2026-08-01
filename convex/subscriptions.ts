@@ -1,7 +1,7 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
-import { v } from 'convex/values';
+import { ConvexError, v } from 'convex/values';
 
-import { internalQuery, query } from './_generated/server';
+import { internalQuery, mutation, query } from './_generated/server';
 import {
   PLAN_LIMITS,
   assertUsageWithinLimit,
@@ -104,6 +104,48 @@ export const getEntitlements = query({
     const userId = await requireCurrentUserId(ctx);
     const plan = await getCurrentPlan(ctx, userId);
     return { plan, limits: getPlanLimits(plan) };
+  },
+});
+
+/** Every plan's limits, for rendering the paywall's Free/Pro/Max comparison from a single source of truth. */
+export const getPlanCatalog = query({
+  args: {},
+  returns: v.object({
+    free: limitsValidator,
+    pro: limitsValidator,
+    max: limitsValidator,
+  }),
+  handler: async (ctx) => {
+    await requireCurrentUserId(ctx);
+    return {
+      free: getPlanLimits('free'),
+      pro: getPlanLimits('pro'),
+      max: getPlanLimits('max'),
+    };
+  },
+});
+
+/**
+ * Lets the app switch its own plan in dev builds for testing, without RevenueCat (#27).
+ * Refuses outside deployments that explicitly opt in via ALLOW_PLAN_OVERRIDE, so it stays
+ * inert even if a dev build ends up pointed at a real production deployment.
+ */
+export const setDevPlan = mutation({
+  args: { plan: planValidator },
+  returns: v.object({ plan: planValidator }),
+  handler: async (ctx, args) => {
+    if (process.env.ALLOW_PLAN_OVERRIDE !== 'true') {
+      throw new ConvexError({ code: 'DEV_PLAN_OVERRIDE_DISABLED' });
+    }
+    const userId = await requireCurrentUserId(ctx);
+    const subscription = await ctx.db
+      .query('subscriptions')
+      .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', userId))
+      .unique();
+    if (!subscription) throw new ConvexError({ code: 'SUBSCRIPTION_NOT_FOUND' });
+
+    await ctx.db.patch(subscription._id, { plan: args.plan, updatedAt: Date.now() });
+    return { plan: args.plan };
   },
 });
 

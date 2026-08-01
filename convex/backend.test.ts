@@ -8,6 +8,7 @@ import * as conversationsModule from './conversations';
 import * as customizationModule from './customization';
 import * as healthModule from './health';
 import * as homeModule from './home';
+import { getUsagePeriodEnd } from './lib/timeWindows';
 import * as onboardingModule from './onboarding';
 import * as planActivationModule from './planActivation';
 import * as planGeneratorModule from './planGenerator';
@@ -572,6 +573,34 @@ describe('Convex backend functions', () => {
     });
   });
 
+  it('returns the plan catalog and gates setDevPlan behind ALLOW_PLAN_OVERRIDE', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated } = await bootstrapUser(t);
+
+    await expect(authenticated.query(api.subscriptions.getPlanCatalog)).resolves.toMatchObject({
+      free: { aiActions: { allowance: 20, period: 'month' }, petMessages: { period: 'week' } },
+      pro: { aiActions: { allowance: 120, period: 'month' }, petMessages: { period: 'month' } },
+      max: { aiActions: { allowance: 400, period: 'month' }, petMessages: { period: 'month' } },
+    });
+
+    await expect(
+      authenticated.mutation(api.subscriptions.setDevPlan, { plan: 'pro' }),
+    ).rejects.toThrow('DEV_PLAN_OVERRIDE_DISABLED');
+
+    const original = process.env.ALLOW_PLAN_OVERRIDE;
+    process.env.ALLOW_PLAN_OVERRIDE = 'true';
+    try {
+      await expect(
+        authenticated.mutation(api.subscriptions.setDevPlan, { plan: 'pro' }),
+      ).resolves.toEqual({ plan: 'pro' });
+      await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
+        plan: 'pro',
+      });
+    } finally {
+      process.env.ALLOW_PLAN_OVERRIDE = original;
+    }
+  });
+
   it('reserves and finalizes AI usage idempotently', async () => {
     const t = convexTest(schema, modules);
     const { userId, authenticated } = await bootstrapUser(t);
@@ -1070,10 +1099,46 @@ describe('Convex backend functions', () => {
       required: 3,
       progressPercent: 67,
     });
-    expect(state.usage).toEqual({ aiRemaining: 3 });
+    expect(state.usage).toEqual({
+      aiRemaining: 3,
+      period: 'week',
+      resetsAt: getUsagePeriodEnd(now, 'week', 'America/Tegucigalpa'),
+    });
     expect(state.petMessage).toContain('Llevas 2 días avanzando');
     expect(JSON.stringify(state)).not.toContain('Grace');
     expect(usageAfter).toEqual(usageBefore);
+  });
+
+  it('binds usage.period to the tighter of the two AI quotas per plan', async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(internal.seed.catalogItems);
+    const now = Date.now();
+
+    const { authenticated: freeUser } = await bootstrapUser(t);
+    const freeState = await freeUser.query(api.home.getHomeState);
+    expect(freeState.usage).toEqual({
+      aiRemaining: 5,
+      period: 'week',
+      resetsAt: getUsagePeriodEnd(now, 'week', 'America/Tegucigalpa'),
+    });
+
+    const { userId: proUserId, authenticated: proUser } = await bootstrapUser(t);
+    await setPlanForTest(t, proUserId, 'pro');
+    const proState = await proUser.query(api.home.getHomeState);
+    expect(proState.usage).toEqual({
+      aiRemaining: 60,
+      period: 'month',
+      resetsAt: getUsagePeriodEnd(now, 'month', 'America/Tegucigalpa'),
+    });
+
+    const { userId: maxUserId, authenticated: maxUser } = await bootstrapUser(t);
+    await setPlanForTest(t, maxUserId, 'max');
+    const maxState = await maxUser.query(api.home.getHomeState);
+    expect(maxState.usage).toEqual({
+      aiRemaining: 200,
+      period: 'month',
+      resetsAt: getUsagePeriodEnd(now, 'month', 'America/Tegucigalpa'),
+    });
   });
 
   it('returns a friendly Home empty state and requires authentication', async () => {

@@ -80,3 +80,23 @@ export function getUsagePeriodStart(timestamp: number, period: UsagePeriod, time
 
   return localMidnightToUtc(year, month, day, timezone);
 }
+
+/** Returns the UTC timestamp for the start of the period *after* the one containing `timestamp`. */
+export function getUsagePeriodEnd(timestamp: number, period: UsagePeriod, timezone: string) {
+  const start = getUsagePeriodStart(timestamp, period, timezone);
+  const { year, month, day } = getZonedParts(start, timezone);
+
+  const next =
+    period === 'day'
+      ? new Date(Date.UTC(year, month - 1, day + 1))
+      : period === 'week'
+        ? new Date(Date.UTC(year, month - 1, day + 7))
+        : new Date(Date.UTC(year, month - 1 + 1, 1));
+
+  return localMidnightToUtc(
+    next.getUTCFullYear(),
+    next.getUTCMonth() + 1,
+    next.getUTCDate(),
+    timezone,
+  );
+}
