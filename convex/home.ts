@@ -4,7 +4,7 @@ import { ConvexError, v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
 import { query } from './_generated/server';
-import { getUsagePeriodStart } from './lib/timeWindows';
+import { getUsagePeriodEnd, getUsagePeriodStart } from './lib/timeWindows';
 import { getUserProgressSummary } from './services/gamificationService';
 import { clampPercent, getPrimaryActiveGoal } from './services/goalProgressService';
 import {
@@ -86,6 +86,8 @@ const homeStateValidator = v.object({
   ),
   usage: v.object({
     aiRemaining: v.number(),
+    period: v.union(v.literal('week'), v.literal('month')),
+    resetsAt: v.number(),
   }),
   petMessage: v.string(),
 });
@@ -108,6 +110,24 @@ function buildPetMessage(completedToday: number, actionableToday: number, curren
     return '¡Completaste tus misiones de hoy! Tómate un momento para celebrar.';
   }
   return 'No tienes misiones para hoy. Podemos preparar el próximo pequeño paso cuando quieras.';
+}
+
+/**
+ * `aiRemaining` is the winner of `Math.min(credits, petMessages)`; `period`/`resetsAt`
+ * describe whichever of those two quotas actually produced that number (ties favor
+ * petMessages, the more specific and actionable quota) so the client can render an
+ * accurate "resets in N days" upsell instead of a bare count.
+ */
+function buildUsageWindow(usage: Awaited<ReturnType<typeof getUsageSummaryForUser>>, now: number) {
+  const petMessagesBinds = usage.actions.petMessages.remaining <= usage.credits.remaining;
+  const period: 'week' | 'month' =
+    petMessagesBinds && usage.actions.petMessages.period === 'week' ? 'week' : 'month';
+
+  return {
+    aiRemaining: Math.min(usage.credits.remaining, usage.actions.petMessages.remaining),
+    period,
+    resetsAt: getUsagePeriodEnd(now, period, usage.timezone),
+  };
 }
 
 async function getTodayMissionState(ctx: QueryCtx, userId: Id<'users'>, now: number) {
@@ -264,9 +284,7 @@ export const getHomeState = query({
         : null,
       missions,
       nextReward: await getNextReward(ctx, userId, catalog),
-      usage: {
-        aiRemaining: Math.min(usage.credits.remaining, usage.actions.petMessages.remaining),
-      },
+      usage: buildUsageWindow(usage, now),
       petMessage: buildPetMessage(
         missionState.completedToday,
         missions.length,
