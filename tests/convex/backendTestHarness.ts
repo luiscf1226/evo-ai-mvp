@@ -1,0 +1,175 @@
+import { convexTest, type TestConvex } from 'convex-test';
+
+import { api, internal } from '../../convex/_generated/api';
+import * as generatedApiModule from '../../convex/_generated/api.js';
+import type { Id } from '../../convex/_generated/dataModel';
+import * as checkInsModule from '../../convex/checkIns';
+import * as conversationsModule from '../../convex/conversations';
+import * as customizationModule from '../../convex/customization';
+import * as healthModule from '../../convex/health';
+import * as homeModule from '../../convex/home';
+import * as onboardingModule from '../../convex/onboarding';
+import * as planActivationModule from '../../convex/planActivation';
+import * as planGeneratorModule from '../../convex/planGenerator';
+import * as planPreviewStoreModule from '../../convex/planPreviewStore';
+import * as profilesModule from '../../convex/profiles';
+import * as progressModule from '../../convex/progress';
+import * as reflectionsModule from '../../convex/reflections';
+import schema from '../../convex/schema';
+import * as seedModule from '../../convex/seed';
+import * as subscriptionsModule from '../../convex/subscriptions';
+import * as usageLimitsModule from '../../convex/usageLimits';
+import * as usersModule from '../../convex/users';
+
+export const modules = {
+  './_generated/api.js': async () => generatedApiModule,
+  './checkIns.ts': async () => checkInsModule,
+  './conversations.ts': async () => conversationsModule,
+  './customization.ts': async () => customizationModule,
+  './health.ts': async () => healthModule,
+  './home.ts': async () => homeModule,
+  './onboarding.ts': async () => onboardingModule,
+  './planActivation.ts': async () => planActivationModule,
+  './planGenerator.ts': async () => planGeneratorModule,
+  './planPreviewStore.ts': async () => planPreviewStoreModule,
+  './profiles.ts': async () => profilesModule,
+  './progress.ts': async () => progressModule,
+  './reflections.ts': async () => reflectionsModule,
+  './seed.ts': async () => seedModule,
+  './subscriptions.ts': async () => subscriptionsModule,
+  './usageLimits.ts': async () => usageLimitsModule,
+  './users.ts': async () => usersModule,
+};
+
+export async function insertUser(t: ReturnType<typeof convexTest>, name = 'Ada') {
+  return t.run((ctx) =>
+    ctx.db.insert('users', {
+      name,
+      email: `${name.toLowerCase()}@example.test`,
+      authProvider: 'email',
+      createdAt: 1,
+      updatedAt: 1,
+    }),
+  );
+}
+
+export async function bootstrapUser(t: ReturnType<typeof convexTest>) {
+  const userId = await insertUser(t);
+  const authenticated = t.withIdentity({ subject: userId });
+  await authenticated.mutation(api.users.ensureCurrentUser, {
+    timezone: 'America/Tegucigalpa',
+  });
+  return { userId, authenticated };
+}
+
+/** Grants ownership of a seeded catalog item directly, bypassing unlock-eligibility checks. */
+export async function unlockItemForTest(
+  t: TestConvex<typeof schema>,
+  userId: Id<'users'>,
+  slug: string,
+) {
+  return t.run(async (ctx) => {
+    const item = await ctx.db
+      .query('catalogItems')
+      .withIndex('by_slug', (builder) => builder.eq('slug', slug))
+      .unique();
+    if (!item) throw new Error(`Missing catalog item fixture: ${slug}`);
+    await ctx.db.insert('userInventory', {
+      userId,
+      itemId: item._id,
+      unlockedAt: Date.now(),
+      unlockSource: 'admin',
+      isEquipped: false,
+    });
+    return item;
+  });
+}
+
+export async function setPlanForTest(
+  t: TestConvex<typeof schema>,
+  userId: Id<'users'>,
+  plan: 'free' | 'pro' | 'max',
+) {
+  await t.run(async (ctx) => {
+    const subscription = await ctx.db
+      .query('subscriptions')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .unique();
+    if (!subscription) throw new Error('Missing subscription fixture');
+    await ctx.db.patch(subscription._id, { plan, updatedAt: Date.now() });
+  });
+}
+
+export async function createOnboardingPlan(
+  authenticated: ReturnType<ReturnType<typeof convexTest>['withIdentity']>,
+) {
+  await authenticated.mutation(api.onboarding.saveSelectedAreas, {
+    selectedAreas: ['personal_growth', 'career_studies'],
+  });
+  const goal = await authenticated.mutation(api.onboarding.createDraftGoal, {
+    goalText: 'Leer veinte minutos todos los días para aprender más.',
+  });
+  await authenticated.mutation(api.onboarding.saveOnboardingPreferences, {
+    petStyle: 'spark',
+    avatarStyle: 'lavender',
+    currentStep: 4,
+  });
+  return goal.goalId;
+}
+
+export function previewPlan() {
+  return {
+    goal: { title: 'Leer a diario', description: 'Crear constancia con la lectura.' },
+    monthlyMilestone: {
+      title: 'Terminar un libro',
+      description: 'Completar un libro durante el mes.',
+    },
+    weeklyMilestone: {
+      title: 'Leer tres capítulos',
+      description: 'Avanzar tres capítulos esta semana.',
+    },
+    missions: [1, 2, 3].map((number) => ({
+      title: `Misión ${number}`,
+      description: `Completar el paso ${number}.`,
+      estimatedMinutes: 10,
+      difficulty: 'easy' as const,
+      importance: 'high' as const,
+      xpReward: 15,
+      coinReward: 3,
+    })),
+  };
+}
+
+export async function insertMorningMissions(
+  t: ReturnType<typeof convexTest>,
+  userId: Id<'users'>,
+  minutes: number[],
+) {
+  return t.run(async (ctx) => {
+    const now = Date.now();
+    const missionIds: Id<'missions'>[] = [];
+    for (const [index, estimatedMinutes] of minutes.entries()) {
+      missionIds.push(
+        await ctx.db.insert('missions', {
+          userId,
+          title: `Misión matutina ${index + 1}`,
+          description: `Paso matutino ${index + 1}.`,
+          date: now,
+          estimatedMinutes,
+          difficulty: 'easy',
+          importance: index === 0 ? 'high' : 'medium',
+          xpReward: 10,
+          coinReward: 2,
+          status: 'active_today',
+          source: 'manual',
+          createdAt: now + index,
+          updatedAt: now + index,
+        }),
+      );
+    }
+    return missionIds;
+  });
+}
+
+export { api, convexTest, internal, schema };
+export type { Id };
