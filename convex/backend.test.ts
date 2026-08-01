@@ -9,6 +9,7 @@ import * as planActivationModule from './planActivation';
 import * as planGeneratorModule from './planGenerator';
 import * as planPreviewStoreModule from './planPreviewStore';
 import * as profilesModule from './profiles';
+import * as progressModule from './progress';
 import schema from './schema';
 import * as seedModule from './seed';
 import * as subscriptionsModule from './subscriptions';
@@ -24,6 +25,7 @@ const modules = {
   './planGenerator.ts': async () => planGeneratorModule,
   './planPreviewStore.ts': async () => planPreviewStoreModule,
   './profiles.ts': async () => profilesModule,
+  './progress.ts': async () => progressModule,
   './seed.ts': async () => seedModule,
   './subscriptions.ts': async () => subscriptionsModule,
   './usageLimits.ts': async () => usageLimitsModule,
@@ -785,5 +787,134 @@ describe('Convex backend functions', () => {
       missions: [],
       petMessage: '¡Completaste tus misiones de hoy! Tómate un momento para celebrar.',
     });
+  });
+
+  it('aggregates an isolated Progress overview with main goal, evolution state, and rewards', async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(internal.seed.catalogItems);
+    const { userId, authenticated } = await bootstrapUser(t);
+    const otherUserId = await insertUser(t, 'Grace');
+
+    await t.run(async (ctx) => {
+      const progress = await ctx.db
+        .query('userProgress')
+        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+        .unique();
+      if (!progress) throw new Error('Missing progress fixture');
+      await ctx.db.patch(progress._id, {
+        totalXp: 40,
+        level: 1,
+        currentStreak: 2,
+        longestStreak: 2,
+        weeklyXp: 40,
+        monthlyXp: 40,
+        coinBalance: 12,
+      });
+
+      const areaId = await ctx.db.insert('growthAreas', {
+        userId,
+        type: 'personal_growth',
+        title: 'Crecimiento personal',
+        description: 'Crear hábitos sostenibles.',
+        isActive: true,
+        createdAt: 1,
+      });
+      await ctx.db.insert('goals', {
+        userId,
+        areaId,
+        title: 'Leer todos los días',
+        description: 'Meta principal.',
+        obstacles: [],
+        status: 'active',
+        progressPercent: 35,
+        priority: 10,
+        createdByAI: true,
+        createdAt: 2,
+        updatedAt: 2,
+      });
+
+      const otherAreaId = await ctx.db.insert('growthAreas', {
+        userId: otherUserId,
+        type: 'career_studies',
+        title: 'Trabajo',
+        description: 'Datos de otra persona.',
+        isActive: true,
+        createdAt: 1,
+      });
+      await ctx.db.insert('goals', {
+        userId: otherUserId,
+        areaId: otherAreaId,
+        title: 'Meta privada de Grace',
+        description: 'Nunca debe filtrarse.',
+        obstacles: [],
+        status: 'active',
+        progressPercent: 99,
+        priority: 999,
+        createdByAI: false,
+        createdAt: 1,
+        updatedAt: 1,
+      });
+    });
+
+    await expect(t.query(api.progress.getProgressOverview)).rejects.toThrow('AUTH_REQUIRED');
+    const overview = await authenticated.query(api.progress.getProgressOverview);
+
+    expect(overview.progress).toEqual({
+      level: 1,
+      totalXp: 40,
+      xpIntoLevel: 40,
+      xpToNextLevel: 60,
+      coinBalance: 12,
+      currentStreak: 2,
+      longestStreak: 2,
+      weeklyXp: 40,
+    });
+    expect(overview.mainGoal).toMatchObject({ title: 'Leer todos los días', progressPercent: 35 });
+    expect(overview.avatar).toMatchObject({
+      baseForm: 'evo-mint',
+      equippedItems: [expect.objectContaining({ slug: 'avatar-evo-mint-starter' })],
+    });
+    expect(overview.pet).toMatchObject({
+      petType: 'orbit',
+      name: 'Orbit',
+      equippedItems: [expect.objectContaining({ slug: 'pet-orbit-starter' })],
+    });
+    expect(overview.nextReward).toMatchObject({
+      item: { slug: 'pet-steady-star-streak-3' },
+      requirementType: 'streak',
+      current: 2,
+      required: 3,
+      progressPercent: 67,
+    });
+
+    expect(overview.rewards).toHaveLength(10);
+    expect(overview.rewards.slice(0, 2)).toMatchObject([
+      { unlocked: true, item: { slug: 'avatar-evo-mint-starter' } },
+      { unlocked: true, item: { slug: 'pet-orbit-starter' } },
+    ]);
+    expect(overview.rewards.slice(2).every((entry) => !entry.unlocked)).toBe(true);
+    expect(
+      overview.rewards.find((entry) => entry.item.slug === 'avatar-evo-azure-pro'),
+    ).toMatchObject({ unlocked: false, isUsableWithCurrentPlan: false, lockedReason: 'plan' });
+    expect(
+      overview.rewards.find((entry) => entry.item.slug === 'pet-steady-star-streak-3'),
+    ).toMatchObject({
+      unlocked: false,
+      isUsableWithCurrentPlan: true,
+      lockedReason: 'requirement',
+      requirement: { type: 'streak', current: 2, required: 3, met: false },
+    });
+    expect(JSON.stringify(overview)).not.toContain('Grace');
+  });
+
+  it('returns a friendly Progress empty state with no goal, catalog, or rewards', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated } = await bootstrapUser(t);
+
+    const overview = await authenticated.query(api.progress.getProgressOverview);
+
+    expect(overview.mainGoal).toBeNull();
+    expect(overview.nextReward).toBeNull();
+    expect(overview.rewards).toEqual([]);
   });
 });

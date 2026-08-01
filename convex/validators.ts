@@ -152,6 +152,57 @@ export const catalogItemDocumentValidator = v.object({
   updatedAt: v.number(),
 });
 
+export const petMoodValidator = v.union(
+  v.literal('calm'),
+  v.literal('happy'),
+  v.literal('proud'),
+  v.literal('focused'),
+  v.literal('concerned'),
+  v.literal('sleepy'),
+);
+
+/** Display-ready catalog item: same shape as home.getHomeState / progress.getProgressOverview equipped items. */
+export const appearanceItemValidator = v.object({
+  _id: v.id('catalogItems'),
+  slug: v.string(),
+  name: v.string(),
+  itemType: catalogItemTypeValidator,
+  targetType: catalogTargetValidator,
+  rarity: catalogRarityValidator,
+  assetUrl: v.string(),
+});
+
+export const requirementProgressValidator = v.object({
+  type: catalogUnlockRequirementValidator,
+  current: v.number(),
+  required: v.number(),
+  met: v.boolean(),
+});
+
+export const unlockSourceValidator = v.union(
+  v.literal('starter'),
+  v.literal('plan'),
+  v.literal('purchase'),
+  v.literal('level'),
+  v.literal('streak'),
+  v.literal('challenge'),
+  v.literal('goal'),
+  v.literal('admin'),
+);
+
+/** Shared by rewards.getInventory and progress.getProgressOverview (see services/rewardService.getInventoryForUser). */
+export const inventoryItemValidator = v.object({
+  item: catalogItemDocumentValidator,
+  unlocked: v.boolean(),
+  unlockedAt: v.optional(v.number()),
+  unlockSource: v.optional(unlockSourceValidator),
+  isEquipped: v.boolean(),
+  isUsableWithCurrentPlan: v.boolean(),
+  lockedReason: v.optional(v.union(v.literal('plan'), v.literal('requirement'))),
+  requirement: requirementProgressValidator,
+  progressPercent: v.number(),
+});
+
 export const aiActionTypeValidator = v.union(
   v.literal('plan_generation'),
   v.literal('plan_regeneration'),

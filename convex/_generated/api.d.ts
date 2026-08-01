@@ -23,6 +23,7 @@ import type * as planActivation from "../planActivation.js";
 import type * as planGenerator from "../planGenerator.js";
 import type * as planPreviewStore from "../planPreviewStore.js";
 import type * as profiles from "../profiles.js";
+import type * as progress from "../progress.js";
 import type * as rewards from "../rewards.js";
 import type * as seed from "../seed.js";
 import type * as services_aiService from "../services/aiService.js";
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   planGenerator: typeof planGenerator;
   planPreviewStore: typeof planPreviewStore;
   profiles: typeof profiles;
+  progress: typeof progress;
   rewards: typeof rewards;
   seed: typeof seed;
   "services/aiService": typeof services_aiService;
