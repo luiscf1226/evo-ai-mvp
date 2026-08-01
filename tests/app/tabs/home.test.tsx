@@ -124,7 +124,24 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Prepara tus tenis')).toBeTruthy();
     expect(screen.getByText('Correr mi primera 5K')).toBeTruthy();
     expect(screen.getByText('Aura menta')).toBeTruthy();
-    expect(screen.getByText('8 mensajes disponibles hoy')).toBeTruthy();
+    expect(screen.getByText('8 mensajes disponibles')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Hablar con Evo · Próximamente' }).props
+        .accessibilityState,
+    ).toEqual({ busy: false, disabled: true });
+  });
+
+  it('caps mission bubbles at three even if the backend returns more', () => {
+    const thirdMission = { ...homeState.missions[0], _id: 'mission-3', title: 'Tercera misión' };
+    const fourthMission = { ...homeState.missions[0], _id: 'mission-4', title: 'Cuarta misión' };
+    mockUseQuery.mockReturnValue({
+      ...homeState,
+      missions: [...homeState.missions, thirdMission, fourthMission],
+    });
+    const screen = render(<HomeTabScreen />);
+
+    expect(screen.getByText('Tercera misión')).toBeTruthy();
+    expect(screen.queryByText('Cuarta misión')).toBeNull();
   });
 
   it('shows a celebratory empty state when no missions remain', () => {
@@ -136,7 +153,7 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Orbit está orgulloso de ti')).toBeTruthy();
   });
 
-  it('renders the no-goal state and disables chat when the daily allowance is empty', () => {
+  it('renders the no-goal state and disables chat when the allowance is empty', () => {
     mockUseQuery.mockReturnValue({
       ...homeState,
       mainGoal: null,
@@ -147,8 +164,9 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Elige tu próxima meta')).toBeTruthy();
     expect(screen.getByText(/Cuando actives una meta/)).toBeTruthy();
     expect(
-      screen.getByRole('button', { name: 'Mensajes agotados hoy' }).props.accessibilityState,
+      screen.getByRole('button', { name: 'Mensajes agotados' }).props.accessibilityState,
     ).toEqual({ busy: false, disabled: true });
+    expect(screen.getByText('0 mensajes disponibles')).toBeTruthy();
   });
 
   it('opens the progress and profile quick actions', () => {

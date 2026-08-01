@@ -42,7 +42,7 @@ class HomeErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Convex reports the underlying query error. Home keeps the recovery copy friendly.
+    // TODO(#31): report the captured error once app-wide observability is wired.
   }
 
   retry = () => {
@@ -102,7 +102,8 @@ function HomeContent() {
   const xpLevelTotal = home.progress.xpIntoLevel + home.progress.xpToNextLevel;
   const xpPercent =
     xpLevelTotal > 0 ? Math.round((home.progress.xpIntoLevel / xpLevelTotal) * 100) : 100;
-  const hasMissions = home.missions.length > 0;
+  const visibleMissions = home.missions.slice(0, 3);
+  const hasMissions = visibleMissions.length > 0;
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
@@ -159,7 +160,7 @@ function HomeContent() {
           style={[styles.petStage, compact && styles.petStageCompact]}
           title={`${home.pet.name} está ${hasMissions ? 'listo' : 'orgulloso de ti'}`}
         >
-          {home.missions.map((mission, index) => (
+          {visibleMissions.map((mission, index) => (
             <MissionBubble
               duration={`${mission.estimatedMinutes} min`}
               key={mission._id}
@@ -191,14 +192,14 @@ function HomeContent() {
       <View style={styles.primaryActions}>
         <AppButton
           accessibilityHint="La conversación con Evo estará disponible próximamente"
-          disabled={home.usage.aiRemaining <= 0}
+          disabled
           fullWidth
-          label={home.usage.aiRemaining > 0 ? 'Hablar con Evo' : 'Mensajes agotados hoy'}
+          label={home.usage.aiRemaining > 0 ? 'Hablar con Evo · Próximamente' : 'Mensajes agotados'}
           style={styles.talkButton}
           variant="navy"
         />
         <AppText align="center" tone="muted" variant="caption">
-          {home.usage.aiRemaining} mensajes disponibles hoy
+          {home.usage.aiRemaining} mensajes disponibles
         </AppText>
       </View>
 
