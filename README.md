@@ -87,12 +87,31 @@ out of product services.
 | `npm run convex:seed`        | Idempotently create the starter Free/Pro/Max catalog             |
 | `npm run convex:seed-status` | Show catalog totals by plan and avatar/pet target                |
 | `npm run convex:typecheck`   | Typecheck the Convex runtime project                             |
+| `npm test`                   | Run the Jest unit and backend integration test suite             |
+| `npm run test:watch`         | Re-run affected tests while files change                         |
+| `npm run test:coverage`      | Run tests and write the coverage report to `coverage/`           |
 | `npm run typecheck`          | `tsc --noEmit`                                                   |
 | `npm run lint`               | ESLint                                                           |
 | `npm run lint:fix`           | ESLint with autofix                                              |
 | `npm run format`             | Prettier write                                                   |
 | `npm run format:check`       | Prettier check                                                   |
 | `npm run check`              | typecheck + lint + format check                                  |
+| `npm run ci:frontend`        | Full Expo PR validation and Android/iOS/web export               |
+| `npm run ci:backend`         | Isolated Convex schema, generated API, seed, and behavior checks |
+
+## Pull request validation
+
+Every pull request runs two secret-free GitHub Actions workflows:
+
+- **Frontend CI** installs from the lockfile, runs the TypeScript, Convex TypeScript, lint,
+  formatting, and Expo Doctor checks, then produces Android, iOS, and web bundles.
+- **Backend and Database CI** provisions an anonymous local Convex deployment, verifies that the
+  committed generated API is current, applies the schema, seeds the starter catalog, and runs the
+  backend health and domain verification functions.
+
+Both workflows also run after changes land on `main` and can be started manually. They use Node
+`22.13.0`, matching React Native's supported engine range, and receive read-only repository
+permissions. The backend workflow never connects to a shared development or production database.
 
 ### Running Convex locally
 

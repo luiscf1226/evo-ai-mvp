@@ -21,13 +21,22 @@
     "convex:gamification-check": "convex run gamification:verifyGamificationCases",
     "convex:goal-progress-check": "convex run goals:verifyGoalProgressCases",
     "convex:rewards-check": "convex run rewards:verifyUnlockCases",
+    "convex:generated-check": "git diff --exit-code -- convex/_generated",
+    "convex:verify": "npm run convex:health && npm run convex:seed && npm run convex:seed-status && npm run convex:entitlements-check && npm run convex:usage-check && npm run convex:plan-check && npm run convex:missions-check && npm run convex:gamification-check && npm run convex:goal-progress-check && npm run convex:rewards-check",
     "convex:typecheck": "tsc -p convex/tsconfig.json",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run convex:typecheck && npm run lint && npm run format:check"
+    "expo:doctor": "expo-doctor",
+    "expo:export": "expo export --platform all --output-dir dist",
+    "check": "npm run typecheck && npm run convex:typecheck && npm run lint && npm run format:check && npm test -- --runInBand",
+    "ci:frontend": "npm run check && npm run expo:doctor && npm run expo:export",
+    "ci:backend": "npm run convex:once && npm run convex:generated-check && npm run convex:verify"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
@@ -54,11 +63,19 @@
     "react-native-worklets": "0.10.1"
   },
   "devDependencies": {
+    "@testing-library/react-native": "^13.3.3",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.20.1",
     "@types/react": "~19.2.2",
+    "convex-test": "^0.0.54",
     "eslint": "^9.39.0",
     "eslint-config-expo": "~57.0.1",
     "eslint-config-prettier": "^10.1.8",
+    "jest": "^29.7.0",
+    "jest-expo": "^57.0.3",
     "prettier": "^3.9.6",
+    "react-test-renderer": "^19.2.3",
+    "expo-doctor": "1.18.19",
     "typescript": "~6.0.3"
   }
 }

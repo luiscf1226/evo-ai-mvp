@@ -1,0 +1,116 @@
+import { ConvexError } from 'convex/values';
+
+import type { Id } from '../_generated/dataModel';
+import {
+  PLAN_LIMITS,
+  assertUsageWithinLimit,
+  getCurrentPlan,
+  getPlanLimits,
+  requireEntitlement,
+} from './entitlements';
+
+const userId = 'user-1' as Id<'users'>;
+
+function contextWithSubscriptions(
+  subscriptions: { plan: 'free' | 'pro' | 'max'; status: string; updatedAt: number }[],
+) {
+  return {
+    db: {
+      query: jest.fn(() => ({
+        withIndex: jest.fn(() => ({
+          collect: jest.fn(async () => subscriptions),
+        })),
+      })),
+    },
+  } as never;
+}
+
+function expectCode(callback: () => unknown, code: string) {
+  try {
+    callback();
+    throw new Error('Expected a ConvexError');
+  } catch (error) {
+    expect(error).toBeInstanceOf(ConvexError);
+    expect((error as ConvexError<{ code: string }>).data.code).toBe(code);
+  }
+}
+
+describe('entitlements', () => {
+  it('returns the complete quota matrix for each plan', () => {
+    expect(getPlanLimits('free')).toBe(PLAN_LIMITS.free);
+    expect(getPlanLimits('pro').aiActions).toMatchObject({ allowance: 120, period: 'month' });
+    expect(getPlanLimits('max').morningCheckIns).toMatchObject({
+      allowance: 1,
+      advanced: true,
+      period: 'day',
+    });
+  });
+
+  it('allows usage at the exact boundary and reports remaining units', () => {
+    expect(assertUsageWithinLimit('free', 'aiActions', 18, 2)).toEqual({
+      plan: 'free',
+      entitlement: 'aiActions',
+      quota: PLAN_LIMITS.free.aiActions,
+      remaining: 0,
+    });
+  });
+
+  it.each([
+    [-1, 1],
+    [1.5, 1],
+    [0, 0],
+    [0, -1],
+    [0, 1.5],
+  ])('rejects invalid usage values (%s, %s)', (currentUsage, requestedUnits) => {
+    expectCode(
+      () => assertUsageWithinLimit('free', 'aiActions', currentUsage, requestedUnits),
+      'INVALID_ENTITLEMENT_USAGE',
+    );
+  });
+
+  it('rejects requests beyond the plan allowance with useful error data', () => {
+    try {
+      assertUsageWithinLimit('free', 'activeGoals', 2);
+      throw new Error('Expected a ConvexError');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConvexError);
+      expect(
+        (
+          error as ConvexError<{
+            code: string;
+            entitlement: string;
+            plan: string;
+            allowance: number;
+            period: string;
+          }>
+        ).data,
+      ).toEqual({
+        code: 'ENTITLEMENT_LIMIT_REACHED',
+        entitlement: 'activeGoals',
+        plan: 'free',
+        allowance: 2,
+        period: 'concurrent',
+      });
+    }
+  });
+
+  it('uses the most recently updated active or trialing subscription', async () => {
+    const ctx = contextWithSubscriptions([
+      { plan: 'max', status: 'canceled', updatedAt: 400 },
+      { plan: 'free', status: 'active', updatedAt: 100 },
+      { plan: 'pro', status: 'trialing', updatedAt: 300 },
+    ]);
+
+    await expect(getCurrentPlan(ctx, userId)).resolves.toBe('pro');
+  });
+
+  it('falls back to free and applies that plan in the async guard', async () => {
+    const ctx = contextWithSubscriptions([]);
+
+    await expect(getCurrentPlan(ctx, userId)).resolves.toBe('free');
+    await expect(requireEntitlement(ctx, userId, 'petMessages', 4)).resolves.toMatchObject({
+      plan: 'free',
+      remaining: 0,
+    });
+  });
+});

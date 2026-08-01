@@ -1,0 +1,117 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+import SignInScreen from '../../../app/(auth)/sign-in';
+import WelcomeScreen from '../../../app/(auth)/welcome';
+
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockSignIn = jest.fn();
+
+jest.mock('@/components/providers', () => ({ isConvexConfigured: true }));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+}));
+
+jest.mock('@convex-dev/auth/react', () => ({
+  useAuthActions: () => ({ signIn: mockSignIn }),
+}));
+
+describe('authentication screens', () => {
+  beforeEach(() => {
+    mockPush.mockReset();
+    mockReplace.mockReset();
+    mockSignIn.mockReset().mockResolvedValue(undefined);
+  });
+
+  it('navigates from the welcome hero to sign in', () => {
+    const screen = render(<WelcomeScreen />);
+    expect(screen.getByText('Convierte tus metas en una aventura')).toBeTruthy();
+    expect(screen.getByLabelText('Orbit, tu compañero de crecimiento')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Comenzar mi evolución' }));
+    expect(mockPush).toHaveBeenCalledWith('/(auth)/sign-in');
+  });
+
+  it('navigates back and explains pending password recovery', () => {
+    const screen = render(<SignInScreen />);
+    fireEvent.press(screen.getByText('← Volver'));
+    expect(mockReplace).toHaveBeenCalledWith('/(auth)/welcome');
+
+    fireEvent.press(screen.getByText('¿Olvidaste tu contraseña?'));
+    expect(screen.getByText(/La recuperación por correo se habilitará/)).toBeTruthy();
+  });
+
+  it('validates sign-in email and password before calling the backend', () => {
+    const screen = render(<SignInScreen />);
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'not-an-email');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'short');
+    fireEvent.press(screen.getByRole('button', { name: 'Entrar a mi espacio' }));
+    expect(screen.getByText('Ingresa un correo electrónico válido.')).toBeTruthy();
+    expect(mockSignIn).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.press(screen.getByRole('button', { name: 'Entrar a mi espacio' }));
+    expect(screen.getByText('La contraseña debe tener entre 10 y 128 caracteres.')).toBeTruthy();
+  });
+
+  it('toggles password visibility and submits normalized sign-in credentials', async () => {
+    const screen = render(<SignInScreen />);
+    const password = screen.getByLabelText('Contraseña');
+    expect(password.props.secureTextEntry).toBe(true);
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(screen.getByLabelText('Contraseña').props.secureTextEntry).toBe(false);
+
+    fireEvent.changeText(screen.getByLabelText('Correo'), '  ADA@Example.Test ');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'long-password');
+    fireEvent.press(screen.getByRole('button', { name: 'Entrar a mi espacio' }));
+    await waitFor(() =>
+      expect(mockSignIn).toHaveBeenCalledWith('password', {
+        email: 'ada@example.test',
+        password: 'long-password',
+        flow: 'signIn',
+      }),
+    );
+  });
+
+  it('validates and submits account creation fields', async () => {
+    const screen = render(<SignInScreen />);
+    fireEvent.press(screen.getByRole('tab', { name: 'Crear cuenta' }));
+    expect(screen.getByLabelText('Tu nombre')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'x');
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    expect(screen.getByText('Escribe un nombre de 2 a 80 caracteres.')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('Tu nombre'), '  Ada  ');
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ADA@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'onlyletters');
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    expect(screen.getByText('Combina letras y al menos un número en tu contraseña.')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'letters1234');
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    await waitFor(() =>
+      expect(mockSignIn).toHaveBeenCalledWith('password', {
+        email: 'ada@example.test',
+        password: 'letters1234',
+        flow: 'signUp',
+        name: 'Ada',
+      }),
+    );
+  });
+
+  it.each([
+    ['Invalid credentials', 'El correo o la contraseña no coinciden.'],
+    ['account already exists', 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.'],
+    ['unexpected', 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.'],
+  ])('maps backend error %s to a friendly message', async (backendError, friendlyMessage) => {
+    mockSignIn.mockRejectedValueOnce(new Error(backendError));
+    const screen = render(<SignInScreen />);
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'long-password');
+    fireEvent.press(screen.getByRole('button', { name: 'Entrar a mi espacio' }));
+
+    await waitFor(() => expect(screen.getByText(friendlyMessage)).toBeTruthy());
+  });
+});
