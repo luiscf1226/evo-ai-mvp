@@ -1,11 +1,17 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import HomeTabScreen from '../../../app/(tabs)/index';
 
 const mockPush = jest.fn();
 const mockUseQuery = jest.fn();
+const mockCompleteMission = jest.fn();
+const mockMoveMission = jest.fn();
+const mockDeleteMission = jest.fn();
+const mockUseMutation = jest.fn();
+let mockMutationCall = 0;
 
 jest.mock('convex/react', () => ({
+  useMutation: (...args: unknown[]) => mockUseMutation(...args),
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
 }));
 
@@ -87,8 +93,20 @@ const homeState = {
 
 describe('HomeTabScreen', () => {
   beforeEach(() => {
+    mockMutationCall = 0;
     mockPush.mockReset();
     mockUseQuery.mockReset().mockReturnValue(homeState);
+    mockCompleteMission.mockReset().mockResolvedValue({
+      xpAwarded: 20,
+      coinsAwarded: 4,
+    });
+    mockMoveMission.mockReset().mockResolvedValue(undefined);
+    mockDeleteMission.mockReset().mockResolvedValue(undefined);
+    mockUseMutation
+      .mockReset()
+      .mockImplementation(
+        () => [mockCompleteMission, mockMoveMission, mockDeleteMission][mockMutationCall++ % 3],
+      );
   });
 
   it('renders loading before the Home state arrives', () => {
@@ -120,7 +138,7 @@ describe('HomeTabScreen', () => {
 
     expect(screen.getByText('Hola, soy Orbit')).toBeTruthy();
     expect(screen.getByLabelText('EvoPet')).toBeTruthy();
-    expect(screen.getByText('Camina diez minutos')).toBeTruthy();
+    expect(screen.getAllByText('Camina diez minutos')).toHaveLength(2);
     expect(screen.getByText('Prepara tus tenis')).toBeTruthy();
     expect(screen.getByText('Correr mi primera 5K')).toBeTruthy();
     expect(screen.getByText('Aura menta')).toBeTruthy();
@@ -151,6 +169,49 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Todo listo por hoy')).toBeTruthy();
     expect(screen.queryByText('Camina diez minutos')).toBeNull();
     expect(screen.getByText('Orbit está orgulloso de ti')).toBeTruthy();
+  });
+
+  it('completes the selected mission, celebrates rewards, and advances to the next mission', async () => {
+    const screen = render(<HomeTabScreen />);
+
+    expect(screen.getAllByText('Camina diez minutos')).toHaveLength(2);
+    fireEvent.press(screen.getByRole('button', { name: 'Completar misión' }));
+
+    await waitFor(() =>
+      expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }),
+    );
+    expect(screen.getByText('+20 XP · +4 coins')).toBeTruthy();
+    expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
+    expect(screen.queryAllByText('Camina diez minutos')).toHaveLength(0);
+  });
+
+  it('lets the user select and move a mission to tomorrow', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: /Prepara tus tenis/ }));
+    fireEvent.press(screen.getByRole('button', { name: 'Mover a mañana' }));
+
+    await waitFor(() =>
+      expect(mockMoveMission).toHaveBeenCalledWith({
+        missionId: 'mission-2',
+        targetDate: 86_401_000,
+      }),
+    );
+    expect(screen.getByText('Orbit guardó esta misión para mañana.')).toBeTruthy();
+    now.mockRestore();
+  });
+
+  it('archives a mission and keeps it visible when an action fails', async () => {
+    const screen = render(<HomeTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(mockDeleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }));
+    expect(screen.getByText('Orbit retiró esta misión de tu camino.')).toBeTruthy();
+
+    mockCompleteMission.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.press(screen.getByRole('button', { name: 'Completar misión' }));
+    await waitFor(() => expect(screen.getByText(/No pudimos actualizar la misión/)).toBeTruthy());
+    expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
   });
 
   it('renders the no-goal state and disables chat when the allowance is empty', () => {
