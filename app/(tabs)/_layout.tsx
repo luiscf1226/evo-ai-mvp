@@ -67,6 +67,10 @@ export default function TabsLayout() {
             tabBarIcon: ({ color }) => <TabIcon glyph="●" color={color} />,
           }}
         />
+        <Tabs.Screen
+          name="coach"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Hablar con Evo' }}
+        />
       </Tabs>
     </AuthRouteGate>
   );

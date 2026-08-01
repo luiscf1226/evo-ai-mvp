@@ -2,6 +2,7 @@ import { convexTest } from 'convex-test';
 
 import { api, internal } from './_generated/api';
 import * as generatedApiModule from './_generated/api.js';
+import * as conversationsModule from './conversations';
 import * as healthModule from './health';
 import * as homeModule from './home';
 import * as onboardingModule from './onboarding';
@@ -18,6 +19,7 @@ import * as usersModule from './users';
 
 const modules = {
   './_generated/api.js': async () => generatedApiModule,
+  './conversations.ts': async () => conversationsModule,
   './health.ts': async () => healthModule,
   './home.ts': async () => homeModule,
   './onboarding.ts': async () => onboardingModule,
@@ -208,6 +210,86 @@ describe('Convex backend functions', () => {
       intensityLevel: 'intense',
       plan: 'free',
     });
+  });
+
+  it('creates private coach conversations and persists quota-checked exchanges', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+    const otherUserId = await insertUser(t, 'Grace');
+    const otherAuthenticated = t.withIdentity({ subject: otherUserId });
+
+    const conversation = await authenticated.mutation(api.conversations.createConversation, {
+      type: 'coach',
+    });
+    expect(conversation).toMatchObject({ userId, type: 'coach', title: 'Hablar con Evo' });
+
+    await expect(
+      authenticated.mutation(api.conversations.saveMessage, {
+        conversationId: conversation._id,
+        content: '  Necesito   empezar.  ',
+      }),
+    ).resolves.toMatchObject({ role: 'user', content: 'Necesito empezar.' });
+    await expect(
+      otherAuthenticated.query(api.conversations.getConversationMessages, {
+        conversationId: conversation._id,
+      }),
+    ).rejects.toThrow('CONVERSATION_NOT_FOUND');
+
+    await expect(
+      authenticated.action(api.conversations.sendCoachMessage, {
+        conversationId: conversation._id,
+        content: 'Ayúdame a dar el siguiente paso.',
+        requestId: 'coach-first-message',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      assistantMessage: 'Estoy contigo. Elijamos un paso tan pequeño que puedas empezarlo ahora.',
+    });
+
+    const storedMessages = await authenticated.query(api.conversations.getConversationMessages, {
+      conversationId: conversation._id,
+    });
+    expect(storedMessages.map((message) => [message.role, message.content])).toEqual([
+      ['user', 'Necesito empezar.'],
+      ['user', 'Ayúdame a dar el siguiente paso.'],
+      ['assistant', 'Estoy contigo. Elijamos un paso tan pequeño que puedas empezarlo ahora.'],
+    ]);
+    await expect(authenticated.query(api.usageLimits.getUsageSummary, {})).resolves.toMatchObject({
+      credits: { remaining: 19 },
+      actions: { petMessages: { remaining: 4 } },
+    });
+
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 4; index += 1) {
+        await ctx.db.insert('aiUsage', {
+          userId,
+          actionType: 'coach_message',
+          status: 'succeeded',
+          creditCost: 1,
+          requestId: `coach-limit-${index}`,
+          modelUsed: 'mock',
+          inputTokenEstimate: 1,
+          outputTokenEstimate: 1,
+          costEstimate: 0,
+          createdAt: Date.now(),
+        });
+      }
+    });
+    await expect(
+      authenticated.action(api.conversations.sendCoachMessage, {
+        conversationId: conversation._id,
+        content: 'Este mensaje supera el límite.',
+        requestId: 'coach-over-limit',
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'ACTION_LIMIT_REACHED', retryable: false },
+    });
+    await expect(
+      authenticated.query(api.conversations.getConversationMessages, {
+        conversationId: conversation._id,
+      }),
+    ).resolves.toHaveLength(3);
   });
 
   it('returns subscription fallbacks, live entitlements, and verified quota matrices', async () => {

@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from 'react';
+import { useAction, useMutation, useQuery } from 'convex/react';
+import { useRouter } from 'expo-router';
+import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+
+import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
+import { api } from '@/convex/_generated/api';
+import type { Id } from '@/convex/_generated/dataModel';
+import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
+
+const quickReplies = ['Ayúdame a empezar', 'Hazlo más pequeño', 'Necesito ánimo'] as const;
+
+function createCoachRequestId() {
+  return `coach-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export default function CoachScreen() {
+  const router = useRouter();
+  const createConversation = useMutation(api.conversations.createConversation);
+  const sendCoachMessage = useAction(api.conversations.sendCoachMessage);
+  const [conversationId, setConversationId] = useState<Id<'conversations'>>();
+  const messages = useQuery(
+    api.conversations.getConversationMessages,
+    conversationId ? { conversationId } : 'skip',
+  );
+  const usage = useQuery(api.usageLimits.getUsageSummary, {});
+  const started = useRef(false);
+  const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [offlineTip, setOfflineTip] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void createConversation({ type: 'coach' })
+      .then((conversation) => setConversationId(conversation._id))
+      .catch(() => setError('No pudimos abrir tu espacio con Evo. Inténtalo de nuevo.'));
+  }, [createConversation]);
+
+  const remaining = usage
+    ? Math.min(usage.credits.remaining, usage.actions.petMessages.remaining)
+    : undefined;
+  const limitReached = remaining === 0;
+
+  const send = async () => {
+    const content = input.trim();
+    if (!conversationId || !content || thinking || limitReached) return;
+    setThinking(true);
+    setError(null);
+    setOfflineTip(null);
+    try {
+      const result = await sendCoachMessage({
+        conversationId,
+        content,
+        requestId: createCoachRequestId(),
+      });
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      setInput('');
+    } catch {
+      setError('Evo perdió la señal por un momento. Inténtalo de nuevo.');
+    } finally {
+      setThinking(false);
+    }
+  };
+
+  return (
+    <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
+      <View style={styles.header}>
+        <AppButton label="Volver" onPress={() => router.back()} size="compact" variant="ghost" />
+        <View style={styles.headerCopy}>
+          <AppText tone="sky" variant="overline">
+            TU COMPAÑERO
+          </AppText>
+          <AppText variant="h1">Hablar con Evo</AppText>
+        </View>
+        <View accessibilityLabel="Evo disponible" style={styles.petMark}>
+          <AppText tone="inverse" variant="h2">
+            e
+          </AppText>
+        </View>
+      </View>
+
+      <GlassCard style={styles.contextCard} tone="sky">
+        <AppText variant="bodyStrong">Un espacio breve para destrabar tu siguiente paso.</AppText>
+        <AppText tone="muted" variant="caption">
+          Evo recuerda esta conversación y mantiene tus misiones de hoy en contexto.
+        </AppText>
+      </GlassCard>
+
+      <View accessibilityLabel="Mensajes con Evo" style={styles.messages}>
+        {messages === undefined ? (
+          <View style={styles.loadingMessages}>
+            <ActivityIndicator color={colors.skyDeep} />
+            <AppText tone="muted" variant="caption">
+              Preparando la conversación…
+            </AppText>
+          </View>
+        ) : messages.length === 0 ? (
+          <View style={[styles.message, styles.assistantMessage]}>
+            <AppText variant="caption" tone="sky">
+              EVO
+            </AppText>
+            <AppText>Estoy aquí. Cuéntame qué se siente difícil hoy.</AppText>
+          </View>
+        ) : (
+          messages.map((message) => (
+            <View
+              accessibilityLabel={`${message.role === 'assistant' ? 'Evo' : 'Tú'}: ${message.content}`}
+              key={message._id}
+              style={[
+                styles.message,
+                message.role === 'assistant' ? styles.assistantMessage : styles.userMessage,
+              ]}
+            >
+              <AppText variant="caption" tone={message.role === 'assistant' ? 'sky' : 'inverse'}>
+                {message.role === 'assistant' ? 'EVO' : 'TÚ'}
+              </AppText>
+              <AppText tone={message.role === 'assistant' ? 'default' : 'inverse'}>
+                {message.content}
+              </AppText>
+            </View>
+          ))
+        )}
+
+        {thinking ? (
+          <View accessibilityLiveRegion="polite" style={[styles.message, styles.thinkingMessage]}>
+            <ActivityIndicator color={colors.lavenderDeep} size="small" />
+            <AppText tone="muted">Evo está pensando…</AppText>
+          </View>
+        ) : null}
+
+        {offlineTip ? (
+          <View accessibilityLiveRegion="polite" style={[styles.message, styles.assistantMessage]}>
+            <AppText variant="caption" tone="sky">
+              PASO SIN IA
+            </AppText>
+            <AppText>{offlineTip}</AppText>
+          </View>
+        ) : null}
+      </View>
+
+      {limitReached ? (
+        <GlassCard style={styles.limitCard} tone="lavender">
+          <AppText variant="h3">Evo necesita una pausa</AppText>
+          <AppText tone="muted">
+            Alcanzaste el límite de mensajes de tu plan. Tus misiones siguen disponibles y estas
+            acciones no usan IA.
+          </AppText>
+          <View style={styles.limitActions}>
+            <AppButton
+              label="Volver a misiones"
+              onPress={() => router.back()}
+              size="compact"
+              variant="secondary"
+            />
+            <AppButton
+              label="Dame un paso sin IA"
+              onPress={() =>
+                setOfflineTip(
+                  'Respira, elige la misión más corta y dedica solo dos minutos a empezar.',
+                )
+              }
+              size="compact"
+              variant="ghost"
+            />
+          </View>
+        </GlassCard>
+      ) : (
+        <View style={styles.composerSection}>
+          <View style={styles.quickReplies}>
+            {quickReplies.map((reply) => (
+              <PromptChip key={reply} label={reply} onPress={() => setInput(reply)} />
+            ))}
+          </View>
+          <TextInput
+            accessibilityLabel="Mensaje para Evo"
+            editable={!thinking && Boolean(conversationId)}
+            multiline
+            onChangeText={setInput}
+            placeholder="Cuéntale a Evo qué necesitas…"
+            placeholderTextColor={colors.textSubtle}
+            style={styles.input}
+            value={input}
+          />
+          <AppButton
+            disabled={!input.trim() || !conversationId}
+            fullWidth
+            label="Enviar a Evo"
+            loading={thinking}
+            onPress={() => void send()}
+            variant="navy"
+          />
+        </View>
+      )}
+
+      {error ? (
+        <View accessibilityLiveRegion="assertive" style={styles.errorBanner}>
+          <AppText align="center" tone="coral" variant="caption">
+            {error}
+          </AppText>
+        </View>
+      ) : null}
+
+      <AppText align="center" tone={limitReached ? 'coral' : 'muted'} variant="caption">
+        {remaining === undefined
+          ? 'Consultando mensajes disponibles…'
+          : `${remaining} mensaje${remaining === 1 ? '' : 's'} disponible${remaining === 1 ? '' : 's'}`}
+      </AppText>
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { gap: spacing.lg },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  headerCopy: { flex: 1 },
+  petMark: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.round,
+    backgroundColor: colors.navy,
+    ...shadows.card,
+  },
+  contextCard: { gap: spacing.xxs },
+  messages: { gap: spacing.sm },
+  loadingMessages: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xl,
+  },
+  message: {
+    maxWidth: '88%',
+    gap: spacing.xxs,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+  },
+  assistantMessage: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  userMessage: {
+    alignSelf: 'flex-end',
+    backgroundColor: colors.navy,
+  },
+  thinkingMessage: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: colors.lavenderSoft,
+  },
+  composerSection: { gap: spacing.sm },
+  quickReplies: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  input: {
+    minHeight: 112,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontFamily: fontFamily.body,
+    fontSize: 16,
+    textAlignVertical: 'top',
+  },
+  limitCard: { gap: spacing.sm },
+  limitActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  errorBanner: {
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.coralSoft,
+  },
+});
