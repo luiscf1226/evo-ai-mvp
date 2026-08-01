@@ -13,6 +13,7 @@ import type * as health from "../health.js";
 import type * as http from "../http.js";
 import type * as lib_entitlements from "../lib/entitlements.js";
 import type * as lib_timeWindows from "../lib/timeWindows.js";
+import type * as onboarding from "../onboarding.js";
 import type * as profiles from "../profiles.js";
 import type * as seed from "../seed.js";
 import type * as services_usageLimitService from "../services/usageLimitService.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/entitlements": typeof lib_entitlements;
   "lib/timeWindows": typeof lib_timeWindows;
+  onboarding: typeof onboarding;
   profiles: typeof profiles;
   seed: typeof seed;
   "services/usageLimitService": typeof services_usageLimitService;

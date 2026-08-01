@@ -7,11 +7,14 @@ import {
   catalogItemValidator,
   growthAreaTypeValidator,
   intensityLevelValidator,
+  onboardingAvatarStyleValidator,
+  onboardingPetStyleValidator,
   planValidator,
   weekdayValidator,
 } from './validators';
 
 const goalStatusValidator = v.union(
+  v.literal('draft'),
   v.literal('active'),
   v.literal('paused'),
   v.literal('completed'),
@@ -86,6 +89,16 @@ export default defineSchema({
   })
     .index('by_userId', ['userId'])
     .index('by_userId_and_isActive', ['userId', 'isActive']),
+
+  onboardingDrafts: defineTable({
+    userId: v.id('users'),
+    selectedAreaTypes: v.array(growthAreaTypeValidator),
+    goalId: v.optional(v.id('goals')),
+    currentStep: v.number(),
+    petStyle: onboardingPetStyleValidator,
+    avatarStyle: onboardingAvatarStyleValidator,
+    updatedAt: v.number(),
+  }).index('by_userId', ['userId']),
 
   goals: defineTable({
     userId: v.id('users'),

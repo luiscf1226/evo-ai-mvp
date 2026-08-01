@@ -60,7 +60,7 @@ export default function PlanPreviewScreen() {
           Ya entiendo hacia dónde quieres ir
         </AppText>
         <AppText align="center" tone="muted">
-          Este es tu borrador local. En el siguiente paso, Evo lo convertirá en un plan real.
+          Tu borrador está guardado. En el siguiente paso, Evo lo convertirá en un plan real.
         </AppText>
       </View>
 
@@ -75,7 +75,7 @@ export default function PlanPreviewScreen() {
         <View style={styles.orbitMessage}>
           <AppText variant="bodyStrong">“Tu intención ya tiene forma.”</AppText>
           <AppText tone="muted" variant="caption">
-            Aún no usé IA ni guardé cambios. Primero confirmemos que esto se siente como tú.
+            Tu avance está seguro y aún no usé IA. Primero confirmemos que esto se siente como tú.
           </AppText>
         </View>
       </GlassCard>
