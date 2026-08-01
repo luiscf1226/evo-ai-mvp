@@ -8,6 +8,11 @@
  * @module
  */
 
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
 import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
 import type * as checkIns from "../checkIns.js";
@@ -21,6 +26,7 @@ import type * as http from "../http.js";
 import type * as lib_entitlements from "../lib/entitlements.js";
 import type * as lib_timeWindows from "../lib/timeWindows.js";
 import type * as missions from "../missions.js";
+import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
 import type * as planActivation from "../planActivation.js";
 import type * as planGenerator from "../planGenerator.js";
@@ -42,12 +48,14 @@ import type * as usageLimits from "../usageLimits.js";
 import type * as users from "../users.js";
 import type * as validators from "../validators.js";
 
-import type {
-  ApiFromModules,
-  FilterApi,
-  FunctionReference,
-} from "convex/server";
-
+/**
+ * A utility for referencing Convex functions in your app's API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   auth: typeof auth;
@@ -62,6 +70,7 @@ declare const fullApi: ApiFromModules<{
   "lib/entitlements": typeof lib_entitlements;
   "lib/timeWindows": typeof lib_timeWindows;
   missions: typeof missions;
+  notifications: typeof notifications;
   onboarding: typeof onboarding;
   planActivation: typeof planActivation;
   planGenerator: typeof planGenerator;
@@ -83,31 +92,11 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   validators: typeof validators;
 }>;
-
-/**
- * A utility for referencing Convex functions in your app's public API.
- *
- * Usage:
- * ```js
- * const myFunctionReference = api.myModule.myFunction;
- * ```
- */
 export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">
 >;
-
-/**
- * A utility for referencing Convex functions in your app's internal API.
- *
- * Usage:
- * ```js
- * const myFunctionReference = internal.myModule.myFunction;
- * ```
- */
 export declare const internal: FilterApi<
   typeof fullApi,
   FunctionReference<any, "internal">
 >;
-
-export declare const components: {};

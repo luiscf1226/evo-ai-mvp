@@ -74,6 +74,28 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index('by_userId', ['userId']),
 
+  notificationPreferences: defineTable({
+    userId: v.id('users'),
+    enabled: v.boolean(),
+    morningCheckIn: v.boolean(),
+    pendingMissions: v.boolean(),
+    nightReflection: v.boolean(),
+    streakRisk: v.boolean(),
+    rewardUnlocked: v.boolean(),
+    weeklySummary: v.boolean(),
+    updatedAt: v.number(),
+  }).index('by_userId', ['userId']),
+
+  pushTokens: defineTable({
+    userId: v.id('users'),
+    token: v.string(),
+    platform: v.union(v.literal('ios'), v.literal('android')),
+    deviceName: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_token', ['token']),
+
   growthAreas: defineTable({
     userId: v.id('users'),
     type: growthAreaTypeValidator,

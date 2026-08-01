@@ -9,6 +9,7 @@ import * as customizationModule from '../../convex/customization';
 import * as healthModule from '../../convex/health';
 import * as homeModule from '../../convex/home';
 import * as onboardingModule from '../../convex/onboarding';
+import * as notificationsModule from '../../convex/notifications';
 import * as planActivationModule from '../../convex/planActivation';
 import * as planGeneratorModule from '../../convex/planGenerator';
 import * as planPreviewStoreModule from '../../convex/planPreviewStore';
@@ -29,6 +30,7 @@ export const modules = {
   './health.ts': async () => healthModule,
   './home.ts': async () => homeModule,
   './onboarding.ts': async () => onboardingModule,
+  './notifications.ts': async () => notificationsModule,
   './planActivation.ts': async () => planActivationModule,
   './planGenerator.ts': async () => planGeneratorModule,
   './planPreviewStore.ts': async () => planPreviewStoreModule,

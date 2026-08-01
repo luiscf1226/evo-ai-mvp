@@ -39,5 +39,7 @@ export const ROUTES = {
     morningCheckIn: '/(tabs)/morning-checkin',
     /** Reflexión privada para cerrar el día. */
     nightReflection: '/(tabs)/night-reflection',
+    /** Preferencias y horarios de recordatorios. */
+    notificationSettings: '/(tabs)/notification-settings',
   },
 } as const;
