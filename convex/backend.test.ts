@@ -2,6 +2,8 @@ import { convexTest } from 'convex-test';
 
 import { api, internal } from './_generated/api';
 import * as generatedApiModule from './_generated/api.js';
+import type { Id } from './_generated/dataModel';
+import * as checkInsModule from './checkIns';
 import * as conversationsModule from './conversations';
 import * as healthModule from './health';
 import * as homeModule from './home';
@@ -19,6 +21,7 @@ import * as usersModule from './users';
 
 const modules = {
   './_generated/api.js': async () => generatedApiModule,
+  './checkIns.ts': async () => checkInsModule,
   './conversations.ts': async () => conversationsModule,
   './health.ts': async () => healthModule,
   './home.ts': async () => homeModule,
@@ -93,6 +96,37 @@ function previewPlan() {
       coinReward: 3,
     })),
   };
+}
+
+async function insertMorningMissions(
+  t: ReturnType<typeof convexTest>,
+  userId: Id<'users'>,
+  minutes: number[],
+) {
+  return t.run(async (ctx) => {
+    const now = Date.now();
+    const missionIds: Id<'missions'>[] = [];
+    for (const [index, estimatedMinutes] of minutes.entries()) {
+      missionIds.push(
+        await ctx.db.insert('missions', {
+          userId,
+          title: `Misión matutina ${index + 1}`,
+          description: `Paso matutino ${index + 1}.`,
+          date: now,
+          estimatedMinutes,
+          difficulty: 'easy',
+          importance: index === 0 ? 'high' : 'medium',
+          xpReward: 10,
+          coinReward: 2,
+          status: 'active_today',
+          source: 'manual',
+          createdAt: now + index,
+          updatedAt: now + index,
+        }),
+      );
+    }
+    return missionIds;
+  });
 }
 
 describe('Convex backend functions', () => {
@@ -243,7 +277,19 @@ describe('Convex backend functions', () => {
       }),
     ).resolves.toEqual({
       ok: true,
-      assistantMessage: 'Estoy contigo. Elijamos un paso tan pequeño que puedas empezarlo ahora.',
+      assistantMessage:
+        'Te escucho. Para avanzar con “tu paso más corto de hoy”, elijamos juntos una acción concreta que puedas hacer ahora sin exigirte de más.',
+    });
+    await expect(
+      authenticated.action(api.conversations.sendCoachMessage, {
+        conversationId: conversation._id,
+        content: 'Hazlo más pequeño, por favor.',
+        requestId: 'coach-smaller-message',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      assistantMessage:
+        'Hagamos “tu paso más corto de hoy” más liviana: dedica solo dos minutos a abrir el camino. Si al terminar quieres parar, ese inicio ya cuenta.',
     });
 
     const storedMessages = await authenticated.query(api.conversations.getConversationMessages, {
@@ -252,15 +298,23 @@ describe('Convex backend functions', () => {
     expect(storedMessages.map((message) => [message.role, message.content])).toEqual([
       ['user', 'Necesito empezar.'],
       ['user', 'Ayúdame a dar el siguiente paso.'],
-      ['assistant', 'Estoy contigo. Elijamos un paso tan pequeño que puedas empezarlo ahora.'],
+      [
+        'assistant',
+        'Te escucho. Para avanzar con “tu paso más corto de hoy”, elijamos juntos una acción concreta que puedas hacer ahora sin exigirte de más.',
+      ],
+      ['user', 'Hazlo más pequeño, por favor.'],
+      [
+        'assistant',
+        'Hagamos “tu paso más corto de hoy” más liviana: dedica solo dos minutos a abrir el camino. Si al terminar quieres parar, ese inicio ya cuenta.',
+      ],
     ]);
     await expect(authenticated.query(api.usageLimits.getUsageSummary, {})).resolves.toMatchObject({
-      credits: { remaining: 19 },
-      actions: { petMessages: { remaining: 4 } },
+      credits: { remaining: 18 },
+      actions: { petMessages: { remaining: 3 } },
     });
 
     await t.run(async (ctx) => {
-      for (let index = 0; index < 4; index += 1) {
+      for (let index = 0; index < 3; index += 1) {
         await ctx.db.insert('aiUsage', {
           userId,
           actionType: 'coach_message',
@@ -289,7 +343,160 @@ describe('Convex backend functions', () => {
       authenticated.query(api.conversations.getConversationMessages, {
         conversationId: conversation._id,
       }),
-    ).resolves.toHaveLength(3);
+    ).resolves.toHaveLength(5);
+  });
+
+  it('returns empty, partial, and full morning adjustment mocks and applies only confirmation', async () => {
+    const t = convexTest(schema, modules);
+    const emptyUser = await bootstrapUser(t);
+    await insertMorningMissions(t, emptyUser.userId, [10, 10]);
+    const empty = await emptyUser.authenticated.action(api.checkIns.morningCheckIn, {
+      mood: 5,
+      energy: 5,
+      availableMinutes: 45,
+      priority: 'Mantener el plan actual',
+      obstacle: '',
+      requestId: 'morning-empty-mock',
+    });
+    expect(empty).toMatchObject({ ok: true, suggestion: { adjustments: [] } });
+
+    const partialUser = await bootstrapUser(t);
+    await insertMorningMissions(t, partialUser.userId, [15, 15]);
+    const partial = await partialUser.authenticated.action(api.checkIns.morningCheckIn, {
+      mood: 3,
+      energy: 3,
+      availableMinutes: 20,
+      priority: 'Mantener el plan actual',
+      obstacle: '',
+      requestId: 'morning-partial-mock',
+    });
+    expect(partial).toMatchObject({
+      ok: true,
+      suggestion: { adjustments: [{ action: 'move', title: 'Mover: Misión matutina 2' }] },
+    });
+
+    const fullUser = await bootstrapUser(t);
+    const originalMissionIds = await insertMorningMissions(t, fullUser.userId, [30, 30, 30]);
+    const full = await fullUser.authenticated.action(api.checkIns.morningCheckIn, {
+      mood: 2,
+      energy: 1,
+      availableMinutes: 10,
+      priority: 'Preparar la presentación',
+      obstacle: 'Reuniones seguidas y poco espacio para concentrarme',
+      requestId: 'morning-full-mock',
+    });
+    expect(full).toMatchObject({
+      ok: true,
+      suggestion: {
+        adjustments: [
+          { action: 'reduce', missionId: originalMissionIds[0] },
+          { action: 'move', missionId: originalMissionIds[1] },
+          { action: 'reorder', missionId: originalMissionIds[0] },
+          { action: 'add', missionId: '' },
+        ],
+      },
+    });
+    if (!full.ok) throw new Error('Expected full morning mock');
+
+    const beforeConfirmation = await t.run((ctx) =>
+      Promise.all(originalMissionIds.map((missionId) => ctx.db.get(missionId))),
+    );
+    expect(beforeConfirmation[0]).toMatchObject({ estimatedMinutes: 30, importance: 'high' });
+    expect(beforeConfirmation[1]).toMatchObject({ status: 'active_today' });
+
+    await expect(
+      fullUser.authenticated.mutation(api.checkIns.applyMissionAdjustments, {
+        checkInId: full.checkInId,
+        acceptedAdjustmentIndexes: [0, 1, 2, 3],
+      }),
+    ).resolves.toMatchObject({ applied: 4, xpAwarded: 5, totalXp: 5, level: 1 });
+
+    const afterConfirmation = await t.run(async (ctx) => ({
+      original: await Promise.all(originalMissionIds.map((missionId) => ctx.db.get(missionId))),
+      missions: await ctx.db
+        .query('missions')
+        .withIndex('by_userId', (builder) => builder.eq('userId', fullUser.userId))
+        .collect(),
+      checkIns: await ctx.db
+        .query('checkIns')
+        .withIndex('by_userId', (builder) => builder.eq('userId', fullUser.userId))
+        .collect(),
+    }));
+    expect(afterConfirmation.original[0]).toMatchObject({
+      estimatedMinutes: 10,
+      importance: 'high',
+    });
+    expect(afterConfirmation.original[1]).toMatchObject({ status: 'postponed' });
+    expect(afterConfirmation.missions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: 'Preparar el primer minuto',
+          source: 'ai_adjustment',
+          status: 'active_today',
+        }),
+      ]),
+    );
+    expect(afterConfirmation.checkIns).toHaveLength(1);
+    expect(afterConfirmation.checkIns[0]?.aiSummary).toContain('"finalized":true');
+  });
+
+  it('surfaces retryable morning mock failures and enforces the Free weekly limit', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+
+    await expect(
+      t.action(internal.checkIns.morningCheckInInternal, {
+        userId,
+        mood: 3,
+        energy: 3,
+        availableMinutes: 20,
+        priority: 'Empezar con calma',
+        obstacle: '',
+        requestId: 'morning-provider-failure',
+        mockFailureCode: 'MORNING_MOCK_FAILURE',
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'MORNING_MOCK_FAILURE', retryable: true },
+    });
+    await expect(
+      t.run((ctx) =>
+        ctx.db
+          .query('checkIns')
+          .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+          .collect(),
+      ),
+    ).resolves.toHaveLength(0);
+
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 3; index += 1) {
+        await ctx.db.insert('aiUsage', {
+          userId,
+          actionType: 'morning_checkin',
+          status: 'succeeded',
+          creditCost: 1,
+          requestId: `morning-limit-${index}`,
+          modelUsed: 'mock',
+          inputTokenEstimate: 1,
+          outputTokenEstimate: 1,
+          costEstimate: 0,
+          createdAt: Date.now(),
+        });
+      }
+    });
+    await expect(
+      authenticated.action(api.checkIns.morningCheckIn, {
+        mood: 3,
+        energy: 3,
+        availableMinutes: 20,
+        priority: 'Empezar con calma',
+        obstacle: '',
+        requestId: 'morning-over-limit',
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'ACTION_LIMIT_REACHED', retryable: false },
+    });
   });
 
   it('returns subscription fallbacks, live entitlements, and verified quota matrices', async () => {

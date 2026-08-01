@@ -35,5 +35,7 @@ export const ROUTES = {
     profile: '/(tabs)/profile',
     /** Conversación breve con Evo desde Home. */
     coach: '/(tabs)/coach',
+    /** Check-in guiado para ajustar el día. */
+    morningCheckIn: '/(tabs)/morning-checkin',
   },
 } as const;
