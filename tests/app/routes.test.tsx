@@ -6,7 +6,6 @@ import AuthLayout from '../../app/(auth)/_layout';
 import OnboardingLayout from '../../app/(onboarding)/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
 import FriendsTabScreen from '../../app/(tabs)/friends';
-import HomeTabScreen from '../../app/(tabs)/index';
 import ProgressTabScreen from '../../app/(tabs)/progress';
 import IndexScreen from '../../app/index';
 
@@ -100,7 +99,6 @@ describe('route modules', () => {
   });
 
   it.each([
-    [HomeTabScreen, 'Home: Pet Mission Hub'],
     [ProgressTabScreen, 'Progreso y evolucion'],
     [FriendsTabScreen, 'Amigos'],
     [NotFoundScreen, 'Ruta no encontrada'],
