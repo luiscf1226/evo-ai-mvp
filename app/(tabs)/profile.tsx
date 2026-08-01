@@ -45,6 +45,7 @@ const intensityOptions: {
 ];
 
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const DEFAULT_LANGUAGE = 'es';
 
 function ProfileLoading() {
   return (
@@ -85,7 +86,6 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   const entitlements = useQuery(api.subscriptions.getEntitlements);
   const usageSummary = useQuery(api.usageLimits.getUsageSummary, {});
   const [name, setName] = useState(profile.name);
-  const [language, setLanguage] = useState(profile.language);
   const [country, setCountry] = useState(profile.country);
   const [timezone, setTimezone] = useState(profile.timezone);
   const [availableDays, setAvailableDays] = useState<Weekday[]>(profile.availableDays);
@@ -140,7 +140,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     try {
       const result = await updateProfile({
         name: name.trim(),
-        language,
+        language: DEFAULT_LANGUAGE,
         country: country.trim(),
         timezone: timezone.trim(),
         availableDays,
@@ -253,34 +253,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           />
         </View>
 
-        <View style={styles.field}>
-          <AppText variant="caption">Idioma</AppText>
-          <View style={styles.row}>
-            {[
-              { value: 'es', label: 'Español' },
-              { value: 'en', label: 'English' },
-            ].map((option) => (
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ checked: language === option.value }}
-                key={option.value}
-                onPress={() => {
-                  setLanguage(option.value);
-                  setSavedAt(null);
-                }}
-                style={[styles.choice, language === option.value && styles.choiceActive]}
-              >
-                <AppText
-                  align="center"
-                  tone={language === option.value ? 'inverse' : 'muted'}
-                  variant="bodyStrong"
-                >
-                  {option.label}
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
-        </View>
+        {/* TODO(#58): Restore the language picker only after Profile and pet output support i18n. */}
 
         <View style={styles.field}>
           <AppText variant="caption">País</AppText>
@@ -555,18 +528,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: spacing.sm,
-  },
-  choice: {
-    flex: 1,
-    padding: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  choiceActive: {
-    borderColor: colors.navy,
-    backgroundColor: colors.navy,
   },
   daysRow: {
     flexDirection: 'row',
