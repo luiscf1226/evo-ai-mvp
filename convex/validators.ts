@@ -33,6 +33,15 @@ export const missionImportanceValidator = v.union(
   v.literal('high'),
 );
 
+export const missionStatusValidator = v.union(
+  v.literal('pending'),
+  v.literal('active_today'),
+  v.literal('completed'),
+  v.literal('postponed'),
+  v.literal('skipped'),
+  v.literal('archived'),
+);
+
 export const weekdayValidator = v.union(
   v.literal('monday'),
   v.literal('tuesday'),
