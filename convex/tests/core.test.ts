@@ -1,0 +1,269 @@
+import {
+  api,
+  internal,
+  convexTest,
+  schema,
+  modules,
+  insertUser,
+  bootstrapUser,
+} from '../../tests/convex/backendTestHarness';
+
+describe('Convex backend: core', () => {
+  it('returns a stable health payload without authentication', async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.query(api.health.healthCheck)).resolves.toEqual({
+      status: 'ok',
+      service: 'evo-ai-backend',
+      version: 1,
+    });
+  });
+
+  it('seeds and reconciles the complete starter catalog idempotently', async () => {
+    const t = convexTest(schema, modules);
+
+    await expect(t.mutation(internal.seed.catalogItems)).resolves.toEqual({
+      inserted: 10,
+      updated: 0,
+      unchanged: 0,
+      total: 10,
+    });
+    await expect(t.mutation(internal.seed.catalogItems)).resolves.toEqual({
+      inserted: 0,
+      updated: 0,
+      unchanged: 10,
+      total: 10,
+    });
+    const starter = await t.run((ctx) =>
+      ctx.db
+        .query('catalogItems')
+        .withIndex('by_slug', (query) => query.eq('slug', 'avatar-evo-mint-starter'))
+        .unique(),
+    );
+    await t.run((ctx) => ctx.db.patch(starter!._id, { name: 'Outdated name' }));
+    await expect(t.mutation(internal.seed.catalogItems)).resolves.toEqual({
+      inserted: 0,
+      updated: 1,
+      unchanged: 9,
+      total: 10,
+    });
+    await expect(t.query(api.seed.catalogSummary)).resolves.toEqual({
+      total: 10,
+      byPlan: { free: 5, pro: 3, max: 2 },
+      byTarget: { avatar: 5, pet: 5 },
+    });
+  });
+
+  it('bootstraps all user state exactly once and exposes session readiness', async () => {
+    const t = convexTest(schema, modules);
+    const userId = await insertUser(t);
+    const authenticated = t.withIdentity({ subject: userId });
+
+    await expect(
+      authenticated.mutation(api.users.ensureCurrentUser, { timezone: ' America/Tegucigalpa ' }),
+    ).resolves.toEqual({ createdRecords: 5, onboardingCompleted: false });
+    await expect(
+      authenticated.mutation(api.users.ensureCurrentUser, { timezone: 'UTC' }),
+    ).resolves.toEqual({ createdRecords: 0, onboardingCompleted: false });
+    await expect(authenticated.query(api.users.getSessionState)).resolves.toEqual({
+      email: 'ada@example.test',
+      name: 'Ada',
+      onboardingCompleted: false,
+      bootstrapComplete: true,
+    });
+
+    const state = await t.run(async (ctx) => ({
+      profiles: await ctx.db.query('profiles').collect(),
+      progress: await ctx.db.query('userProgress').collect(),
+      subscriptions: await ctx.db.query('subscriptions').collect(),
+      pets: await ctx.db.query('petStates').collect(),
+      avatars: await ctx.db.query('avatarStates').collect(),
+    }));
+    expect(state.profiles).toHaveLength(1);
+    expect(state.profiles[0]?.timezone).toBe('America/Tegucigalpa');
+    expect(state.progress[0]).toMatchObject({ totalXp: 0, level: 1, coinBalance: 0 });
+    expect(state.subscriptions[0]).toMatchObject({ plan: 'free', status: 'active' });
+    expect(state.pets[0]).toMatchObject({ name: 'Orbit', mood: 'calm' });
+    expect(state.avatars[0]).toMatchObject({ baseForm: 'evo-mint', evolutionStage: 1 });
+  });
+
+  it('returns a null session when unauthenticated or when the user is missing', async () => {
+    const t = convexTest(schema, modules);
+    await expect(t.query(api.users.getSessionState)).resolves.toBeNull();
+    await expect(
+      t.withIdentity({ subject: 'missing-user-id' }).query(api.users.getSessionState),
+    ).resolves.toBeNull();
+  });
+
+  it('reads and updates a normalized profile', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated } = await bootstrapUser(t);
+
+    await expect(
+      authenticated.mutation(api.profiles.updateProfile, {
+        name: '  Ada Lovelace  ',
+        language: ' EN ',
+        country: '  Honduras ',
+        timezone: ' America/Tegucigalpa ',
+        availableDays: ['monday', 'wednesday'],
+        morningReminderTime: '07:30',
+        nightReminderTime: '21:15',
+        intensityLevel: 'intense',
+      }),
+    ).resolves.toEqual({ updatedAt: expect.any(Number) });
+
+    await expect(authenticated.query(api.profiles.getProfile)).resolves.toEqual({
+      email: 'ada@example.test',
+      name: 'Ada Lovelace',
+      language: 'en',
+      country: 'Honduras',
+      timezone: 'America/Tegucigalpa',
+      availableDays: ['monday', 'wednesday'],
+      morningReminderTime: '07:30',
+      nightReminderTime: '21:15',
+      intensityLevel: 'intense',
+      plan: 'free',
+    });
+  });
+
+  it('returns subscription fallbacks, live entitlements, and verified quota matrices', async () => {
+    const t = convexTest(schema, modules);
+    const userId = await insertUser(t);
+    const authenticated = t.withIdentity({ subject: userId });
+
+    await expect(authenticated.query(api.subscriptions.getCurrentSubscription)).resolves.toEqual({
+      plan: 'free',
+      status: 'active',
+      provider: 'manual',
+      isFallback: true,
+    });
+    await authenticated.mutation(api.users.ensureCurrentUser, {});
+    await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
+      plan: 'free',
+      limits: {
+        activeGoals: { allowance: 2, period: 'concurrent' },
+        aiActions: { allowance: 20, period: 'month' },
+        coinEarnings: { allowance: 150, period: 'week' },
+      },
+    });
+    await expect(t.query(internal.subscriptions.verifyPlanMatrix)).resolves.toEqual({
+      verified: true,
+      plans: ['free', 'pro', 'max'],
+      quotasChecked: 21,
+    });
+    await expect(t.query(internal.usageLimits.verifyUsageLimitCases)).resolves.toEqual({
+      verified: true,
+      plans: ['free', 'pro', 'max'],
+      actionWeightsChecked: 9,
+      timezoneBoundariesChecked: 2,
+    });
+    await expect(t.query(internal.planGenerator.verifyPlanNormalization)).resolves.toEqual({
+      verified: true,
+      missions: 3,
+    });
+  });
+
+  it('reserves and finalizes AI usage idempotently', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+    const args = {
+      userId,
+      actionType: 'plan_generation' as const,
+      requestId: 'request-ai-123',
+      modelUsed: ' test-model ',
+    };
+
+    const reservation = await t.mutation(internal.usageLimits.reserveAIUsage, args);
+    expect(reservation).toMatchObject({ creditCost: 8, reused: false, status: 'reserved' });
+    await expect(t.mutation(internal.usageLimits.reserveAIUsage, args)).resolves.toEqual({
+      ...reservation,
+      reused: true,
+    });
+    await expect(
+      t.mutation(internal.usageLimits.finalizeAIUsage, {
+        userId,
+        usageId: reservation.usageId,
+        status: 'succeeded',
+        modelUsed: ' finalized-model ',
+        inputTokenEstimate: 12.9,
+        outputTokenEstimate: 6.8,
+        costEstimate: 0.004,
+      }),
+    ).resolves.toEqual({ status: 'succeeded' });
+    await expect(
+      t.mutation(internal.usageLimits.finalizeAIUsage, {
+        userId,
+        usageId: reservation.usageId,
+        status: 'failed',
+        modelUsed: 'ignored',
+        inputTokenEstimate: 0,
+        outputTokenEstimate: 0,
+        costEstimate: 0,
+      }),
+    ).resolves.toEqual({ status: 'succeeded' });
+
+    const usage = await t.run((ctx) => ctx.db.get(reservation.usageId));
+    expect(usage).toMatchObject({
+      status: 'succeeded',
+      modelUsed: 'finalized-model',
+      inputTokenEstimate: 12,
+      outputTokenEstimate: 6,
+      costEstimate: 0.004,
+    });
+    await expect(authenticated.query(api.usageLimits.getUsageSummary, {})).resolves.toMatchObject({
+      plan: 'free',
+      credits: { used: 8, limit: 20, remaining: 12 },
+    });
+  });
+
+  it('awards coins once per request and updates progress', async () => {
+    const t = convexTest(schema, modules);
+    const { userId } = await bootstrapUser(t);
+    const args = {
+      userId,
+      requestId: 'coin-request-123',
+      amount: 25,
+      sourceType: 'mission' as const,
+      description: 'Misión completada',
+    };
+
+    const first = await t.mutation(internal.usageLimits.awardCoins, args);
+    expect(first).toMatchObject({ coinBalance: 25, weeklyRemaining: 125, reused: false });
+    await expect(t.mutation(internal.usageLimits.awardCoins, args)).resolves.toMatchObject({
+      coinBalance: 25,
+      coinEventId: first.coinEventId,
+      reused: true,
+    });
+    const progress = await t.run((ctx) =>
+      ctx.db
+        .query('userProgress')
+        .withIndex('by_userId', (query) => query.eq('userId', userId))
+        .unique(),
+    );
+    expect(progress?.coinBalance).toBe(25);
+  });
+
+  it.each([
+    [{ name: 'x' }, 'El nombre debe tener entre 2 y 80 caracteres.'],
+    [{ language: 'fr' }, 'El idioma seleccionado no está disponible.'],
+    [{ timezone: 'Mars/Olympus' }, 'Usa una zona horaria IANA válida'],
+    [{ availableDays: ['monday', 'monday'] }, 'sin duplicados'],
+    [{ morningReminderTime: '25:00' }, 'formato HH:MM'],
+  ])('rejects invalid profile updates', async (override, errorMessage) => {
+    const t = convexTest(schema, modules);
+    const { authenticated } = await bootstrapUser(t);
+    const valid = {
+      name: 'Ada',
+      language: 'es',
+      country: 'Honduras',
+      timezone: 'America/Tegucigalpa',
+      availableDays: ['monday'] as const,
+      morningReminderTime: '07:00',
+      nightReminderTime: '21:00',
+      intensityLevel: 'balanced' as const,
+    };
+
+    await expect(
+      authenticated.mutation(api.profiles.updateProfile, { ...valid, ...override } as never),
+    ).rejects.toThrow(errorMessage);
+  });
+});
