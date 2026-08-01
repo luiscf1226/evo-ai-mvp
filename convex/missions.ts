@@ -198,99 +198,107 @@ const completeMissionResultValidator = v.object({
 });
 
 /** Completing an already-completed mission is a no-op — no double rewards. */
+export async function completeMissionForUser(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  missionId: Id<'missions'>,
+) {
+  const mission = await requireOwnedMission(ctx, userId, missionId);
+
+  if (mission.status === 'completed') {
+    const progress = await ctx.db
+      .query('userProgress')
+      .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', userId))
+      .unique();
+    const goal = mission.goalId ? await ctx.db.get(mission.goalId) : null;
+    const milestone = mission.milestoneId ? await ctx.db.get(mission.milestoneId) : null;
+    return {
+      mission,
+      alreadyCompleted: true,
+      xpAwarded: 0,
+      coinsAwarded: 0,
+      coinCapped: false,
+      level: progress?.level ?? 1,
+      leveledUp: false,
+      currentStreak: progress?.currentStreak ?? 0,
+      longestStreak: progress?.longestStreak ?? 0,
+      goalProgressPercent: goal?.progressPercent,
+      milestoneProgressPercent: milestone?.progressPercent,
+      newlyUnlocked: [],
+    };
+  }
+  if (mission.status === 'archived') {
+    throw new ConvexError({ code: 'MISSION_ARCHIVED' });
+  }
+
+  const now = Date.now();
+  await ctx.db.patch(mission._id, { status: 'completed', completedAt: now, updatedAt: now });
+
+  const xpResult = await awardXpForUser(ctx, {
+    userId,
+    sourceType: 'mission',
+    sourceId: mission._id,
+    amount: mission.xpReward,
+    description: `Misión completada: ${mission.title}`,
+    now,
+  });
+
+  let coinsAwarded = 0;
+  let coinCapped = false;
+  if (mission.coinReward > 0) {
+    try {
+      await awardCoinsForUser(ctx, {
+        userId,
+        requestId: `mission-complete:${mission._id}`,
+        amount: mission.coinReward,
+        sourceType: 'mission',
+        sourceId: mission._id,
+        description: `Misión completada: ${mission.title}`,
+      });
+      coinsAwarded = mission.coinReward;
+    } catch (error) {
+      const code =
+        error instanceof ConvexError ? (error.data as { code?: string })?.code : undefined;
+      if (code === 'WEEKLY_COIN_LIMIT_REACHED') {
+        coinCapped = true;
+      } else {
+        throw error;
+      }
+    }
+  }
+
+  const streakResult = await updateStreakForUser(ctx, { userId, now });
+  const { goalProgressPercent, milestoneProgressPercent } = await recalculateMissionProgress(
+    ctx,
+    mission,
+  );
+  const newlyUnlocked = await checkUnlocksForUser(ctx, userId, now);
+
+  const updatedMission = await ctx.db.get(mission._id);
+  if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
+
+  return {
+    mission: updatedMission,
+    alreadyCompleted: false,
+    xpAwarded: mission.xpReward,
+    coinsAwarded,
+    coinCapped,
+    level: xpResult.level,
+    leveledUp: xpResult.leveledUp,
+    currentStreak: streakResult.currentStreak,
+    longestStreak: streakResult.longestStreak,
+    goalProgressPercent,
+    milestoneProgressPercent,
+    newlyUnlocked,
+  };
+}
+
 export const completeMission = mutation({
   args: { missionId: v.id('missions') },
   returns: completeMissionResultValidator,
   handler: async (ctx, args) => {
     const userId = await requireCurrentUserId(ctx);
-    const mission = await requireOwnedMission(ctx, userId, args.missionId);
-
-    if (mission.status === 'completed') {
-      const progress = await ctx.db
-        .query('userProgress')
-        .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', userId))
-        .unique();
-      const goal = mission.goalId ? await ctx.db.get(mission.goalId) : null;
-      const milestone = mission.milestoneId ? await ctx.db.get(mission.milestoneId) : null;
-      return {
-        mission,
-        alreadyCompleted: true,
-        xpAwarded: 0,
-        coinsAwarded: 0,
-        coinCapped: false,
-        level: progress?.level ?? 1,
-        leveledUp: false,
-        currentStreak: progress?.currentStreak ?? 0,
-        longestStreak: progress?.longestStreak ?? 0,
-        goalProgressPercent: goal?.progressPercent,
-        milestoneProgressPercent: milestone?.progressPercent,
-        newlyUnlocked: [],
-      };
-    }
-    if (mission.status === 'archived') {
-      throw new ConvexError({ code: 'MISSION_ARCHIVED' });
-    }
-
-    const now = Date.now();
-    await ctx.db.patch(mission._id, { status: 'completed', completedAt: now, updatedAt: now });
-
-    const xpResult = await awardXpForUser(ctx, {
-      userId,
-      sourceType: 'mission',
-      sourceId: mission._id,
-      amount: mission.xpReward,
-      description: `Misión completada: ${mission.title}`,
-      now,
-    });
-
-    let coinsAwarded = 0;
-    let coinCapped = false;
-    if (mission.coinReward > 0) {
-      try {
-        await awardCoinsForUser(ctx, {
-          userId,
-          requestId: `mission-complete:${mission._id}`,
-          amount: mission.coinReward,
-          sourceType: 'mission',
-          sourceId: mission._id,
-          description: `Misión completada: ${mission.title}`,
-        });
-        coinsAwarded = mission.coinReward;
-      } catch (error) {
-        const code =
-          error instanceof ConvexError ? (error.data as { code?: string })?.code : undefined;
-        if (code === 'WEEKLY_COIN_LIMIT_REACHED') {
-          coinCapped = true;
-        } else {
-          throw error;
-        }
-      }
-    }
-
-    const streakResult = await updateStreakForUser(ctx, { userId, now });
-    const { goalProgressPercent, milestoneProgressPercent } = await recalculateMissionProgress(
-      ctx,
-      mission,
-    );
-    const newlyUnlocked = await checkUnlocksForUser(ctx, userId, now);
-
-    const updatedMission = await ctx.db.get(mission._id);
-    if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
-
-    return {
-      mission: updatedMission,
-      alreadyCompleted: false,
-      xpAwarded: mission.xpReward,
-      coinsAwarded,
-      coinCapped,
-      level: xpResult.level,
-      leveledUp: xpResult.leveledUp,
-      currentStreak: streakResult.currentStreak,
-      longestStreak: streakResult.longestStreak,
-      goalProgressPercent,
-      milestoneProgressPercent,
-      newlyUnlocked,
-    };
+    return completeMissionForUser(ctx, userId, args.missionId);
   },
 });
 

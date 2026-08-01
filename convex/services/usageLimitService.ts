@@ -14,7 +14,7 @@ import { getUsagePeriodStart } from '../lib/timeWindows';
 export type AIActionType = Doc<'aiUsage'>['actionType'];
 export type CoinSourceType = Extract<
   Doc<'coinEvents'>['sourceType'],
-  'mission' | 'challenge' | 'streak'
+  'mission' | 'reflection' | 'challenge' | 'streak'
 >;
 type ReadContext = Pick<QueryCtx | MutationCtx, 'db'>;
 type WriteContext = Pick<MutationCtx, 'db'>;
@@ -329,7 +329,7 @@ export type AwardCoinsArgs = {
   requestId: string;
   amount: number;
   sourceType: CoinSourceType;
-  sourceId?: Id<'missions'> | Id<'challenges'>;
+  sourceId?: Id<'missions'> | Id<'checkIns'> | Id<'challenges'>;
   description: string;
 };
 

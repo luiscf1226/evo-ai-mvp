@@ -14,6 +14,7 @@ import * as planGeneratorModule from './planGenerator';
 import * as planPreviewStoreModule from './planPreviewStore';
 import * as profilesModule from './profiles';
 import * as progressModule from './progress';
+import * as reflectionsModule from './reflections';
 import schema from './schema';
 import * as seedModule from './seed';
 import * as subscriptionsModule from './subscriptions';
@@ -33,6 +34,7 @@ const modules = {
   './planPreviewStore.ts': async () => planPreviewStoreModule,
   './profiles.ts': async () => profilesModule,
   './progress.ts': async () => progressModule,
+  './reflections.ts': async () => reflectionsModule,
   './seed.ts': async () => seedModule,
   './subscriptions.ts': async () => subscriptionsModule,
   './usageLimits.ts': async () => usageLimitsModule,
@@ -528,6 +530,152 @@ describe('Convex backend functions', () => {
         priority: 'Empezar con calma',
         obstacle: '',
         requestId: 'morning-over-limit',
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'ACTION_LIMIT_REACHED', retryable: false },
+    });
+  });
+
+  it('returns empty, partial, and full reflection mocks and waits for confirmation', async () => {
+    const t = convexTest(schema, modules);
+    const emptyUser = await bootstrapUser(t);
+    await insertMorningMissions(t, emptyUser.userId, [10, 15, 20]);
+    const empty = await emptyUser.authenticated.action(api.reflections.nightReflection, {
+      reflection: 'Hoy hice una pausa sin cambios claros en mis misiones.',
+      requestId: 'reflection-empty-mock',
+    });
+    expect(empty).toMatchObject({
+      ok: true,
+      suggestion: {
+        completedMissions: [],
+        missionsToMove: [],
+        missionsToSimplify: [],
+      },
+    });
+
+    const partialUser = await bootstrapUser(t);
+    await insertMorningMissions(t, partialUser.userId, [10, 15, 20]);
+    const partial = await partialUser.authenticated.action(api.reflections.nightReflection, {
+      reflection: 'Completé la primera misión y me sentí satisfecho con ese avance.',
+      requestId: 'reflection-partial-mock',
+    });
+    expect(partial).toMatchObject({
+      ok: true,
+      suggestion: {
+        completedMissions: [{ title: 'Misión matutina 1' }],
+        missionsToMove: [],
+        missionsToSimplify: [],
+      },
+    });
+
+    const fullUser = await bootstrapUser(t);
+    const missionIds = await insertMorningMissions(t, fullUser.userId, [10, 15, 30]);
+    const full = await fullUser.authenticated.action(api.reflections.nightReflection, {
+      reflection:
+        'Completé la primera misión. No pude terminar la segunda y la quiero mover. La tercera fue difícil y demasiado pesada.',
+      requestId: 'reflection-full-mock',
+    });
+    expect(full).toMatchObject({
+      ok: true,
+      suggestion: {
+        completedMissions: [{ missionId: missionIds[0] }],
+        missionsToMove: [{ missionId: missionIds[1] }],
+        missionsToSimplify: [{ missionId: missionIds[2], estimatedMinutes: 10 }],
+        daySummary: expect.stringContaining('avances y bloqueos'),
+        tomorrowRecommendation: expect.stringContaining('versión más pequeña'),
+      },
+    });
+    if (!full.ok) throw new Error('Expected full reflection mock');
+
+    const before = await t.run((ctx) =>
+      Promise.all(missionIds.map((missionId) => ctx.db.get(missionId))),
+    );
+    expect(before[0]).toMatchObject({ status: 'active_today' });
+    expect(before[1]).toMatchObject({ status: 'active_today' });
+    expect(before[2]).toMatchObject({ estimatedMinutes: 30 });
+
+    await expect(
+      fullUser.authenticated.mutation(api.reflections.applyReflectionSuggestions, {
+        checkInId: full.checkInId,
+        completedIndexes: [0],
+        moveIndexes: [0],
+        simplifyIndexes: [0],
+      }),
+    ).resolves.toMatchObject({
+      completed: 1,
+      moved: 1,
+      simplified: 1,
+      xpAwarded: 20,
+      coinsAwarded: 4,
+      totalXp: 20,
+      coinBalance: 4,
+      currentStreak: 1,
+      level: 1,
+    });
+
+    const after = await t.run(async (ctx) => ({
+      missions: await Promise.all(missionIds.map((missionId) => ctx.db.get(missionId))),
+      xpEvents: await ctx.db
+        .query('xpEvents')
+        .withIndex('by_userId', (builder) => builder.eq('userId', fullUser.userId))
+        .collect(),
+      coinEvents: await ctx.db
+        .query('coinEvents')
+        .withIndex('by_userId', (builder) => builder.eq('userId', fullUser.userId))
+        .collect(),
+    }));
+    expect(after.missions[0]).toMatchObject({ status: 'completed' });
+    expect(after.missions[1]).toMatchObject({ status: 'postponed' });
+    expect(after.missions[2]).toMatchObject({ estimatedMinutes: 10 });
+    expect(after.xpEvents.map((event) => event.sourceType)).toEqual(['mission', 'reflection']);
+    expect(after.coinEvents.map((event) => event.sourceType)).toEqual(['mission', 'reflection']);
+  });
+
+  it('surfaces retryable reflection mock failures and enforces the Free weekly limit', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+
+    await expect(
+      t.action(internal.reflections.nightReflectionInternal, {
+        userId,
+        reflection: 'Quiero revisar con calma lo que ocurrió durante el día.',
+        requestId: 'reflection-provider-failure',
+        mockFailureCode: 'REFLECTION_MOCK_FAILURE',
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: 'REFLECTION_MOCK_FAILURE', retryable: true },
+    });
+    await expect(
+      t.run((ctx) =>
+        ctx.db
+          .query('checkIns')
+          .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+          .collect(),
+      ),
+    ).resolves.toHaveLength(0);
+
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 3; index += 1) {
+        await ctx.db.insert('aiUsage', {
+          userId,
+          actionType: 'night_reflection',
+          status: 'succeeded',
+          creditCost: 1,
+          requestId: `reflection-limit-${index}`,
+          modelUsed: 'mock',
+          inputTokenEstimate: 1,
+          outputTokenEstimate: 1,
+          costEstimate: 0,
+          createdAt: Date.now(),
+        });
+      }
+    });
+    await expect(
+      authenticated.action(api.reflections.nightReflection, {
+        reflection: 'Quiero revisar con calma lo que ocurrió durante el día.',
+        requestId: 'reflection-over-limit',
       }),
     ).resolves.toMatchObject({
       ok: false,
