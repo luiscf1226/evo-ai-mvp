@@ -1,5 +1,5 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { useQuery } from 'convex/react';
+import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
+import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -14,6 +14,18 @@ import { colors, radius, shadows, spacing } from '@/lib/theme';
 const petArtwork = require('../../assets/mvp/evo-ai-home-hero.png');
 
 const missionTones = ['mint', 'lavender', 'coral'] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type MissionAction = 'complete' | 'delete' | 'move';
+
+type MissionFeedback = {
+  message: string;
+  reward?: string;
+};
+
+function getTomorrowTimestamp() {
+  return Date.now() + DAY_MS;
+}
 
 const rewardRequirementLabels = {
   challenge: 'Desafío',
@@ -93,17 +105,69 @@ function HomeLoading() {
 
 function HomeContent() {
   const home = useQuery(api.home.getHomeState);
+  const completeMission = useMutation(api.missions.completeMission);
+  const moveMission = useMutation(api.missions.moveMission);
+  const deleteMission = useMutation(api.missions.deleteMission);
   const router = useRouter();
   const { width } = useWindowDimensions();
   const compact = width <= 375;
+  const [dismissedMissionIds, setDismissedMissionIds] = useState<Set<string>>(() => new Set());
+  const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<MissionAction | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
+
+  const visibleMissions = (home?.missions ?? [])
+    .filter((mission) => !dismissedMissionIds.has(mission._id))
+    .slice(0, 3);
+  const selectedMission =
+    visibleMissions.find((mission) => mission._id === selectedMissionId) ?? visibleMissions[0];
+  const selectedMissionPosition = selectedMission
+    ? visibleMissions.findIndex((mission) => mission._id === selectedMission._id) + 1
+    : 0;
 
   if (home === undefined) return <HomeLoading />;
 
   const xpLevelTotal = home.progress.xpIntoLevel + home.progress.xpToNextLevel;
   const xpPercent =
     xpLevelTotal > 0 ? Math.round((home.progress.xpIntoLevel / xpLevelTotal) * 100) : 100;
-  const visibleMissions = home.missions.slice(0, 3);
   const hasMissions = visibleMissions.length > 0;
+
+  const runMissionAction = async (action: MissionAction) => {
+    if (!selectedMission || pendingAction) return;
+    setPendingAction(action);
+    setActionError(null);
+    setFeedback(null);
+
+    try {
+      if (action === 'complete') {
+        const result = await completeMission({ missionId: selectedMission._id });
+        setFeedback({
+          message: `¡Lo lograste! ${home.pet.name} celebra contigo.`,
+          reward:
+            result.xpAwarded > 0 || result.coinsAwarded > 0
+              ? `+${result.xpAwarded} XP · +${result.coinsAwarded} coins`
+              : 'Misión ya completada',
+        });
+      } else if (action === 'move') {
+        await moveMission({
+          missionId: selectedMission._id,
+          targetDate: getTomorrowTimestamp(),
+        });
+        setFeedback({ message: `${home.pet.name} guardó esta misión para mañana.` });
+      } else {
+        await deleteMission({ missionId: selectedMission._id });
+        setFeedback({ message: `${home.pet.name} retiró esta misión de tu camino.` });
+      }
+
+      setDismissedMissionIds((current) => new Set(current).add(selectedMission._id));
+      setSelectedMissionId(null);
+    } catch {
+      setActionError('No pudimos actualizar la misión. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      setPendingAction(null);
+    }
+  };
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
@@ -155,7 +219,7 @@ function HomeContent() {
         <PetStage
           imageSource={petArtwork}
           level={home.progress.level}
-          message={home.petMessage}
+          message={feedback?.message ?? home.petMessage}
           progress={xpPercent}
           style={[styles.petStage, compact && styles.petStageCompact]}
           title={`${home.pet.name} está ${hasMissions ? 'listo' : 'orgulloso de ti'}`}
@@ -174,6 +238,11 @@ function HomeContent() {
               ]}
               title={mission.title}
               tone={missionTones[index]}
+              onPress={() => {
+                setSelectedMissionId(mission._id);
+                setActionError(null);
+                setFeedback(null);
+              }}
             />
           ))}
           {!hasMissions ? (
@@ -188,6 +257,74 @@ function HomeContent() {
           ) : null}
         </PetStage>
       </Animated.View>
+
+      {selectedMission ? (
+        <GlassCard accessibilityLabel="Acciones de la misión" style={styles.missionActions}>
+          <View style={styles.missionActionHeading}>
+            <View style={styles.missionActionCopy}>
+              <AppText tone="mint" variant="overline">
+                SIGUIENTE MISIÓN
+              </AppText>
+              <AppText numberOfLines={2} variant="h3">
+                {selectedMission.title}
+              </AppText>
+            </View>
+            <View style={styles.missionPosition}>
+              <AppText variant="caption">
+                {selectedMissionPosition} de {visibleMissions.length}
+              </AppText>
+            </View>
+          </View>
+          <AppButton
+            disabled={pendingAction !== null}
+            fullWidth
+            label="Completar misión"
+            loading={pendingAction === 'complete'}
+            onPress={() => void runMissionAction('complete')}
+            variant="primary"
+          />
+          <View style={styles.secondaryMissionActions}>
+            <AppButton
+              disabled={pendingAction !== null}
+              label="Mover a mañana"
+              loading={pendingAction === 'move'}
+              onPress={() => void runMissionAction('move')}
+              size="compact"
+              style={styles.secondaryMissionButton}
+              variant="secondary"
+            />
+            <AppButton
+              disabled={pendingAction !== null}
+              label="Eliminar"
+              loading={pendingAction === 'delete'}
+              onPress={() => void runMissionAction('delete')}
+              size="compact"
+              style={styles.secondaryMissionButton}
+              variant="ghost"
+            />
+          </View>
+        </GlassCard>
+      ) : null}
+
+      {feedback?.reward ? (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          entering={FadeInDown.duration(280).springify()}
+          style={styles.feedbackBanner}
+        >
+          <AppText align="center" tone="mint" variant="numeric">
+            {feedback.reward}
+          </AppText>
+        </Animated.View>
+      ) : null}
+
+      {actionError ? (
+        <View accessibilityLiveRegion="assertive" style={styles.actionError}>
+          <AppText align="center" tone="coral" variant="caption">
+            {actionError}
+          </AppText>
+        </View>
+      ) : null}
 
       <View style={styles.primaryActions}>
         <AppButton
@@ -333,6 +470,46 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     ...shadows.card,
+  },
+  missionActions: {
+    gap: spacing.sm,
+  },
+  missionActionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  missionActionCopy: {
+    flex: 1,
+    gap: spacing.xxs,
+  },
+  missionPosition: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.round,
+    backgroundColor: colors.mintSoft,
+  },
+  secondaryMissionActions: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  secondaryMissionButton: {
+    flex: 1,
+    paddingHorizontal: spacing.xs,
+  },
+  feedbackBanner: {
+    gap: spacing.xxs,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.mintSoft,
+    borderWidth: 1,
+    borderColor: colors.mint,
+    ...shadows.soft,
+  },
+  actionError: {
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.coralSoft,
   },
   primaryActions: {
     gap: spacing.xxs,
