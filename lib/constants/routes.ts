@@ -33,5 +33,7 @@ export const ROUTES = {
     friends: '/(tabs)/friends',
     /** Pantalla 6b - Perfil. */
     profile: '/(tabs)/profile',
+    /** Conversación breve con Evo desde Home. */
+    coach: '/(tabs)/coach',
   },
 } as const;

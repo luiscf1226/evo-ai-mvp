@@ -143,10 +143,9 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Correr mi primera 5K')).toBeTruthy();
     expect(screen.getByText('Aura menta')).toBeTruthy();
     expect(screen.getByText('8 mensajes disponibles')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Hablar con Evo · Próximamente' }).props
-        .accessibilityState,
-    ).toEqual({ busy: false, disabled: true });
+    expect(screen.getByRole('button', { name: 'Hablar con Evo' }).props.accessibilityState).toEqual(
+      { busy: false, disabled: false },
+    );
   });
 
   it('caps mission bubbles at three even if the backend returns more', () => {
@@ -214,7 +213,7 @@ describe('HomeTabScreen', () => {
     expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
   });
 
-  it('renders the no-goal state and disables chat when the allowance is empty', () => {
+  it('renders the no-goal state and keeps chat available to explain an empty allowance', () => {
     mockUseQuery.mockReturnValue({
       ...homeState,
       mainGoal: null,
@@ -224,10 +223,16 @@ describe('HomeTabScreen', () => {
 
     expect(screen.getByText('Elige tu próxima meta')).toBeTruthy();
     expect(screen.getByText(/Cuando actives una meta/)).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Mensajes agotados' }).props.accessibilityState,
-    ).toEqual({ busy: false, disabled: true });
+    expect(screen.getByRole('button', { name: 'Hablar con Evo' })).toBeTruthy();
     expect(screen.getByText('0 mensajes disponibles')).toBeTruthy();
+  });
+
+  it('opens the pet conversation from Home', () => {
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Hablar con Evo' }));
+
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/coach');
   });
 
   it('opens the progress and profile quick actions', () => {

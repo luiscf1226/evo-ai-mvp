@@ -10,6 +10,7 @@
 
 import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
+import type * as conversations from "../conversations.js";
 import type * as gamification from "../gamification.js";
 import type * as goals from "../goals.js";
 import type * as health from "../health.js";
@@ -46,6 +47,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   auth: typeof auth;
+  conversations: typeof conversations;
   gamification: typeof gamification;
   goals: typeof goals;
   health: typeof health;

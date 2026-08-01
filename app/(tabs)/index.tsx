@@ -9,6 +9,7 @@ import { MissionBubble } from '@/components/missions';
 import { PetStage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { ROUTES } from '@/lib/constants/routes';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 const petArtwork = require('../../assets/mvp/evo-ai-home-hero.png');
@@ -328,10 +329,9 @@ function HomeContent() {
 
       <View style={styles.primaryActions}>
         <AppButton
-          accessibilityHint="La conversación con Evo estará disponible próximamente"
-          disabled
           fullWidth
-          label={home.usage.aiRemaining > 0 ? 'Hablar con Evo · Próximamente' : 'Mensajes agotados'}
+          label="Hablar con Evo"
+          onPress={() => router.push(ROUTES.tabs.coach)}
           style={styles.talkButton}
           variant="navy"
         />
