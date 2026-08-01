@@ -55,7 +55,22 @@ Then fill in any remaining values in `.env`. Only non-secret values belong there
 | `EXPO_PUBLIC_APP_ENV`    | no       | `development` \| `preview` \| `production`   |
 | `EXPO_PUBLIC_CONVEX_URL` | yes      | Public Convex URL; generated in `.env.local` |
 
-Read env values through `lib/env.ts` instead of touching `process.env` directly.
+Read client env values through `lib/env.ts` instead of touching `process.env` directly.
+
+The Convex-only `AIService` runs in deterministic mock mode when no provider key is present. To
+connect a provider later, set these values in the Convex deployment environment (never in an
+`EXPO_PUBLIC_*` variable):
+
+| Variable          | Required for live AI | Description                               |
+| ----------------- | -------------------- | ----------------------------------------- |
+| `EVO_AI_PROVIDER` | no                   | `mock` or `http_json`; defaults to mock   |
+| `EVO_AI_API_KEY`  | yes                  | Server-side bearer token                  |
+| `EVO_AI_API_URL`  | yes                  | JSON provider adapter endpoint            |
+| `EVO_AI_MODEL`    | no                   | Provider model; defaults to `evo-default` |
+
+The `http_json` adapter sends `model`, `system`, `prompt`, `responseFormat`, and `responseSchema`,
+and accepts `{ "output": <JSON>, "usage": { ... } }`. This boundary keeps provider-specific code
+out of product services.
 
 ## Commands
 

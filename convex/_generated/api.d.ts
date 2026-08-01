@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
 import type * as health from "../health.js";
 import type * as http from "../http.js";
@@ -16,6 +17,7 @@ import type * as lib_timeWindows from "../lib/timeWindows.js";
 import type * as onboarding from "../onboarding.js";
 import type * as profiles from "../profiles.js";
 import type * as seed from "../seed.js";
+import type * as services_aiService from "../services/aiService.js";
 import type * as services_usageLimitService from "../services/usageLimitService.js";
 import type * as subscriptions from "../subscriptions.js";
 import type * as usageLimits from "../usageLimits.js";
@@ -29,6 +31,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  ai: typeof ai;
   auth: typeof auth;
   health: typeof health;
   http: typeof http;
@@ -37,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   onboarding: typeof onboarding;
   profiles: typeof profiles;
   seed: typeof seed;
+  "services/aiService": typeof services_aiService;
   "services/usageLimitService": typeof services_usageLimitService;
   subscriptions: typeof subscriptions;
   usageLimits: typeof usageLimits;
