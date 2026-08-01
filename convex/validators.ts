@@ -42,6 +42,35 @@ export const missionStatusValidator = v.union(
   v.literal('archived'),
 );
 
+export const missionSourceValidator = v.union(
+  v.literal('ai_plan'),
+  v.literal('ai_adjustment'),
+  v.literal('manual'),
+  v.literal('challenge'),
+);
+
+export const missionValidator = v.object({
+  _id: v.id('missions'),
+  _creationTime: v.number(),
+  userId: v.id('users'),
+  goalId: v.optional(v.id('goals')),
+  milestoneId: v.optional(v.id('milestones')),
+  challengeId: v.optional(v.id('challenges')),
+  title: v.string(),
+  description: v.string(),
+  date: v.number(),
+  estimatedMinutes: v.number(),
+  difficulty: missionDifficultyValidator,
+  importance: missionImportanceValidator,
+  xpReward: v.number(),
+  coinReward: v.number(),
+  status: missionStatusValidator,
+  source: missionSourceValidator,
+  completedAt: v.optional(v.number()),
+  createdAt: v.number(),
+  updatedAt: v.number(),
+});
+
 export const weekdayValidator = v.union(
   v.literal('monday'),
   v.literal('tuesday'),
