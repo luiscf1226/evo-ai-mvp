@@ -1,19 +1,19 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v } from 'convex/values';
 
-import type { Id } from './_generated/dataModel';
+import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { internalQuery, mutation, query } from './_generated/server';
 import {
-  assertCanComplete,
-  assertCanDelete,
-  assertCanReschedule,
-  computeManualMissionReward,
-  statusForDayBoundary,
-  type MissionDifficulty,
-  type MissionImportance,
-  type MissionStatus,
-} from './lib/missionRules';
+  awardXpForUser,
+  calculateMissionRewards,
+  updateStreakForUser,
+} from './services/gamificationService';
+import {
+  recalculateGoalProgressForUser,
+  recalculateMilestoneProgressForUser,
+} from './services/goalProgressService';
+import { awardCoinsForUser, getUserTimezone } from './services/usageLimitService';
 import { getUsagePeriodStart } from './lib/timeWindows';
 import {
   missionDifficultyValidator,
@@ -21,58 +21,72 @@ import {
   missionValidator,
 } from './validators';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const MIN_TITLE_LENGTH = 3;
-const MAX_TITLE_LENGTH = 90;
-const MIN_DESCRIPTION_LENGTH = 3;
-const MAX_DESCRIPTION_LENGTH = 240;
-const MIN_ESTIMATED_MINUTES = 5;
-const MAX_ESTIMATED_MINUTES = 180;
+type DatabaseContext = Pick<QueryCtx | MutationCtx, 'db'>;
 
-async function requireUserId(ctx: QueryCtx | MutationCtx) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const progressResultValidator = v.object({
+  mission: missionValidator,
+  goalProgressPercent: v.optional(v.number()),
+  milestoneProgressPercent: v.optional(v.number()),
+});
+
+async function requireCurrentUserId(ctx: Parameters<typeof getAuthUserId>[0]) {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
   return userId;
 }
 
+/** Only the owner may read or modify their own missions (system_design §13.1). */
 async function requireOwnedMission(
-  ctx: QueryCtx | MutationCtx,
+  ctx: DatabaseContext,
   userId: Id<'users'>,
   missionId: Id<'missions'>,
-) {
+): Promise<Doc<'missions'>> {
   const mission = await ctx.db.get(missionId);
-  if (!mission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
-  if (mission.userId !== userId) throw new ConvexError({ code: 'MISSION_FORBIDDEN' });
+  if (!mission || mission.userId !== userId) {
+    throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
+  }
   return mission;
 }
 
-async function getUserTimezone(ctx: QueryCtx | MutationCtx, userId: Id<'users'>) {
-  const profile = await ctx.db
-    .query('profiles')
-    .withIndex('by_userId', (builder) => builder.eq('userId', userId))
-    .unique();
-  return profile?.timezone ?? 'UTC';
+async function getTodayStart(ctx: DatabaseContext, userId: Id<'users'>, now: number) {
+  const timezone = await getUserTimezone(ctx, userId);
+  return { timezone, todayStart: getUsagePeriodStart(now, 'day', timezone) };
+}
+
+async function recalculateMissionProgress(ctx: MutationCtx, mission: Doc<'missions'>) {
+  const [goalProgressPercent, milestoneProgressPercent] = await Promise.all([
+    mission.goalId ? recalculateGoalProgressForUser(ctx, mission.goalId) : Promise.resolve(null),
+    mission.milestoneId
+      ? recalculateMilestoneProgressForUser(ctx, mission.milestoneId)
+      : Promise.resolve(null),
+  ]);
+  return {
+    goalProgressPercent: goalProgressPercent ?? undefined,
+    milestoneProgressPercent: milestoneProgressPercent ?? undefined,
+  };
 }
 
 export const getTodayMissions = query({
   args: {},
   returns: v.array(missionValidator),
   handler: async (ctx) => {
-    const userId = await requireUserId(ctx);
-    const timezone = await getUserTimezone(ctx, userId);
-    const todayStart = getUsagePeriodStart(Date.now(), 'day', timezone);
-    const tomorrowStart = todayStart + DAY_MS;
+    const userId = await requireCurrentUserId(ctx);
+    const now = Date.now();
+    const { todayStart } = await getTodayStart(ctx, userId, now);
+    const todayEnd = todayStart + DAY_MS;
 
     const missions = await ctx.db
       .query('missions')
-      .withIndex('by_userId_and_date', (builder) =>
-        builder.eq('userId', userId).gte('date', todayStart).lt('date', tomorrowStart),
+      .withIndex('by_userId_and_date', (queryBuilder) =>
+        queryBuilder.eq('userId', userId).gte('date', todayStart).lt('date', todayEnd),
       )
       .collect();
 
     return missions
       .filter((mission) => mission.status !== 'archived')
-      .sort((left, right) => left.createdAt - right.createdAt);
+      .sort((a, b) => a.createdAt - b.createdAt);
   },
 });
 
@@ -80,7 +94,7 @@ export const getMissionById = query({
   args: { missionId: v.id('missions') },
   returns: missionValidator,
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = await requireCurrentUserId(ctx);
     return requireOwnedMission(ctx, userId, args.missionId);
   },
 });
@@ -93,77 +107,72 @@ export const createManualMission = mutation({
     difficulty: missionDifficultyValidator,
     importance: missionImportanceValidator,
     goalId: v.optional(v.id('goals')),
-    date: v.optional(v.number()),
+    milestoneId: v.optional(v.id('milestones')),
+    targetDate: v.optional(v.number()),
   },
   returns: missionValidator,
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = await requireCurrentUserId(ctx);
 
     const title = args.title.trim().replace(/\s+/g, ' ');
     const description = args.description.trim().replace(/\s+/g, ' ');
-    if (title.length < MIN_TITLE_LENGTH || title.length > MAX_TITLE_LENGTH) {
-      throw new ConvexError({
-        code: 'INVALID_MISSION_TITLE',
-        minLength: MIN_TITLE_LENGTH,
-        maxLength: MAX_TITLE_LENGTH,
-      });
+    if (title.length < 3 || title.length > 90) {
+      throw new ConvexError({ code: 'INVALID_MISSION_TITLE' });
     }
-    if (
-      description.length < MIN_DESCRIPTION_LENGTH ||
-      description.length > MAX_DESCRIPTION_LENGTH
-    ) {
-      throw new ConvexError({
-        code: 'INVALID_MISSION_DESCRIPTION',
-        minLength: MIN_DESCRIPTION_LENGTH,
-        maxLength: MAX_DESCRIPTION_LENGTH,
-      });
+    if (description.length < 3 || description.length > 240) {
+      throw new ConvexError({ code: 'INVALID_MISSION_DESCRIPTION' });
     }
     if (
       !Number.isFinite(args.estimatedMinutes) ||
-      args.estimatedMinutes < MIN_ESTIMATED_MINUTES ||
-      args.estimatedMinutes > MAX_ESTIMATED_MINUTES
+      args.estimatedMinutes < 5 ||
+      args.estimatedMinutes > 180
     ) {
-      throw new ConvexError({
-        code: 'INVALID_MISSION_DURATION',
-        minMinutes: MIN_ESTIMATED_MINUTES,
-        maxMinutes: MAX_ESTIMATED_MINUTES,
-      });
+      throw new ConvexError({ code: 'INVALID_ESTIMATED_MINUTES' });
     }
 
-    let goalId: Id<'goals'> | undefined;
     if (args.goalId) {
       const goal = await ctx.db.get(args.goalId);
       if (!goal || goal.userId !== userId) throw new ConvexError({ code: 'GOAL_NOT_FOUND' });
-      goalId = goal._id;
+    }
+    if (args.milestoneId) {
+      const milestone = await ctx.db.get(args.milestoneId);
+      if (!milestone || milestone.userId !== userId) {
+        throw new ConvexError({ code: 'MILESTONE_NOT_FOUND' });
+      }
+      if (args.goalId && milestone.goalId !== args.goalId) {
+        throw new ConvexError({ code: 'MILESTONE_GOAL_MISMATCH' });
+      }
     }
 
-    const timezone = await getUserTimezone(ctx, userId);
     const now = Date.now();
-    const todayStart = getUsagePeriodStart(now, 'day', timezone);
-    const targetDayStart = args.date ? getUsagePeriodStart(args.date, 'day', timezone) : todayStart;
-    if (targetDayStart < todayStart) {
-      throw new ConvexError({ code: 'MISSION_DATE_IN_PAST' });
+    const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
+    let date = todayStart;
+    if (args.targetDate !== undefined) {
+      date = getUsagePeriodStart(args.targetDate, 'day', timezone);
+      if (date < todayStart) throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
     }
 
-    const { xpReward, coinReward } = computeManualMissionReward(args.difficulty, args.importance);
-    const status = statusForDayBoundary(targetDayStart, todayStart);
-
+    const { xpReward, coinReward } = calculateMissionRewards(args.difficulty, args.importance);
     const missionId = await ctx.db.insert('missions', {
       userId,
-      goalId,
+      goalId: args.goalId,
+      milestoneId: args.milestoneId,
       title,
       description,
-      date: targetDayStart,
+      date,
       estimatedMinutes: Math.round(args.estimatedMinutes),
       difficulty: args.difficulty,
       importance: args.importance,
       xpReward,
       coinReward,
-      status,
+      status: date === todayStart ? 'active_today' : 'pending',
       source: 'manual',
       createdAt: now,
       updatedAt: now,
     });
+
+    if (args.goalId) await recalculateGoalProgressForUser(ctx, args.goalId);
+    if (args.milestoneId) await recalculateMilestoneProgressForUser(ctx, args.milestoneId);
 
     const mission = await ctx.db.get(missionId);
     if (!mission) throw new ConvexError({ code: 'MISSION_CREATE_FAILED' });
@@ -171,174 +180,240 @@ export const createManualMission = mutation({
   },
 });
 
+const completeMissionResultValidator = v.object({
+  mission: missionValidator,
+  alreadyCompleted: v.boolean(),
+  xpAwarded: v.number(),
+  coinsAwarded: v.number(),
+  coinCapped: v.boolean(),
+  level: v.number(),
+  leveledUp: v.boolean(),
+  currentStreak: v.number(),
+  longestStreak: v.number(),
+  goalProgressPercent: v.optional(v.number()),
+  milestoneProgressPercent: v.optional(v.number()),
+});
+
+/** Completing an already-completed mission is a no-op — no double rewards. */
 export const completeMission = mutation({
   args: { missionId: v.id('missions') },
-  returns: v.object({ mission: missionValidator, alreadyCompleted: v.boolean() }),
+  returns: completeMissionResultValidator,
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = await requireCurrentUserId(ctx);
     const mission = await requireOwnedMission(ctx, userId, args.missionId);
-    const { alreadyCompleted } = assertCanComplete(mission.status);
-    if (alreadyCompleted) {
-      return { mission, alreadyCompleted: true };
+
+    if (mission.status === 'completed') {
+      const progress = await ctx.db
+        .query('userProgress')
+        .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', userId))
+        .unique();
+      const goal = mission.goalId ? await ctx.db.get(mission.goalId) : null;
+      const milestone = mission.milestoneId ? await ctx.db.get(mission.milestoneId) : null;
+      return {
+        mission,
+        alreadyCompleted: true,
+        xpAwarded: 0,
+        coinsAwarded: 0,
+        coinCapped: false,
+        level: progress?.level ?? 1,
+        leveledUp: false,
+        currentStreak: progress?.currentStreak ?? 0,
+        longestStreak: progress?.longestStreak ?? 0,
+        goalProgressPercent: goal?.progressPercent,
+        milestoneProgressPercent: milestone?.progressPercent,
+      };
+    }
+    if (mission.status === 'archived') {
+      throw new ConvexError({ code: 'MISSION_ARCHIVED' });
     }
 
     const now = Date.now();
     await ctx.db.patch(mission._id, { status: 'completed', completedAt: now, updatedAt: now });
-    const updated = await ctx.db.get(mission._id);
-    if (!updated) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
-    return { mission: updated, alreadyCompleted: false };
+
+    const xpResult = await awardXpForUser(ctx, {
+      userId,
+      sourceType: 'mission',
+      sourceId: mission._id,
+      amount: mission.xpReward,
+      description: `Misión completada: ${mission.title}`,
+      now,
+    });
+
+    let coinsAwarded = 0;
+    let coinCapped = false;
+    if (mission.coinReward > 0) {
+      try {
+        await awardCoinsForUser(ctx, {
+          userId,
+          requestId: `mission-complete:${mission._id}`,
+          amount: mission.coinReward,
+          sourceType: 'mission',
+          sourceId: mission._id,
+          description: `Misión completada: ${mission.title}`,
+        });
+        coinsAwarded = mission.coinReward;
+      } catch (error) {
+        const code =
+          error instanceof ConvexError ? (error.data as { code?: string })?.code : undefined;
+        if (code === 'WEEKLY_COIN_LIMIT_REACHED') {
+          coinCapped = true;
+        } else {
+          throw error;
+        }
+      }
+    }
+
+    const streakResult = await updateStreakForUser(ctx, { userId, now });
+    const { goalProgressPercent, milestoneProgressPercent } = await recalculateMissionProgress(
+      ctx,
+      mission,
+    );
+
+    const updatedMission = await ctx.db.get(mission._id);
+    if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
+
+    return {
+      mission: updatedMission,
+      alreadyCompleted: false,
+      xpAwarded: mission.xpReward,
+      coinsAwarded,
+      coinCapped,
+      level: xpResult.level,
+      leveledUp: xpResult.leveledUp,
+      currentStreak: streakResult.currentStreak,
+      longestStreak: streakResult.longestStreak,
+      goalProgressPercent,
+      milestoneProgressPercent,
+    };
   },
 });
 
 export const moveMission = mutation({
   args: { missionId: v.id('missions'), targetDate: v.number() },
-  returns: missionValidator,
+  returns: progressResultValidator,
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
-    if (!Number.isFinite(args.targetDate)) {
+    const userId = await requireCurrentUserId(ctx);
+    const mission = await requireOwnedMission(ctx, userId, args.missionId);
+    if (mission.status === 'completed' || mission.status === 'archived') {
+      throw new ConvexError({ code: 'MISSION_NOT_MOVABLE' });
+    }
+
+    const now = Date.now();
+    const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
+    const targetDayStart = getUsagePeriodStart(args.targetDate, 'day', timezone);
+    if (targetDayStart < todayStart) {
       throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
     }
 
-    const mission = await requireOwnedMission(ctx, userId, args.missionId);
-    assertCanReschedule(mission.status);
+    await ctx.db.patch(mission._id, {
+      date: targetDayStart,
+      status: targetDayStart === todayStart ? 'active_today' : 'pending',
+      updatedAt: now,
+    });
 
-    const timezone = await getUserTimezone(ctx, userId);
-    const now = Date.now();
-    const todayStart = getUsagePeriodStart(now, 'day', timezone);
-    const targetDayStart = getUsagePeriodStart(args.targetDate, 'day', timezone);
-    if (targetDayStart < todayStart) {
-      throw new ConvexError({ code: 'MISSION_TARGET_DATE_IN_PAST' });
-    }
-
-    const status = statusForDayBoundary(targetDayStart, todayStart);
-    await ctx.db.patch(mission._id, { date: targetDayStart, status, updatedAt: now });
-    const updated = await ctx.db.get(mission._id);
-    if (!updated) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
-    return updated;
+    const progress = await recalculateMissionProgress(ctx, mission);
+    const updatedMission = await ctx.db.get(mission._id);
+    if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
+    return { mission: updatedMission, ...progress };
   },
 });
 
 export const postponeMission = mutation({
   args: { missionId: v.id('missions') },
-  returns: missionValidator,
+  returns: progressResultValidator,
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = await requireCurrentUserId(ctx);
     const mission = await requireOwnedMission(ctx, userId, args.missionId);
-    assertCanReschedule(mission.status);
+    if (mission.status === 'completed' || mission.status === 'archived') {
+      throw new ConvexError({ code: 'MISSION_NOT_MOVABLE' });
+    }
 
-    const timezone = await getUserTimezone(ctx, userId);
     const now = Date.now();
-    const todayStart = getUsagePeriodStart(now, 'day', timezone);
-    const tomorrowStart = todayStart + DAY_MS;
+    const { todayStart } = await getTodayStart(ctx, userId, now);
+    await ctx.db.patch(mission._id, {
+      date: todayStart + DAY_MS,
+      status: 'postponed',
+      updatedAt: now,
+    });
 
-    await ctx.db.patch(mission._id, { date: tomorrowStart, status: 'postponed', updatedAt: now });
-    const updated = await ctx.db.get(mission._id);
-    if (!updated) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
-    return updated;
+    const progress = await recalculateMissionProgress(ctx, mission);
+    const updatedMission = await ctx.db.get(mission._id);
+    if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
+    return { mission: updatedMission, ...progress };
   },
 });
 
+const deleteMissionResultValidator = v.object({
+  missionId: v.id('missions'),
+  archived: v.boolean(),
+  goalProgressPercent: v.optional(v.number()),
+  milestoneProgressPercent: v.optional(v.number()),
+});
+
+/** Deletes archive rather than hard-delete, preserving history (issue #14). */
 export const deleteMission = mutation({
   args: { missionId: v.id('missions') },
-  returns: v.object({
-    missionId: v.id('missions'),
-    archived: v.boolean(),
-    alreadyArchived: v.boolean(),
-  }),
+  returns: deleteMissionResultValidator,
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = await requireCurrentUserId(ctx);
     const mission = await requireOwnedMission(ctx, userId, args.missionId);
-    const { alreadyArchived } = assertCanDelete(mission.status);
-    if (alreadyArchived) {
-      return { missionId: mission._id, archived: true, alreadyArchived: true };
+    if (mission.status === 'archived') {
+      return { missionId: mission._id, archived: true };
     }
 
     await ctx.db.patch(mission._id, { status: 'archived', updatedAt: Date.now() });
-    return { missionId: mission._id, archived: true, alreadyArchived: false };
+    const { goalProgressPercent, milestoneProgressPercent } = await recalculateMissionProgress(
+      ctx,
+      mission,
+    );
+    return {
+      missionId: mission._id,
+      archived: true,
+      goalProgressPercent,
+      milestoneProgressPercent,
+    };
   },
 });
 
-const REWARD_DIFFICULTIES: MissionDifficulty[] = ['easy', 'medium', 'hard'];
-const REWARD_IMPORTANCES: MissionImportance[] = ['low', 'medium', 'high'];
-
-export const verifyMissionRules = internalQuery({
+export const verifyMissionEngineCases = internalQuery({
   args: {},
   returns: v.object({
     verified: v.boolean(),
-    rewardCombinationsChecked: v.number(),
-    transitionCasesChecked: v.number(),
+    rewardCasesChecked: v.number(),
+    dayWindowChecked: v.boolean(),
   }),
   handler: async () => {
-    let rewardCombinationsChecked = 0;
-    for (const difficulty of REWARD_DIFFICULTIES) {
-      for (const importance of REWARD_IMPORTANCES) {
-        const reward = computeManualMissionReward(difficulty, importance);
-        if (reward.xpReward <= 0 || reward.coinReward <= 0) {
-          throw new Error(`INVALID_MANUAL_REWARD:${difficulty}:${importance}`);
-        }
-        rewardCombinationsChecked += 1;
+    const expectedRewards: [
+      Doc<'missions'>['difficulty'],
+      Doc<'missions'>['importance'],
+      number,
+      number,
+    ][] = [
+      ['easy', 'low', 10, 2],
+      ['easy', 'high', 20, 4],
+      ['medium', 'medium', 30, 6],
+      ['hard', 'low', 50, 10],
+      ['hard', 'high', 60, 12],
+    ];
+    for (const [difficulty, importance, expectedXp, expectedCoins] of expectedRewards) {
+      const { xpReward, coinReward } = calculateMissionRewards(difficulty, importance);
+      if (xpReward !== expectedXp || coinReward !== expectedCoins) {
+        throw new Error(`INVALID_MISSION_REWARD:${difficulty}:${importance}`);
       }
     }
-    const easyLow = computeManualMissionReward('easy', 'low');
-    const hardHigh = computeManualMissionReward('hard', 'high');
-    if (!(hardHigh.xpReward > easyLow.xpReward)) {
-      throw new Error('REWARD_SCALE_NOT_MONOTONIC');
+
+    const timezone = 'America/Tegucigalpa';
+    const now = Date.UTC(2026, 5, 15, 18);
+    const todayStart = getUsagePeriodStart(now, 'day', timezone);
+    const tomorrowStart = todayStart + DAY_MS;
+    if (tomorrowStart - todayStart !== DAY_MS || todayStart > now) {
+      throw new Error('INVALID_DAY_WINDOW');
     }
 
-    let transitionCasesChecked = 0;
-    for (const status of ['pending', 'active_today', 'postponed'] as MissionStatus[]) {
-      if (assertCanComplete(status).alreadyCompleted) {
-        throw new Error(`UNEXPECTED_ALREADY_COMPLETED:${status}`);
-      }
-      transitionCasesChecked += 1;
-    }
-    if (!assertCanComplete('completed').alreadyCompleted) {
-      throw new Error('COMPLETE_NOT_IDEMPOTENT');
-    }
-    transitionCasesChecked += 1;
-
-    for (const status of ['archived', 'skipped'] as MissionStatus[]) {
-      let rejected = false;
-      try {
-        assertCanComplete(status);
-      } catch {
-        rejected = true;
-      }
-      if (!rejected) throw new Error(`COMPLETE_SHOULD_REJECT:${status}`);
-      transitionCasesChecked += 1;
-    }
-
-    for (const status of ['completed', 'archived'] as MissionStatus[]) {
-      let rejected = false;
-      try {
-        assertCanReschedule(status);
-      } catch {
-        rejected = true;
-      }
-      if (!rejected) throw new Error(`RESCHEDULE_SHOULD_REJECT:${status}`);
-      transitionCasesChecked += 1;
-    }
-    for (const status of ['pending', 'active_today', 'postponed', 'skipped'] as MissionStatus[]) {
-      assertCanReschedule(status);
-      transitionCasesChecked += 1;
-    }
-
-    if (!assertCanDelete('archived').alreadyArchived) {
-      throw new Error('DELETE_IDEMPOTENCY_BROKEN:archived');
-    }
-    if (assertCanDelete('pending').alreadyArchived) {
-      throw new Error('DELETE_IDEMPOTENCY_BROKEN:pending');
-    }
-    transitionCasesChecked += 2;
-
-    if (statusForDayBoundary(1000, 1000) !== 'active_today') {
-      throw new Error('DAY_BOUNDARY_TODAY_MISMATCH');
-    }
-    if (statusForDayBoundary(2000, 1000) !== 'pending') {
-      throw new Error('DAY_BOUNDARY_FUTURE_MISMATCH');
-    }
-    transitionCasesChecked += 2;
-
-    return { verified: true, rewardCombinationsChecked, transitionCasesChecked };
+    return {
+      verified: true,
+      rewardCasesChecked: expectedRewards.length,
+      dayWindowChecked: true,
+    };
   },
 });

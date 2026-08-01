@@ -188,6 +188,7 @@ export default defineSchema({
     .index('by_userId_and_status_and_date', ['userId', 'status', 'date'])
     .index('by_status_and_date', ['status', 'date'])
     .index('by_goalId_and_date', ['goalId', 'date'])
+    .index('by_milestoneId', ['milestoneId'])
     .index('by_challengeId_and_status', ['challengeId', 'status']),
 
   conversations: defineTable({
