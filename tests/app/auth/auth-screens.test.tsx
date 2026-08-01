@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import SignInScreen from './sign-in';
-import WelcomeScreen from './welcome';
+import SignInScreen from '../../../app/(auth)/sign-in';
+import WelcomeScreen from '../../../app/(auth)/welcome';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();

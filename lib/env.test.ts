@@ -46,6 +46,7 @@ describe('public environment configuration', () => {
   );
 
   it('throws a clear message only when a required value is missing', () => {
+    delete process.env.EXPO_PUBLIC_APP_ENV;
     delete process.env.EXPO_PUBLIC_CONVEX_URL;
     const { requireEnv } = loadEnvironment();
     expect(() => requireEnv('convexUrl')).toThrow(

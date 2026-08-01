@@ -1,14 +1,14 @@
 import { render } from '@testing-library/react-native';
 
-import NotFoundScreen from './+not-found';
-import RootLayout from './_layout';
-import AuthLayout from './(auth)/_layout';
-import OnboardingLayout from './(onboarding)/_layout';
-import TabsLayout from './(tabs)/_layout';
-import FriendsTabScreen from './(tabs)/friends';
-import HomeTabScreen from './(tabs)/index';
-import ProgressTabScreen from './(tabs)/progress';
-import IndexScreen from './index';
+import NotFoundScreen from '../../app/+not-found';
+import RootLayout from '../../app/_layout';
+import AuthLayout from '../../app/(auth)/_layout';
+import OnboardingLayout from '../../app/(onboarding)/_layout';
+import TabsLayout from '../../app/(tabs)/_layout';
+import FriendsTabScreen from '../../app/(tabs)/friends';
+import HomeTabScreen from '../../app/(tabs)/index';
+import ProgressTabScreen from '../../app/(tabs)/progress';
+import IndexScreen from '../../app/index';
 
 jest.mock('expo-router', () => {
   // Jest factories are hoisted, so native primitives must be loaded inside the factory.
