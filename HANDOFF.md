@@ -13,14 +13,14 @@ mission engine, gamification, rewards, Home, Progress, and the full AI lane
 
 Recently landed:
 
-| PR | Issue | What |
-|----|-------|------|
-| #63 | #23 | AI night reflection |
-| #62 | #25 | Avatar/pet customization (backend + screen) |
-| #61 | #22 | AI morning check-in |
-| #60 | #21 | Pet coach conversations |
-| #59 | #58 | Removed dead Profile language picker |
-| #57 | #20 | Home mission actions |
+| PR  | Issue | What                                        |
+| --- | ----- | ------------------------------------------- |
+| #63 | #23   | AI night reflection                         |
+| #62 | #25   | Avatar/pet customization (backend + screen) |
+| #61 | #22   | AI morning check-in                         |
+| #60 | #21   | Pet coach conversations                     |
+| #59 | #58   | Removed dead Profile language picker        |
+| #57 | #20   | Home mission actions                        |
 
 ---
 
@@ -79,7 +79,7 @@ Dev 2 should **not** open their PR until #64 is merged.
 
 1. **Fix PR #64** (red CI) and merge — unblocks Dev 2
 2. **#30** — Expo notifications (reminder layer for check-in / reflection)
-3. *(refill needed)*
+3. _(refill needed)_
 
 ### Dev 2 — monetization + customization lane
 
@@ -148,11 +148,11 @@ new `main`, re-runs `npm run check`, then merges.
 
 **3. Shared files have handling rules:**
 
-| File | Rule |
-|------|------|
-| `convex/_generated/api.d.ts` | **Never hand-edit.** On conflict take `main`'s version and regenerate. |
-| `convex/tests/*.test.ts` | Post-#64: each lane owns its domain suite. Never re-add to `backend.test.ts`. |
-| `app/(tabs)/_layout.tsx` | Append-only. New `Tabs.Screen` at the end; on conflict keep both sides. |
+| File                         | Rule                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `convex/_generated/api.d.ts` | **Never hand-edit.** On conflict take `main`'s version and regenerate.        |
+| `convex/tests/*.test.ts`     | Post-#64: each lane owns its domain suite. Never re-add to `backend.test.ts`. |
+| `app/(tabs)/_layout.tsx`     | Append-only. New `Tabs.Screen` at the end; on conflict keep both sides.       |
 
 **Lane ownership** — outside the table above, each lane owns its files
 outright. Dev 1: `convex/conversations.ts`, `convex/checkIns.ts`, coach /
@@ -174,15 +174,15 @@ check-in / reflection screens. Dev 2: `convex/customization.ts`,
 
 ## 8. Remaining backlog
 
-| Issue | Title | State |
-|-------|-------|-------|
-| #26 | Paywall Free/Pro/Max (no RevenueCat) | Dev 2, in progress |
-| #56 | Usage period + reset date from `getHomeState` | Folded into #26 |
-| #30 | Expo notifications | Dev 1, queued |
-| #28 | Basic friends | Dev 2, queued |
-| #29 | Friend challenges + leaderboard | Unassigned (needs #28) |
-| #27 | RevenueCat integration | **Blocked** — credentials |
-| #31 | Analytics + error tracking | Unassigned |
-| #32 | Privacy, delete account, data controls | Unassigned |
-| #33 | End-to-end QA + release checklist | **Blocked** — sequential, last |
-| #25 | Avatar/pet customization | Merged, **needs closing** |
+| Issue | Title                                         | State                          |
+| ----- | --------------------------------------------- | ------------------------------ |
+| #26   | Paywall Free/Pro/Max (no RevenueCat)          | Dev 2, in progress             |
+| #56   | Usage period + reset date from `getHomeState` | Folded into #26                |
+| #30   | Expo notifications                            | Dev 1, queued                  |
+| #28   | Basic friends                                 | Dev 2, queued                  |
+| #29   | Friend challenges + leaderboard               | Unassigned (needs #28)         |
+| #27   | RevenueCat integration                        | **Blocked** — credentials      |
+| #31   | Analytics + error tracking                    | Unassigned                     |
+| #32   | Privacy, delete account, data controls        | Unassigned                     |
+| #33   | End-to-end QA + release checklist             | **Blocked** — sequential, last |
+| #25   | Avatar/pet customization                      | Merged, **needs closing**      |
