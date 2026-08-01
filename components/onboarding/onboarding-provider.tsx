@@ -1,4 +1,10 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useMutation, useQuery } from 'convex/react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { api } from '@/convex/_generated/api';
+import { AppScreen, AppText } from '@/components/ui';
+import { colors, spacing } from '@/lib/theme';
 
 export type GrowthArea =
   'health_wellness' | 'career_studies' | 'relationships_social' | 'personal_growth';
@@ -14,21 +20,119 @@ export type OnboardingDraft = {
 
 type OnboardingContextValue = OnboardingDraft & {
   step: number;
+  activeGoals: number;
+  activeGoalLimit: number;
+  plan: 'free' | 'pro' | 'max';
+  isSaving: boolean;
+  saveError: string | null;
   setStep: (step: number) => void;
   toggleArea: (area: GrowthArea) => void;
   setGoalText: (text: string) => void;
   setPetStyle: (style: PetStyle) => void;
   setAvatarStyle: (style: AvatarStyle) => void;
+  saveAreas: () => Promise<boolean>;
+  saveGoal: () => Promise<boolean>;
+  savePreferences: (currentStep: number) => Promise<boolean>;
+  clearSaveError: () => void;
 };
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 
+function friendlySaveError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.includes('ENTITLEMENT_LIMIT_REACHED')) {
+    return 'Ya alcanzaste el límite de objetivos activos de tu plan. Pausa uno para continuar.';
+  }
+  if (message.includes('ONBOARDING_ALREADY_COMPLETED')) {
+    return 'Este onboarding ya fue completado.';
+  }
+  if (message.includes('SELECTED_AREAS_REQUIRED')) {
+    return 'Selecciona al menos un área antes de guardar tu objetivo.';
+  }
+  return 'No pudimos guardar tu avance. Revisa tu conexión e inténtalo de nuevo.';
+}
+
 export function OnboardingProvider({ children }: { children: ReactNode }) {
-  const [step, setStep] = useState(0);
-  const [selectedAreas, setSelectedAreas] = useState<GrowthArea[]>([]);
-  const [goalText, setGoalText] = useState('');
-  const [petStyle, setPetStyle] = useState<PetStyle>('calm');
-  const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>('mint');
+  const onboardingState = useQuery(api.onboarding.getOnboardingState);
+
+  if (onboardingState === undefined) {
+    return (
+      <AppScreen tone="mint">
+        <View style={styles.loading}>
+          <ActivityIndicator color={colors.navy} />
+          <AppText align="center" tone="muted">
+            Recuperando tu avance…
+          </AppText>
+        </View>
+      </AppScreen>
+    );
+  }
+
+  return (
+    <HydratedOnboardingProvider initialState={onboardingState}>
+      {children}
+    </HydratedOnboardingProvider>
+  );
+}
+
+type PersistedOnboardingState = {
+  selectedAreas: GrowthArea[];
+  goalText: string;
+  currentStep: number;
+  petStyle: PetStyle;
+  avatarStyle: AvatarStyle;
+  activeGoals: number;
+  activeGoalLimit: number;
+  plan: 'free' | 'pro' | 'max';
+};
+
+function HydratedOnboardingProvider({
+  children,
+  initialState,
+}: {
+  children: ReactNode;
+  initialState: PersistedOnboardingState;
+}) {
+  const saveSelectedAreas = useMutation(api.onboarding.saveSelectedAreas);
+  const createDraftGoal = useMutation(api.onboarding.createDraftGoal);
+  const saveOnboardingPreferences = useMutation(api.onboarding.saveOnboardingPreferences);
+  const [step, setStep] = useState(Math.min(Math.max(initialState.currentStep, 0), 5));
+  const [selectedAreas, setSelectedAreas] = useState<GrowthArea[]>(initialState.selectedAreas);
+  const [goalText, updateGoalText] = useState(initialState.goalText);
+  const [petStyle, updatePetStyle] = useState<PetStyle>(initialState.petStyle);
+  const [avatarStyle, updateAvatarStyle] = useState<AvatarStyle>(initialState.avatarStyle);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const runSave = useCallback(async (operation: () => Promise<unknown>) => {
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await operation();
+      return true;
+    } catch (error) {
+      setSaveError(friendlySaveError(error));
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  }, []);
+
+  const saveAreas = useCallback(
+    () => runSave(() => saveSelectedAreas({ selectedAreas })),
+    [runSave, saveSelectedAreas, selectedAreas],
+  );
+
+  const saveGoal = useCallback(
+    () => runSave(() => createDraftGoal({ goalText })),
+    [createDraftGoal, goalText, runSave],
+  );
+
+  const savePreferences = useCallback(
+    (currentStep: number) =>
+      runSave(() => saveOnboardingPreferences({ petStyle, avatarStyle, currentStep })),
+    [avatarStyle, petStyle, runSave, saveOnboardingPreferences],
+  );
 
   const value = useMemo<OnboardingContextValue>(
     () => ({
@@ -36,18 +140,51 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
       setStep,
       selectedAreas,
       toggleArea(area) {
+        setSaveError(null);
         setSelectedAreas((current) =>
           current.includes(area) ? current.filter((item) => item !== area) : [...current, area],
         );
       },
       goalText,
-      setGoalText,
+      setGoalText(text) {
+        setSaveError(null);
+        updateGoalText(text);
+      },
       petStyle,
-      setPetStyle,
+      setPetStyle(style) {
+        setSaveError(null);
+        updatePetStyle(style);
+      },
       avatarStyle,
-      setAvatarStyle,
+      setAvatarStyle(style) {
+        setSaveError(null);
+        updateAvatarStyle(style);
+      },
+      activeGoals: initialState.activeGoals,
+      activeGoalLimit: initialState.activeGoalLimit,
+      plan: initialState.plan,
+      isSaving,
+      saveError,
+      saveAreas,
+      saveGoal,
+      savePreferences,
+      clearSaveError: () => setSaveError(null),
     }),
-    [avatarStyle, goalText, petStyle, selectedAreas, step],
+    [
+      avatarStyle,
+      goalText,
+      isSaving,
+      initialState.activeGoalLimit,
+      initialState.activeGoals,
+      initialState.plan,
+      petStyle,
+      saveAreas,
+      saveError,
+      saveGoal,
+      savePreferences,
+      selectedAreas,
+      step,
+    ],
   );
 
   return <OnboardingContext.Provider value={value}>{children}</OnboardingContext.Provider>;
@@ -58,3 +195,12 @@ export function useOnboardingDraft() {
   if (!context) throw new Error('useOnboardingDraft must be used inside OnboardingProvider');
   return context;
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+});

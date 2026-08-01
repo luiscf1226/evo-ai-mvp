@@ -117,7 +117,7 @@ type StepShellProps = {
   children: ReactNode;
   continueDisabled?: boolean;
   continueLabel: string;
-  onContinue: () => void;
+  onContinue: () => void | Promise<void>;
   step: number;
 };
 
@@ -128,7 +128,7 @@ function StepShell({
   onContinue,
   step,
 }: StepShellProps) {
-  const { setStep } = useOnboardingDraft();
+  const { clearSaveError, isSaving, saveError, setStep } = useOnboardingDraft();
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="mint">
@@ -137,7 +137,10 @@ function StepShell({
           <Pressable
             accessibilityLabel="Volver al paso anterior"
             accessibilityRole="button"
-            onPress={() => setStep(step - 1)}
+            onPress={() => {
+              clearSaveError();
+              setStep(step - 1);
+            }}
             style={styles.backButton}
           >
             <AppText variant="bodyStrong">←</AppText>
@@ -164,10 +167,18 @@ function StepShell({
       <View style={styles.stepContent}>{children}</View>
 
       <View style={styles.bottomAction}>
+        {saveError ? (
+          <View accessibilityLiveRegion="polite" style={styles.errorBox}>
+            <AppText align="center" tone="coral" variant="caption">
+              {saveError}
+            </AppText>
+          </View>
+        ) : null}
         <AppButton
-          disabled={continueDisabled}
+          disabled={continueDisabled || isSaving}
           fullWidth
           label={continueLabel}
+          loading={isSaving}
           onPress={onContinue}
           variant="navy"
         />
@@ -219,13 +230,15 @@ function WelcomeStep() {
 }
 
 function AreasStep() {
-  const { selectedAreas, setStep, toggleArea } = useOnboardingDraft();
+  const { saveAreas, selectedAreas, setStep, toggleArea } = useOnboardingDraft();
 
   return (
     <StepShell
       continueDisabled={selectedAreas.length === 0}
       continueLabel="Continuar"
-      onContinue={() => setStep(2)}
+      onContinue={async () => {
+        if (await saveAreas()) setStep(2);
+      }}
       step={1}
     >
       <View style={styles.heading}>
@@ -293,14 +306,16 @@ function AreasStep() {
 }
 
 function GoalStep() {
-  const { goalText, setGoalText, setStep } = useOnboardingDraft();
+  const { goalText, saveGoal, setGoalText, setStep } = useOnboardingDraft();
   const [voiceInfo, setVoiceInfo] = useState(false);
 
   return (
     <StepShell
       continueDisabled={goalText.trim().length < 12}
       continueLabel="Esto es lo que quiero"
-      onContinue={() => setStep(3)}
+      onContinue={async () => {
+        if (await saveGoal()) setStep(3);
+      }}
       step={2}
     >
       <View style={styles.heading}>
@@ -375,10 +390,16 @@ function GoalStep() {
 }
 
 function PetStep() {
-  const { petStyle, setPetStyle, setStep } = useOnboardingDraft();
+  const { petStyle, savePreferences, setPetStyle, setStep } = useOnboardingDraft();
 
   return (
-    <StepShell continueLabel="Elegir este compañero" onContinue={() => setStep(4)} step={3}>
+    <StepShell
+      continueLabel="Elegir este compañero"
+      onContinue={async () => {
+        if (await savePreferences(4)) setStep(4);
+      }}
+      step={3}
+    >
       <View style={styles.heading}>
         <AppText tone="lavender" variant="overline">
           TU COMPAÑERO
@@ -434,10 +455,16 @@ function PetStep() {
 }
 
 function AvatarStep() {
-  const { avatarStyle, setAvatarStyle, setStep } = useOnboardingDraft();
+  const { avatarStyle, savePreferences, setAvatarStyle, setStep } = useOnboardingDraft();
 
   return (
-    <StepShell continueLabel="Crear mi primer plan" onContinue={() => setStep(5)} step={4}>
+    <StepShell
+      continueLabel="Crear mi primer plan"
+      onContinue={async () => {
+        if (await savePreferences(5)) setStep(5);
+      }}
+      step={4}
+    >
       <View style={styles.heading}>
         <AppText tone="mint" variant="overline">
           TU FORMA EVO
@@ -610,6 +637,11 @@ const styles = StyleSheet.create({
     ...shadows.card,
   },
   bottomAction: { gap: spacing.sm },
+  errorBox: {
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.coralSoft,
+  },
   areaGrid: { gap: spacing.sm },
   areaPressable: { width: '100%' },
   areaCard: {

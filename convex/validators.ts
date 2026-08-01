@@ -9,6 +9,18 @@ export const growthAreaTypeValidator = v.union(
   v.literal('personal_growth'),
 );
 
+export const onboardingPetStyleValidator = v.union(
+  v.literal('calm'),
+  v.literal('focus'),
+  v.literal('spark'),
+);
+
+export const onboardingAvatarStyleValidator = v.union(
+  v.literal('mint'),
+  v.literal('sky'),
+  v.literal('lavender'),
+);
+
 export const weekdayValidator = v.union(
   v.literal('monday'),
   v.literal('tuesday'),
