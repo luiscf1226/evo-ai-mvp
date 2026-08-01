@@ -4,53 +4,19 @@ import { ConvexError, v } from 'convex/values';
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import {
   checkUnlocksForUser,
-  getUnlockSnapshot,
-  itemEligibility,
+  getInventoryForUser,
   planIncludes,
   requirementProgress,
   unlockItemForUser,
   type UnlockSnapshot,
 } from './services/rewardService';
-import {
-  catalogItemDocumentValidator,
-  catalogUnlockRequirementValidator,
-  planValidator,
-} from './validators';
+import { catalogItemDocumentValidator, inventoryItemValidator, planValidator } from './validators';
 
 async function requireCurrentUserId(ctx: Parameters<typeof getAuthUserId>[0]) {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
   return userId;
 }
-
-const requirementProgressValidator = v.object({
-  type: catalogUnlockRequirementValidator,
-  current: v.number(),
-  required: v.number(),
-  met: v.boolean(),
-});
-
-const inventoryItemValidator = v.object({
-  item: catalogItemDocumentValidator,
-  unlocked: v.boolean(),
-  unlockedAt: v.optional(v.number()),
-  unlockSource: v.optional(
-    v.union(
-      v.literal('starter'),
-      v.literal('plan'),
-      v.literal('purchase'),
-      v.literal('level'),
-      v.literal('streak'),
-      v.literal('challenge'),
-      v.literal('goal'),
-      v.literal('admin'),
-    ),
-  ),
-  isEquipped: v.boolean(),
-  isUsableWithCurrentPlan: v.boolean(),
-  lockedReason: v.optional(v.union(v.literal('plan'), v.literal('requirement'))),
-  requirement: requirementProgressValidator,
-});
 
 export const getInventory = query({
   args: {},
@@ -60,60 +26,7 @@ export const getInventory = query({
   }),
   handler: async (ctx) => {
     const userId = await requireCurrentUserId(ctx);
-    const [catalog, inventory, snapshot, avatarState, petState] = await Promise.all([
-      ctx.db.query('catalogItems').collect(),
-      ctx.db
-        .query('userInventory')
-        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
-        .collect(),
-      getUnlockSnapshot(ctx, userId),
-      ctx.db
-        .query('avatarStates')
-        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
-        .unique(),
-      ctx.db
-        .query('petStates')
-        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
-        .unique(),
-    ]);
-    const inventoryByItem = new Map(inventory.map((entry) => [entry.itemId, entry]));
-    const equippedIds = new Set([
-      ...(avatarState?.equippedItems ?? []),
-      ...(avatarState?.currentAura ? [avatarState.currentAura] : []),
-      ...(petState?.equippedItems ?? []),
-    ]);
-
-    return {
-      currentPlan: snapshot.plan,
-      items: catalog
-        .filter((item) => item.isActive)
-        .sort(
-          (left, right) => left.createdAt - right.createdAt || left.slug.localeCompare(right.slug),
-        )
-        .map((item) => {
-          const owned = inventoryByItem.get(item._id);
-          const eligibility = itemEligibility(item, snapshot);
-          return {
-            item,
-            unlocked: Boolean(owned),
-            unlockedAt: owned?.unlockedAt,
-            unlockSource: owned?.unlockSource,
-            isEquipped: equippedIds.has(item._id) || (owned?.isEquipped ?? false),
-            isUsableWithCurrentPlan: eligibility.planEligible,
-            lockedReason: owned
-              ? undefined
-              : !eligibility.planEligible
-                ? ('plan' as const)
-                : !eligibility.requirement.met
-                  ? ('requirement' as const)
-                  : undefined,
-            requirement: {
-              type: item.unlockRequirementType,
-              ...eligibility.requirement,
-            },
-          };
-        }),
-    };
+    return getInventoryForUser(ctx, userId);
   },
 });
 

@@ -6,29 +6,25 @@ import type { QueryCtx } from './_generated/server';
 import { query } from './_generated/server';
 import { getUsagePeriodStart } from './lib/timeWindows';
 import { getUserProgressSummary } from './services/gamificationService';
-import { getUnlockSnapshot, itemEligibility, requirementProgress } from './services/rewardService';
+import { clampPercent, getPrimaryActiveGoal } from './services/goalProgressService';
+import {
+  getUnlockSnapshot,
+  itemEligibility,
+  requirementProgress,
+  resolveAppearanceItems,
+  toAppearanceItem,
+} from './services/rewardService';
 import { getUsageSummaryForUser, getUserTimezone } from './services/usageLimitService';
 import {
-  catalogItemTypeValidator,
-  catalogRarityValidator,
-  catalogTargetValidator,
+  appearanceItemValidator,
   catalogUnlockRequirementValidator,
   missionDifficultyValidator,
   missionImportanceValidator,
   missionSourceValidator,
+  petMoodValidator,
 } from './validators';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const appearanceItemValidator = v.object({
-  _id: v.id('catalogItems'),
-  slug: v.string(),
-  name: v.string(),
-  itemType: catalogItemTypeValidator,
-  targetType: catalogTargetValidator,
-  rarity: catalogRarityValidator,
-  assetUrl: v.string(),
-});
 
 const homeMissionValidator = v.object({
   _id: v.id('missions'),
@@ -49,14 +45,7 @@ const homeStateValidator = v.object({
   pet: v.object({
     petType: v.string(),
     name: v.string(),
-    mood: v.union(
-      v.literal('calm'),
-      v.literal('happy'),
-      v.literal('proud'),
-      v.literal('focused'),
-      v.literal('concerned'),
-      v.literal('sleepy'),
-    ),
+    mood: petMoodValidator,
     evolutionStage: v.number(),
     equippedItems: v.array(appearanceItemValidator),
     lastReaction: v.union(v.null(), v.string()),
@@ -101,43 +90,11 @@ const homeStateValidator = v.object({
   petMessage: v.string(),
 });
 
-type AppearanceItem = {
-  _id: Id<'catalogItems'>;
-  slug: string;
-  name: string;
-  itemType: Doc<'catalogItems'>['itemType'];
-  targetType: Doc<'catalogItems'>['targetType'];
-  rarity: Doc<'catalogItems'>['rarity'];
-  assetUrl: string;
-};
-
 const IMPORTANCE_ORDER: Record<Doc<'missions'>['importance'], number> = {
   high: 0,
   medium: 1,
   low: 2,
 };
-
-function toAppearanceItem(item: Doc<'catalogItems'>): AppearanceItem {
-  return {
-    _id: item._id,
-    slug: item.slug,
-    name: item.name,
-    itemType: item.itemType,
-    targetType: item.targetType,
-    rarity: item.rarity,
-    assetUrl: item.assetUrl,
-  };
-}
-
-function resolveAppearanceItems(
-  itemIds: Id<'catalogItems'>[],
-  catalogById: Map<Id<'catalogItems'>, Doc<'catalogItems'>>,
-) {
-  return itemIds.flatMap((itemId) => {
-    const item = catalogById.get(itemId);
-    return item && item.isActive ? [toAppearanceItem(item)] : [];
-  });
-}
 
 function buildPetMessage(completedToday: number, actionableToday: number, currentStreak: number) {
   if (actionableToday > 0) {
@@ -151,22 +108,6 @@ function buildPetMessage(completedToday: number, actionableToday: number, curren
     return '¡Completaste tus misiones de hoy! Tómate un momento para celebrar.';
   }
   return 'No tienes misiones para hoy. Podemos preparar el próximo pequeño paso cuando quieras.';
-}
-
-async function getMainGoal(ctx: QueryCtx, userId: Id<'users'>) {
-  const activeGoals = await ctx.db
-    .query('goals')
-    .withIndex('by_userId_and_status', (builder) =>
-      builder.eq('userId', userId).eq('status', 'active'),
-    )
-    .collect();
-
-  return activeGoals.sort(
-    (left, right) =>
-      right.priority - left.priority ||
-      left.createdAt - right.createdAt ||
-      left._id.localeCompare(right._id),
-  )[0];
 }
 
 async function getTodayMissionState(ctx: QueryCtx, userId: Id<'users'>, now: number) {
@@ -262,7 +203,7 @@ export const getHomeState = query({
           .withIndex('by_userId', (builder) => builder.eq('userId', userId))
           .unique(),
         getUserProgressSummary(ctx, userId),
-        getMainGoal(ctx, userId),
+        getPrimaryActiveGoal(ctx, userId),
         getTodayMissionState(ctx, userId, now),
         getUsageSummaryForUser(ctx, userId, undefined, now),
         ctx.db.query('catalogItems').collect(),
@@ -318,7 +259,7 @@ export const getHomeState = query({
         ? {
             _id: mainGoal._id,
             title: mainGoal.title,
-            progressPercent: Math.min(100, Math.max(0, mainGoal.progressPercent)),
+            progressPercent: clampPercent(mainGoal.progressPercent),
           }
         : null,
       missions,

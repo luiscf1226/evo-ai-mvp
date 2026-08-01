@@ -9,6 +9,39 @@ type WriteContext = Pick<MutationCtx, 'db'>;
 
 export type UnlockSource = Doc<'userInventory'>['unlockSource'];
 
+export type AppearanceItem = {
+  _id: Id<'catalogItems'>;
+  slug: string;
+  name: string;
+  itemType: Doc<'catalogItems'>['itemType'];
+  targetType: Doc<'catalogItems'>['targetType'];
+  rarity: Doc<'catalogItems'>['rarity'];
+  assetUrl: string;
+};
+
+export function toAppearanceItem(item: Doc<'catalogItems'>): AppearanceItem {
+  return {
+    _id: item._id,
+    slug: item.slug,
+    name: item.name,
+    itemType: item.itemType,
+    targetType: item.targetType,
+    rarity: item.rarity,
+    assetUrl: item.assetUrl,
+  };
+}
+
+/** Resolves owned/equipped catalog item ids to display-ready appearance items, skipping deactivated ones. */
+export function resolveAppearanceItems(
+  itemIds: Id<'catalogItems'>[],
+  catalogById: Map<Id<'catalogItems'>, Doc<'catalogItems'>>,
+) {
+  return itemIds.flatMap((itemId) => {
+    const item = catalogById.get(itemId);
+    return item && item.isActive ? [toAppearanceItem(item)] : [];
+  });
+}
+
 export type UnlockSnapshot = {
   plan: Plan;
   level: number;
@@ -163,6 +196,139 @@ export async function unlockItemForUser(
     isEquipped: false,
   });
   return { inventoryId, item, newlyUnlocked: true };
+}
+
+export type InventoryItem = {
+  item: Doc<'catalogItems'>;
+  unlocked: boolean;
+  unlockedAt?: number;
+  unlockSource?: UnlockSource;
+  isEquipped: boolean;
+  isUsableWithCurrentPlan: boolean;
+  lockedReason?: 'plan' | 'requirement';
+  requirement: ReturnType<typeof requirementProgress> & {
+    type: Doc<'catalogItems'>['unlockRequirementType'];
+  };
+  progressPercent: number;
+};
+
+export type InventoryResult = {
+  currentPlan: Plan;
+  items: InventoryItem[];
+};
+
+export function requirementProgressPercent(requirement: { current: number; required: number }) {
+  return requirement.required <= 0
+    ? 100
+    : Math.min(100, Math.round((requirement.current / requirement.required) * 100));
+}
+
+function resolveLockedReason(
+  owned: boolean,
+  eligibility: ReturnType<typeof itemEligibility>,
+): InventoryItem['lockedReason'] {
+  if (owned) return undefined;
+  if (!eligibility.planEligible) return 'plan';
+  if (!eligibility.requirement.met) return 'requirement';
+  return undefined;
+}
+
+/** Full catalog with per-item unlock/equip status for the current user. Shared by rewards.getInventory and progress.getProgressOverview. */
+export async function getInventoryForUser(
+  ctx: ReadContext,
+  userId: Id<'users'>,
+): Promise<InventoryResult> {
+  const [catalog, inventory, snapshot, avatarState, petState] = await Promise.all([
+    ctx.db.query('catalogItems').collect(),
+    ctx.db
+      .query('userInventory')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .collect(),
+    getUnlockSnapshot(ctx, userId),
+    ctx.db
+      .query('avatarStates')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .unique(),
+    ctx.db
+      .query('petStates')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .unique(),
+  ]);
+  const inventoryByItem = new Map(inventory.map((entry) => [entry.itemId, entry]));
+  const equippedIds = new Set([
+    ...(avatarState?.equippedItems ?? []),
+    ...(avatarState?.currentAura ? [avatarState.currentAura] : []),
+    ...(petState?.equippedItems ?? []),
+  ]);
+
+  return {
+    currentPlan: snapshot.plan,
+    items: catalog
+      .filter((item) => item.isActive)
+      .sort(
+        (left, right) => left.createdAt - right.createdAt || left.slug.localeCompare(right.slug),
+      )
+      .map((item) => {
+        const owned = inventoryByItem.get(item._id);
+        const eligibility = itemEligibility(item, snapshot);
+        const requirement = { type: item.unlockRequirementType, ...eligibility.requirement };
+        return {
+          item,
+          unlocked: Boolean(owned),
+          unlockedAt: owned?.unlockedAt,
+          unlockSource: owned?.unlockSource,
+          isEquipped: equippedIds.has(item._id) || (owned?.isEquipped ?? false),
+          isUsableWithCurrentPlan: eligibility.planEligible,
+          lockedReason: resolveLockedReason(Boolean(owned), eligibility),
+          requirement,
+          progressPercent: requirementProgressPercent(requirement),
+        };
+      }),
+  };
+}
+
+export type NextReward = {
+  item: AppearanceItem;
+  requirementType: Doc<'catalogItems'>['unlockRequirementType'];
+  current: number;
+  required: number;
+  progressPercent: number;
+} | null;
+
+const NEXT_REWARD_REQUIREMENT_TYPES: Doc<'catalogItems'>['unlockRequirementType'][] = [
+  'level',
+  'streak',
+  'goal',
+  'challenge',
+];
+
+/** Picks the closest-to-unlocking eligible item from an already-computed inventory list (see getInventoryForUser). */
+export function pickNextReward(items: InventoryItem[]): NextReward {
+  const candidates = items
+    .filter(
+      (entry) =>
+        !entry.unlocked &&
+        entry.isUsableWithCurrentPlan &&
+        NEXT_REWARD_REQUIREMENT_TYPES.includes(entry.requirement.type),
+    )
+    .sort(
+      (left, right) =>
+        right.progressPercent - left.progressPercent ||
+        Math.max(left.requirement.required - left.requirement.current, 0) -
+          Math.max(right.requirement.required - right.requirement.current, 0) ||
+        left.item.createdAt - right.item.createdAt ||
+        left.item.slug.localeCompare(right.item.slug),
+    );
+  const next = candidates[0];
+  if (!next) return null;
+
+  return {
+    item: toAppearanceItem(next.item),
+    requirementType: next.requirement.type,
+    current: next.requirement.current,
+    required: next.requirement.required,
+    progressPercent: next.progressPercent,
+  };
 }
 
 /** Discovers and grants every currently eligible active item exactly once. */
