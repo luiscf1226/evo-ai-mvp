@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { api } from '@/convex/_generated/api';
+import type { Id } from '@/convex/_generated/dataModel';
 import { AppScreen, AppText } from '@/components/ui';
 import { colors, spacing } from '@/lib/theme';
 
@@ -20,6 +21,7 @@ export type OnboardingDraft = {
 
 type OnboardingContextValue = OnboardingDraft & {
   step: number;
+  draftGoalId?: Id<'goals'>;
   activeGoals: number;
   activeGoalLimit: number;
   plan: 'free' | 'pro' | 'max';
@@ -84,6 +86,7 @@ type PersistedOnboardingState = {
   activeGoals: number;
   activeGoalLimit: number;
   plan: 'free' | 'pro' | 'max';
+  goalId?: Id<'goals'>;
 };
 
 function HydratedOnboardingProvider({
@@ -138,6 +141,7 @@ function HydratedOnboardingProvider({
     () => ({
       step,
       setStep,
+      draftGoalId: initialState.goalId,
       selectedAreas,
       toggleArea(area) {
         setSaveError(null);
@@ -176,6 +180,7 @@ function HydratedOnboardingProvider({
       isSaving,
       initialState.activeGoalLimit,
       initialState.activeGoals,
+      initialState.goalId,
       initialState.plan,
       petStyle,
       saveAreas,
