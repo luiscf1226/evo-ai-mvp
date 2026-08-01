@@ -84,6 +84,9 @@ describe('ProfileTabScreen', () => {
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('100')).toBeTruthy();
     expect(screen.getByText('Cerrar sesión')).toBeTruthy();
+    expect(screen.queryByText('Idioma')).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Español' })).toBeNull();
   });
 
   it('validates each required preference before saving', () => {
@@ -116,12 +119,11 @@ describe('ProfileTabScreen', () => {
     expect(mockUpdateProfile).not.toHaveBeenCalled();
   });
 
-  it('normalizes values and persists the selected language, days, and intensity', async () => {
+  it('normalizes values and persists the default language, days, and intensity', async () => {
     const screen = render(<ProfileTabScreen />);
     fireEvent.changeText(screen.getByLabelText('Nombre'), '  Ada Lovelace  ');
     fireEvent.changeText(screen.getByLabelText('País'), '  Honduras  ');
     fireEvent.changeText(screen.getByLabelText('Zona horaria'), '  America/Tegucigalpa  ');
-    fireEvent.press(screen.getByRole('radio', { name: 'English' }));
     fireEvent.press(screen.getByLabelText('wednesday'));
     fireEvent.press(screen.getByRole('radio', { name: /Intenso/ }));
     fireEvent.press(screen.getByRole('button', { name: 'Guardar preferencias' }));
@@ -129,7 +131,7 @@ describe('ProfileTabScreen', () => {
     await waitFor(() =>
       expect(mockUpdateProfile).toHaveBeenCalledWith({
         name: 'Ada Lovelace',
-        language: 'en',
+        language: 'es',
         country: 'Honduras',
         timezone: 'America/Tegucigalpa',
         availableDays: ['monday', 'wednesday'],
