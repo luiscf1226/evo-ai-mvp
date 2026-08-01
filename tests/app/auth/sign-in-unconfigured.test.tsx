@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 
-import SignInScreen from './sign-in';
+import SignInScreen from '../../../app/(auth)/sign-in';
 
 jest.mock('@/components/providers', () => ({ isConvexConfigured: false }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));

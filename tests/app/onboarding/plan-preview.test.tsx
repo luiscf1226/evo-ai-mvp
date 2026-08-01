@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import PlanPreviewScreen from './plan-preview';
+import PlanPreviewScreen from '../../../app/(onboarding)/plan-preview';
 
 const mockReplace = jest.fn();
 const mockGenerate = jest.fn();

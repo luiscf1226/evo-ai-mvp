@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import ProfileTabScreen from './profile';
+import ProfileTabScreen from '../../../app/(tabs)/profile';
 
 const mockUseQuery = jest.fn();
 const mockUpdateProfile = jest.fn();

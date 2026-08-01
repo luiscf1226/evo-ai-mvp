@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
-import OnboardingSetupScreen from './setup';
+import OnboardingSetupScreen from '../../../app/(onboarding)/setup';
 
 const mockReplace = jest.fn();
 const mockDraft = {
