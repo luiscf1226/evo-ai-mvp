@@ -1,8 +1,20 @@
 import 'react-native-gesture-handler/jestSetup';
 
 jest.mock('react-native-reanimated', () => {
+  // The package-provided mock imports native Worklets internals in Reanimated 4.5.
+  // Home only needs an inert entering transition in Jest.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('react-native-reanimated/mock');
+  const { View } = require('react-native');
+  const entering = {
+    duration: () => entering,
+    springify: () => entering,
+  };
+
+  return {
+    __esModule: true,
+    default: { View },
+    FadeInDown: entering,
+  };
 });
 
 jest.mock('expo-secure-store', () => ({
