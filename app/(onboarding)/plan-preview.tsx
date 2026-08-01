@@ -1,53 +1,192 @@
+import { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useAction, useMutation, useQuery } from 'convex/react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import {
-  type AvatarStyle,
-  type GrowthArea,
-  type PetStyle,
-  useOnboardingDraft,
-} from '@/components/onboarding';
+import { useOnboardingDraft } from '@/components/onboarding';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 const homeHero = require('@/assets/mvp/evo-ai-home-hero.png');
 
-const areaLabels: Record<GrowthArea, string> = {
-  health_wellness: 'Salud y bienestar',
-  career_studies: 'Carrera y estudios',
-  relationships_social: 'Relaciones y vida social',
-  personal_growth: 'Crecimiento personal',
-};
+const difficultyLabels = {
+  easy: 'Fácil',
+  medium: 'Media',
+  hard: 'Retadora',
+} as const;
+const missionTones = [colors.mintSoft, colors.skySoft, colors.lavenderSoft] as const;
 
-const petLabels: Record<PetStyle, string> = {
-  calm: 'Orbit Calma',
-  focus: 'Orbit Enfoque',
-  spark: 'Orbit Impulso',
-};
+type ScreenError = { message: string; retryable: boolean } | null;
 
-const avatarLabels: Record<AvatarStyle, string> = {
-  mint: 'Evo Menta',
-  sky: 'Evo Cielo',
-  lavender: 'Evo Cosmos',
-};
+function GenerationLoading() {
+  return (
+    <AppScreen tone="lavender">
+      <View style={styles.loadingScreen}>
+        <View style={styles.loadingOrbit}>
+          <Image contentFit="cover" source={homeHero} style={styles.loadingImage} />
+        </View>
+        <ActivityIndicator color={colors.navy} />
+        <AppText align="center" variant="h1">
+          Orbit está preparando tres pasos para ti
+        </AppText>
+        <AppText align="center" tone="muted">
+          Buscando un inicio pequeño, claro y posible.
+        </AppText>
+      </View>
+    </AppScreen>
+  );
+}
 
 export default function PlanPreviewScreen() {
   const router = useRouter();
-  const { avatarStyle, goalText, petStyle, selectedAreas, setStep } = useOnboardingDraft();
+  const { draftGoalId, setStep } = useOnboardingDraft();
+  const preview = useQuery(api.planPreviewStore.getLatestPreview);
+  const usage = useQuery(
+    api.usageLimits.getUsageSummary,
+    preview ? { goalId: preview.draftGoalId } : 'skip',
+  );
+  const generatePreview = useAction(api.planGenerator.generatePreview);
+  const activatePlan = useMutation(api.planActivation.activatePlan);
+  const discardReadyPreview = useMutation(api.planPreviewStore.discardReadyPreview);
+  const attemptedGeneration = useRef(false);
+  const [isWorking, setIsWorking] = useState(false);
+  const [screenError, setScreenError] = useState<ScreenError>(null);
 
-  const adjustGoal = () => {
-    setStep(goalText ? 2 : 1);
-    router.replace(ROUTES.onboarding.setup);
+  useEffect(() => {
+    if (preview !== null || !draftGoalId || attemptedGeneration.current) return;
+    attemptedGeneration.current = true;
+    void generatePreview({
+      requestId: `initial-${draftGoalId}`,
+      regenerate: false,
+    })
+      .then((result) => {
+        if (!result.ok) {
+          setScreenError({ message: result.error.message, retryable: result.error.retryable });
+        }
+      })
+      .catch(() => {
+        setScreenError({
+          message: 'No pudimos generar el plan. Revisa tu conexión e inténtalo de nuevo.',
+          retryable: true,
+        });
+      });
+  }, [draftGoalId, generatePreview, preview]);
+
+  const retryGeneration = async () => {
+    if (!draftGoalId) return;
+    setIsWorking(true);
+    setScreenError(null);
+    try {
+      const result = await generatePreview({
+        requestId: `initial-${draftGoalId}-${Date.now()}`,
+        regenerate: false,
+      });
+      if (!result.ok) {
+        setScreenError({ message: result.error.message, retryable: result.error.retryable });
+      }
+    } catch {
+      setScreenError({
+        message: 'No pudimos generar el plan. Revisa tu conexión e inténtalo de nuevo.',
+        retryable: true,
+      });
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  if (preview === undefined || (preview === null && !screenError)) return <GenerationLoading />;
+
+  if (!preview) {
+    return (
+      <AppScreen tone="lavender">
+        <View style={styles.errorScreen}>
+          <GlassCard style={styles.errorCard} tone="lavender">
+            <AppText variant="h1">Orbit necesita otro intento</AppText>
+            <AppText tone="muted">{screenError?.message}</AppText>
+            {screenError?.retryable ? (
+              <AppButton
+                fullWidth
+                label="Intentar de nuevo"
+                loading={isWorking}
+                onPress={retryGeneration}
+                variant="navy"
+              />
+            ) : null}
+          </GlassCard>
+        </View>
+      </AppScreen>
+    );
+  }
+
+  const regenerationRemaining = usage?.actions.planRegenerations.remaining;
+  const canRegenerate = regenerationRemaining !== undefined && regenerationRemaining > 0;
+  const totalXp = preview.missions.reduce((total, mission) => total + mission.xpReward, 0);
+  const totalCoins = preview.missions.reduce((total, mission) => total + mission.coinReward, 0);
+
+  const regenerate = async () => {
+    if (!canRegenerate) return;
+    setIsWorking(true);
+    setScreenError(null);
+    try {
+      const result = await generatePreview({
+        requestId: `regenerate-${preview.previewId}-${Date.now()}`,
+        regenerate: true,
+      });
+      if (!result.ok) {
+        setScreenError({ message: result.error.message, retryable: result.error.retryable });
+      }
+    } catch {
+      setScreenError({
+        message: 'No pudimos generar otra opción. Inténtalo de nuevo.',
+        retryable: true,
+      });
+    } finally {
+      setIsWorking(false);
+    }
+  };
+
+  const adjustGoal = async () => {
+    if (!canRegenerate) return;
+    setIsWorking(true);
+    setScreenError(null);
+    try {
+      await discardReadyPreview({ draftGoalId: preview.draftGoalId });
+      setStep(2);
+      router.replace(ROUTES.onboarding.setup);
+    } catch {
+      setScreenError({
+        message: 'No pudimos abrir tu objetivo para editarlo. Inténtalo de nuevo.',
+        retryable: true,
+      });
+      setIsWorking(false);
+    }
+  };
+
+  const activate = async () => {
+    setIsWorking(true);
+    setScreenError(null);
+    try {
+      await activatePlan({ previewId: preview.previewId });
+      router.replace(ROUTES.tabs.home);
+    } catch {
+      setScreenError({
+        message: 'No pudimos activar el plan. Tu vista previa sigue segura; inténtalo de nuevo.',
+        retryable: true,
+      });
+      setIsWorking(false);
+    }
   };
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
       <View style={styles.topBar}>
-        <View style={styles.completeBadge}>
-          <AppText tone="mint" variant="caption">
-            ✓ HISTORIA CAPTURADA
+        <View style={styles.readyBadge}>
+          <View style={styles.readyDot} />
+          <AppText tone="lavender" variant="caption">
+            PLAN {preview.generationNumber} · LISTO
           </AppText>
         </View>
         <View style={styles.brandMark}>
@@ -57,115 +196,197 @@ export default function PlanPreviewScreen() {
 
       <View style={styles.heading}>
         <AppText align="center" variant="display">
-          Ya entiendo hacia dónde quieres ir
+          Tu primer plan está listo
         </AppText>
         <AppText align="center" tone="muted">
-          Tu borrador está guardado. En el siguiente paso, Evo lo convertirá en un plan real.
+          Vamos a empezar pequeño. Hoy solo ocupas tres misiones para avanzar.
         </AppText>
       </View>
 
       <GlassCard padded={false} style={styles.orbitCard}>
         <Image
-          accessibilityLabel="Orbit listo para preparar tu plan"
+          accessibilityLabel="Orbit presentando tu primer plan"
           contentFit="cover"
           contentPosition="center"
           source={homeHero}
           style={styles.orbitImage}
         />
         <View style={styles.orbitMessage}>
-          <AppText variant="bodyStrong">“Tu intención ya tiene forma.”</AppText>
+          <AppText variant="bodyStrong">
+            “Yo coordino el camino; tú solo da el siguiente paso.”
+          </AppText>
           <AppText tone="muted" variant="caption">
-            Tu avance está seguro y aún no usé IA. Primero confirmemos que esto se siente como tú.
+            Si algo cambia, puedes hablar conmigo y ajustaremos las misiones.
           </AppText>
         </View>
       </GlassCard>
-
-      <View style={styles.summaryHeader}>
-        <AppText variant="h2">Tu punto de partida</AppText>
-        <AppText tone="lavender" variant="overline">
-          BORRADOR
-        </AppText>
-      </View>
 
       <GlassCard style={styles.goalCard} tone="lavender">
         <AppText tone="lavender" variant="overline">
-          LO QUE QUIERES LOGRAR
+          TU OBJETIVO GENERAL
         </AppText>
-        <AppText variant="h2">
-          {goalText || 'Cuéntanos tu objetivo para completar este borrador.'}
-        </AppText>
+        <AppText variant="h1">{preview.goal.title}</AppText>
+        <AppText tone="muted">{preview.goal.description}</AppText>
       </GlassCard>
 
-      <View style={styles.detailGrid}>
-        <GlassCard style={styles.detailCard} tone="mint">
-          <AppText tone="mint" variant="overline">
-            ÁREAS
-          </AppText>
-          {selectedAreas.length > 0 ? (
-            selectedAreas.map((area) => (
-              <AppText key={area} variant="bodyStrong">
-                {areaLabels[area]}
-              </AppText>
-            ))
-          ) : (
-            <AppText tone="muted" variant="caption">
-              Sin áreas elegidas
-            </AppText>
-          )}
-        </GlassCard>
-
-        <GlassCard style={styles.detailCard} tone="sky">
+      <View style={styles.milestoneGrid}>
+        <GlassCard style={styles.milestoneCard} tone="sky">
           <AppText tone="sky" variant="overline">
-            COMPAÑÍA
+            ESTA SEMANA
           </AppText>
-          <AppText variant="bodyStrong">{petLabels[petStyle]}</AppText>
+          <AppText variant="bodyStrong">{preview.weeklyMilestone.title}</AppText>
           <AppText tone="muted" variant="caption">
-            {avatarLabels[avatarStyle]}
+            {preview.weeklyMilestone.description}
           </AppText>
+        </GlassCard>
+        <GlassCard style={styles.milestoneCard} tone="mint">
+          <AppText tone="mint" variant="overline">
+            HORIZONTE MENSUAL
+          </AppText>
+          <AppText variant="bodyStrong">{preview.monthlyMilestone.title}</AppText>
         </GlassCard>
       </View>
 
-      <View style={styles.nextNote}>
-        <View style={styles.nextIcon}>
+      <View style={styles.sectionHeader}>
+        <View>
+          <AppText variant="h2">Tus tres primeras misiones</AppText>
+          <AppText tone="muted" variant="caption">
+            Pequeñas, visibles y listas para hoy.
+          </AppText>
+        </View>
+        <View style={styles.countBadge}>
+          <AppText variant="bodyStrong">3</AppText>
+        </View>
+      </View>
+
+      <View style={styles.missions}>
+        {preview.missions.slice(0, 3).map((mission, index) => (
+          <View
+            accessibilityLabel={`${mission.title}. ${mission.estimatedMinutes} minutos. ${mission.xpReward} XP y ${mission.coinReward} coins.`}
+            key={`${mission.title}-${index}`}
+            style={[styles.missionCard, { backgroundColor: missionTones[index] }]}
+          >
+            <View style={styles.missionNumber}>
+              <AppText tone="inverse" variant="bodyStrong">
+                {index + 1}
+              </AppText>
+            </View>
+            <View style={styles.missionCopy}>
+              <AppText variant="bodyStrong">{mission.title}</AppText>
+              <AppText tone="muted" variant="caption">
+                {mission.description}
+              </AppText>
+              <View style={styles.chipRow}>
+                <View style={styles.metaChip}>
+                  <AppText variant="caption">◷ {mission.estimatedMinutes} min</AppText>
+                </View>
+                <View style={styles.metaChip}>
+                  <AppText variant="caption">{difficultyLabels[mission.difficulty]}</AppText>
+                </View>
+                <View style={styles.rewardChip}>
+                  <AppText tone="lavender" variant="caption">
+                    +{mission.xpReward} XP
+                  </AppText>
+                </View>
+                <View style={styles.coinChip}>
+                  <AppText tone="coral" variant="caption">
+                    +{mission.coinReward} coins
+                  </AppText>
+                </View>
+              </View>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <GlassCard style={styles.rewardCard} tone="navy">
+        <View style={styles.rewardIcon}>
           <AppText variant="h2">✦</AppText>
         </View>
-        <View style={styles.nextCopy}>
-          <AppText variant="bodyStrong">Lo siguiente será generar tu plan</AppText>
-          <AppText tone="muted" variant="caption">
-            En la próxima versión verás tres misiones concretas antes de activar nada.
+        <View style={styles.rewardCopy}>
+          <AppText tone="inverse" variant="bodyStrong">
+            Tu primera recompensa
+          </AppText>
+          <AppText tone="inverse" variant="caption">
+            Completa las tres: +{totalXp} XP · +{totalCoins} coins
           </AppText>
         </View>
-      </View>
+      </GlassCard>
+
+      {screenError ? (
+        <View accessibilityLiveRegion="polite" style={styles.errorBanner}>
+          <AppText align="center" tone="coral" variant="caption">
+            {screenError.message}
+          </AppText>
+        </View>
+      ) : null}
 
       <View style={styles.actions}>
-        <AppButton fullWidth label="Ajustar mi historia" onPress={adjustGoal} variant="navy" />
         <AppButton
-          disabled
           fullWidth
-          label="Generación con IA · Próximamente"
+          label="Activar mi plan"
+          loading={isWorking}
+          onPress={activate}
+          variant="navy"
+        />
+        <AppButton
+          disabled={!canRegenerate || isWorking}
+          fullWidth
+          label="Generar otra opción"
+          onPress={regenerate}
           variant="secondary"
         />
+        <AppButton
+          disabled={!canRegenerate || isWorking}
+          fullWidth
+          label="Ajustar mi objetivo"
+          onPress={adjustGoal}
+          variant="ghost"
+        />
+        <AppText align="center" tone={canRegenerate ? 'muted' : 'coral'} variant="caption">
+          {regenerationRemaining === undefined
+            ? 'Consultando regeneraciones disponibles…'
+            : regenerationRemaining > 0
+              ? `Te queda${regenerationRemaining === 1 ? '' : 'n'} ${regenerationRemaining} regeneración${regenerationRemaining === 1 ? '' : 'es'} para este objetivo.`
+              : 'Ya usaste la regeneración disponible en tu plan. Este plan sigue listo para activar.'}
+        </AppText>
       </View>
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    gap: spacing.xl,
-    paddingTop: spacing.sm,
+  screen: { gap: spacing.xl, paddingTop: spacing.sm },
+  loadingScreen: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.lg,
   },
-  topBar: {
+  loadingOrbit: {
+    width: 230,
+    height: 230,
+    overflow: 'hidden',
+    borderRadius: 115,
+    borderWidth: 4,
+    borderColor: colors.lavender,
+    backgroundColor: colors.surface,
+    ...shadows.floating,
+  },
+  loadingImage: { width: '100%', height: '100%' },
+  errorScreen: { flex: 1, justifyContent: 'center' },
+  errorCard: { gap: spacing.md },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  readyBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  completeBadge: {
+    gap: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.round,
     backgroundColor: colors.surface,
   },
+  readyDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.lavender },
   brandMark: {
     width: 40,
     height: 40,
@@ -174,18 +395,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.mint,
   },
-  heading: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  orbitCard: {
-    minHeight: 330,
-    backgroundColor: colors.surface,
-  },
-  orbitImage: {
-    width: '100%',
-    height: 330,
-  },
+  heading: { alignItems: 'center', gap: spacing.sm },
+  orbitCard: { minHeight: 310, backgroundColor: colors.surface },
+  orbitImage: { width: '100%', height: 310 },
   orbitMessage: {
     position: 'absolute',
     right: spacing.md,
@@ -197,43 +409,74 @@ const styles = StyleSheet.create({
     backgroundColor: colors.glassStrong,
     ...shadows.card,
   },
-  summaryHeader: {
+  goalCard: { gap: spacing.sm },
+  milestoneGrid: { flexDirection: 'row', gap: spacing.sm },
+  milestoneCard: { flex: 1, gap: spacing.xs },
+  sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  goalCard: {
-    gap: spacing.sm,
-  },
-  detailGrid: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  detailCard: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  nextNote: {
-    flexDirection: 'row',
+  countBadge: {
+    width: 42,
+    height: 42,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 21,
+    backgroundColor: colors.mint,
+  },
+  missions: { gap: spacing.sm },
+  missionCard: {
+    flexDirection: 'row',
     gap: spacing.sm,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.soft,
+  },
+  missionNumber: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 19,
+    backgroundColor: colors.navy,
+  },
+  missionCopy: { flex: 1, gap: spacing.xs },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  metaChip: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.round,
     backgroundColor: colors.surface,
   },
-  nextIcon: {
+  rewardChip: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.round,
+    backgroundColor: colors.lavenderSoft,
+  },
+  coinChip: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xxs,
+    borderRadius: radius.round,
+    backgroundColor: colors.coralSoft,
+  },
+  rewardCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  rewardIcon: {
     width: 48,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 24,
-    backgroundColor: colors.mintSoft,
+    backgroundColor: colors.mint,
   },
-  nextCopy: {
-    flex: 1,
-    gap: spacing.xxs,
+  rewardCopy: { flex: 1, gap: spacing.xxs },
+  errorBanner: {
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.coralSoft,
   },
-  actions: {
-    gap: spacing.sm,
-  },
+  actions: { gap: spacing.sm },
 });

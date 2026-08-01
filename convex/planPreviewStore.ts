@@ -2,7 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v } from 'convex/values';
 
 import type { Doc } from './_generated/dataModel';
-import { internalMutation, internalQuery, query } from './_generated/server';
+import { internalMutation, internalQuery, mutation, query } from './_generated/server';
 import {
   growthAreaTypeValidator,
   intensityLevelValidator,
@@ -155,6 +155,21 @@ export const getReadyForGoal = internalQuery({
   },
 });
 
+export const getLatestForGoal = internalQuery({
+  args: { userId: v.id('users'), draftGoalId: v.id('goals') },
+  returns: v.union(v.null(), planPreviewValidator),
+  handler: async (ctx, args) => {
+    const previews = await ctx.db
+      .query('planPreviews')
+      .withIndex('by_userId', (builder) => builder.eq('userId', args.userId))
+      .collect();
+    const latest = previews
+      .filter((preview) => preview.draftGoalId === args.draftGoalId)
+      .sort((left, right) => right.generationNumber - left.generationNumber)[0];
+    return latest ? toPreviewResult(latest) : null;
+  },
+});
+
 export const savePreview = internalMutation({
   args: {
     userId: v.id('users'),
@@ -255,5 +270,41 @@ export const getLatestPreview = query({
       .filter((preview) => preview.userId === userId)
       .sort((left, right) => right.generationNumber - left.generationNumber)[0];
     return latest ? toPreviewResult(latest) : null;
+  },
+});
+
+export const discardReadyPreview = mutation({
+  args: { draftGoalId: v.id('goals') },
+  returns: v.object({ discarded: v.number() }),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
+    const [goal, onboardingDraft, previews] = await Promise.all([
+      ctx.db.get(args.draftGoalId),
+      ctx.db
+        .query('onboardingDrafts')
+        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+        .unique(),
+      ctx.db
+        .query('planPreviews')
+        .withIndex('by_draftGoalId_and_status', (builder) =>
+          builder.eq('draftGoalId', args.draftGoalId).eq('status', 'ready'),
+        )
+        .collect(),
+    ]);
+    if (!goal || goal.userId !== userId || goal.status !== 'draft') {
+      throw new ConvexError({ code: 'DRAFT_GOAL_NOT_FOUND' });
+    }
+    if (!onboardingDraft || onboardingDraft.goalId !== args.draftGoalId) {
+      throw new ConvexError({ code: 'ONBOARDING_DRAFT_NOT_FOUND' });
+    }
+
+    const now = Date.now();
+    const ownedReady = previews.filter((preview) => preview.userId === userId);
+    for (const preview of ownedReady) {
+      await ctx.db.patch(preview._id, { status: 'superseded', updatedAt: now });
+    }
+    await ctx.db.patch(onboardingDraft._id, { currentStep: 2, updatedAt: now });
+    return { discarded: ownedReady.length };
   },
 });

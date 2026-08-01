@@ -123,6 +123,7 @@ export default defineSchema({
       }),
     ),
     status: v.union(v.literal('ready'), v.literal('activated'), v.literal('superseded')),
+    activatedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

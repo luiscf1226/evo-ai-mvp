@@ -369,7 +369,14 @@ export async function generatePlanPreview(
   if (readyPreview && !input.regenerate) {
     return { ok: true as const, preview: readyPreview, reused: true };
   }
-  if (!readyPreview && input.regenerate) {
+  const previewHistory: PlanPreviewResult | null = await ctx.runQuery(
+    internal.planPreviewStore.getLatestForGoal,
+    {
+      userId: input.userId,
+      draftGoalId: context.draftGoalId,
+    },
+  );
+  if (!previewHistory && input.regenerate) {
     return generationFailure(
       'PLAN_PREVIEW_REQUIRED_FOR_REGENERATION',
       'Genera tu primer plan antes de pedir otra opción.',
@@ -377,17 +384,18 @@ export async function generatePlanPreview(
     );
   }
 
-  const generationType = input.regenerate ? ('regeneration' as const) : ('initial' as const);
+  const shouldRegenerate = input.regenerate || Boolean(previewHistory);
+  const generationType = shouldRegenerate ? ('regeneration' as const) : ('initial' as const);
   const aiResult = await AIService.call(ctx, {
     userId: input.userId,
-    actionType: input.regenerate ? 'plan_regeneration' : 'plan_generation',
+    actionType: shouldRegenerate ? 'plan_regeneration' : 'plan_generation',
     requestId: input.requestId,
     goalId: context.draftGoalId,
     systemPrompt:
       'Eres Orbit, un companion claro, cercano y práctico. Diseñas planes pequeños, seguros y sostenibles.',
-    prompt: buildPrompt(context, input.regenerate),
+    prompt: buildPrompt(context, shouldRegenerate),
     responseSchema: planResponseSchema,
-    mockResponse: buildMockPlan(context, input.regenerate),
+    mockResponse: buildMockPlan(context, shouldRegenerate),
   });
   if (!aiResult.ok) return aiResult;
 
