@@ -4,7 +4,10 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConvexClientProvider, NotificationProvider } from '@/components/providers';
+import { initializeObservability } from '@/lib/observability/posthog';
 import { colors } from '@/lib/theme';
+
+initializeObservability();
 
 export default function RootLayout() {
   return (

@@ -1,12 +1,18 @@
 describe('public environment configuration', () => {
   const originalAppEnv = process.env.EXPO_PUBLIC_APP_ENV;
   const originalConvexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
+  const originalPosthogApiKey = process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
+  const originalPosthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST;
 
   afterEach(() => {
     if (originalAppEnv === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
     else process.env.EXPO_PUBLIC_APP_ENV = originalAppEnv;
     if (originalConvexUrl === undefined) delete process.env.EXPO_PUBLIC_CONVEX_URL;
     else process.env.EXPO_PUBLIC_CONVEX_URL = originalConvexUrl;
+    if (originalPosthogApiKey === undefined) delete process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
+    else process.env.EXPO_PUBLIC_POSTHOG_API_KEY = originalPosthogApiKey;
+    if (originalPosthogHost === undefined) delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
+    else process.env.EXPO_PUBLIC_POSTHOG_HOST = originalPosthogHost;
     jest.resetModules();
   });
 
@@ -20,8 +26,15 @@ describe('public environment configuration', () => {
   it('defaults unknown or absent app environments to development', () => {
     delete process.env.EXPO_PUBLIC_APP_ENV;
     delete process.env.EXPO_PUBLIC_CONVEX_URL;
+    delete process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
+    delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
     let module = loadEnvironment();
-    expect(module.env).toEqual({ appEnv: 'development', convexUrl: '' });
+    expect(module.env).toEqual({
+      appEnv: 'development',
+      convexUrl: '',
+      posthogApiKey: '',
+      posthogHost: '',
+    });
     expect(module.isDevEnv).toBe(true);
 
     process.env.EXPO_PUBLIC_APP_ENV = 'staging';
@@ -39,6 +52,8 @@ describe('public environment configuration', () => {
       expect(module.env).toEqual({
         appEnv,
         convexUrl: 'https://example.convex.cloud',
+        posthogApiKey: '',
+        posthogHost: '',
       });
       expect(module.isDevEnv).toBe(appEnv === 'development');
       expect(module.requireEnv('convexUrl')).toBe('https://example.convex.cloud');

@@ -13,6 +13,7 @@ import {
 import { isConvexConfigured } from '@/components/providers';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { ROUTES } from '@/lib/constants/routes';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type AuthMode = 'signIn' | 'signUp';
@@ -81,7 +82,9 @@ function ConfiguredAuthForm() {
         flow: mode,
         ...(mode === 'signUp' ? { name: normalizedName } : {}),
       });
+      if (mode === 'signUp') trackEvent('signup_completed', { method: 'password' });
     } catch (caughtError) {
+      reportError('authentication');
       setError(getFriendlyError(caughtError));
     } finally {
       setSubmitting(false);

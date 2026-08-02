@@ -27,6 +27,10 @@ export const env = {
   appEnv: readAppEnv(),
   /** Public Convex deployment URL written by `npx convex dev`. */
   convexUrl: process.env.EXPO_PUBLIC_CONVEX_URL ?? '',
+  /** Public PostHog project token. Analytics is a no-op when omitted. */
+  posthogApiKey: process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? '',
+  /** PostHog ingestion host selected for the project's data region. */
+  posthogHost: process.env.EXPO_PUBLIC_POSTHOG_HOST ?? '',
 } as const;
 
 export const isDevEnv = env.appEnv === 'development';

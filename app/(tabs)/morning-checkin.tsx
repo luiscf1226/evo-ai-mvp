@@ -7,6 +7,7 @@ import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/componen
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type Adjustment = {
@@ -104,6 +105,7 @@ export default function MorningCheckInScreen() {
         ),
       );
     } catch {
+      reportError('morning_checkin');
       setError({ message: 'Evo perdió la señal. Inténtalo de nuevo.', retryable: true });
     } finally {
       setWorking(false);
@@ -119,8 +121,18 @@ export default function MorningCheckInScreen() {
         checkInId: result.checkInId,
         acceptedAdjustmentIndexes,
       });
+      trackEvent('morning_checkin_completed', {
+        accepted_adjustment_count: applied.applied,
+        available_minutes: availableMinutes,
+        energy,
+        mood,
+      });
+      if (applied.xpAwarded > 0) {
+        trackEvent('xp_earned', { amount: applied.xpAwarded, source: 'morning_checkin' });
+      }
       setReward({ xpAwarded: applied.xpAwarded, applied: applied.applied });
     } catch {
+      reportError('morning_checkin');
       setError({
         message: 'No pudimos guardar tu decisión. Tus misiones siguen sin cambios.',
         retryable: true,

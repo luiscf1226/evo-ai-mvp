@@ -1,4 +1,4 @@
-import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -10,6 +10,7 @@ import { PetStage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 const petArtwork = require('../../assets/mvp/evo-ai-home-hero.png');
@@ -55,7 +56,7 @@ class HomeErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // TODO(#31): report the captured error once app-wide observability is wired.
+    reportError('home_render');
   }
 
   retry = () => {
@@ -117,6 +118,7 @@ function HomeContent() {
   const [pendingAction, setPendingAction] = useState<MissionAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
+  const trackedHome = useRef(false);
 
   const visibleMissions = (home?.missions ?? [])
     .filter((mission) => !dismissedMissionIds.has(mission._id))
@@ -126,6 +128,12 @@ function HomeContent() {
   const selectedMissionPosition = selectedMission
     ? visibleMissions.findIndex((mission) => mission._id === selectedMission._id) + 1
     : 0;
+
+  useEffect(() => {
+    if (!home || trackedHome.current) return;
+    trackedHome.current = true;
+    trackEvent('home_viewed', { mission_count: home.missions.length });
+  }, [home]);
 
   if (home === undefined) return <HomeLoading />;
 
@@ -143,6 +151,19 @@ function HomeContent() {
     try {
       if (action === 'complete') {
         const result = await completeMission({ missionId: selectedMission._id });
+        if (!result.alreadyCompleted) {
+          trackEvent('mission_completed', { difficulty: selectedMission.difficulty });
+          if (result.xpAwarded > 0) {
+            trackEvent('xp_earned', { amount: result.xpAwarded, source: 'mission' });
+          }
+          if (result.coinsAwarded > 0) {
+            trackEvent('coins_earned', { amount: result.coinsAwarded, source: 'mission' });
+          }
+          if (result.leveledUp) trackEvent('level_up', { level: result.level });
+          result.newlyUnlocked?.forEach((item) =>
+            trackEvent('item_unlocked', { target: item.targetType }),
+          );
+        }
         setFeedback({
           message: `¡Lo lograste! ${home.pet.name} celebra contigo.`,
           reward:
@@ -155,6 +176,7 @@ function HomeContent() {
           missionId: selectedMission._id,
           targetDate: getTomorrowTimestamp(),
         });
+        trackEvent('mission_moved', { destination: 'tomorrow' });
         setFeedback({ message: `${home.pet.name} guardó esta misión para mañana.` });
       } else {
         await deleteMission({ missionId: selectedMission._id });
@@ -164,6 +186,7 @@ function HomeContent() {
       setDismissedMissionIds((current) => new Set(current).add(selectedMission._id));
       setSelectedMissionId(null);
     } catch {
+      reportError('mission_update');
       setActionError('No pudimos actualizar la misión. Revisa tu conexión e inténtalo de nuevo.');
     } finally {
       setPendingAction(null);
@@ -221,6 +244,7 @@ function HomeContent() {
           imageSource={petArtwork}
           level={home.progress.level}
           message={feedback?.message ?? home.petMessage}
+          onPetPress={() => trackEvent('pet_tapped', {})}
           progress={xpPercent}
           style={[styles.petStage, compact && styles.petStageCompact]}
           title={`${home.pet.name} está ${hasMissions ? 'listo' : 'orgulloso de ti'}`}

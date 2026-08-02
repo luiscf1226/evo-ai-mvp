@@ -40,7 +40,9 @@
           "color": "#4FD6B5",
           "defaultChannel": "evo-reminders"
         }
-      ]
+      ],
+      "expo-localization",
+      "posthog-react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true
