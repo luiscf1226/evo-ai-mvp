@@ -266,4 +266,148 @@ describe('Convex backend: core', () => {
       authenticated.mutation(api.profiles.updateProfile, { ...valid, ...override } as never),
     ).rejects.toThrow(errorMessage);
   });
+
+  it('persists notification preferences and reminder times with safe defaults', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+
+    await expect(t.query(api.notifications.getPreferences)).rejects.toThrow('AUTH_REQUIRED');
+    await expect(authenticated.query(api.notifications.getPreferences)).resolves.toEqual({
+      enabled: false,
+      morningCheckIn: true,
+      pendingMissions: false,
+      nightReflection: true,
+      streakRisk: false,
+      rewardUnlocked: false,
+      weeklySummary: false,
+      timezone: 'America/Tegucigalpa',
+      morningReminderTime: '08:00',
+      nightReminderTime: '21:00',
+    });
+
+    await expect(
+      authenticated.mutation(api.notifications.updatePreferences, {
+        enabled: true,
+        morningCheckIn: true,
+        pendingMissions: true,
+        nightReflection: false,
+        streakRisk: true,
+        rewardUnlocked: true,
+        weeklySummary: false,
+        morningReminderTime: '07:15',
+        nightReminderTime: '22:05',
+      }),
+    ).resolves.toEqual({ updatedAt: expect.any(Number) });
+
+    await expect(authenticated.query(api.notifications.getPreferences)).resolves.toMatchObject({
+      enabled: true,
+      pendingMissions: true,
+      nightReflection: false,
+      timezone: 'America/Tegucigalpa',
+      morningReminderTime: '07:15',
+      nightReminderTime: '22:05',
+    });
+    const records = await t.run(async (ctx) => ({
+      preferences: await ctx.db
+        .query('notificationPreferences')
+        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+        .unique(),
+      profile: await ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+        .unique(),
+    }));
+    expect(records.preferences).toMatchObject({ userId, enabled: true, streakRisk: true });
+    expect(records.profile).toMatchObject({
+      morningReminderTime: '07:15',
+      nightReminderTime: '22:05',
+    });
+  });
+
+  it('registers only valid Expo push tokens and filters internal delivery by preference', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+    const token = 'ExponentPushToken[test_device_123]';
+
+    await expect(
+      authenticated.mutation(api.notifications.registerPushToken, {
+        token: 'not-a-token',
+        platform: 'ios',
+      }),
+    ).rejects.toThrow('INVALID_PUSH_TOKEN');
+    await expect(
+      authenticated.mutation(api.notifications.registerPushToken, {
+        token,
+        platform: 'ios',
+        deviceName: ' Test phone ',
+      }),
+    ).resolves.toEqual({ registered: true });
+    await expect(
+      authenticated.mutation(api.notifications.registerPushToken, {
+        token,
+        platform: 'android',
+      }),
+    ).resolves.toEqual({ registered: false });
+
+    await expect(
+      t.query(internal.notifications.getDeliveryTargets, {
+        userId,
+        type: 'morning_checkin',
+      }),
+    ).resolves.toEqual([]);
+    await authenticated.mutation(api.notifications.updatePreferences, {
+      enabled: true,
+      morningCheckIn: true,
+      pendingMissions: false,
+      nightReflection: true,
+      streakRisk: false,
+      rewardUnlocked: false,
+      weeklySummary: false,
+      morningReminderTime: '08:00',
+      nightReminderTime: '21:00',
+    });
+    await expect(
+      t.query(internal.notifications.getDeliveryTargets, {
+        userId,
+        type: 'morning_checkin',
+      }),
+    ).resolves.toEqual([token]);
+    await expect(
+      t.query(internal.notifications.getDeliveryTargets, {
+        userId,
+        type: 'pending_missions',
+      }),
+    ).resolves.toEqual([]);
+
+    await expect(
+      authenticated.mutation(api.notifications.removePushToken, { token }),
+    ).resolves.toEqual({ removed: true });
+    await expect(
+      authenticated.mutation(api.notifications.removePushToken, { token }),
+    ).resolves.toEqual({ removed: false });
+  });
+
+  it('rejects invalid notification times without partially updating preferences', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated } = await bootstrapUser(t);
+
+    await expect(
+      authenticated.mutation(api.notifications.updatePreferences, {
+        enabled: true,
+        morningCheckIn: true,
+        pendingMissions: false,
+        nightReflection: true,
+        streakRisk: false,
+        rewardUnlocked: false,
+        weeklySummary: false,
+        morningReminderTime: '7:00',
+        nightReminderTime: '25:00',
+      }),
+    ).rejects.toThrow('INVALID_REMINDER_TIME');
+    await expect(authenticated.query(api.notifications.getPreferences)).resolves.toMatchObject({
+      enabled: false,
+      morningReminderTime: '08:00',
+      nightReminderTime: '21:00',
+    });
+  });
 });

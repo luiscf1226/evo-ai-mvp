@@ -83,6 +83,10 @@ export default function TabsLayout() {
           name="night-reflection"
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Reflexión nocturna' }}
         />
+        <Tabs.Screen
+          name="notification-settings"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Recordatorios' }}
+        />
       </Tabs>
     </AuthRouteGate>
   );

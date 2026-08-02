@@ -66,6 +66,7 @@ jest.mock('@/components/onboarding', () => ({
 
 jest.mock('@/components/providers', () => ({
   ConvexClientProvider: ({ children }: { children: React.ReactNode }) => children,
+  NotificationProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -132,6 +133,7 @@ describe('route modules', () => {
     expect(screen.getByText('tab:progress:Progreso')).toBeTruthy();
     expect(screen.getByText('tab:friends:Amigos')).toBeTruthy();
     expect(screen.getByText('tab:profile:Perfil')).toBeTruthy();
+    expect(screen.getByText('tab:notification-settings:Recordatorios')).toBeTruthy();
     expect(screen.getByText('◉')).toBeTruthy();
     expect(screen.getByText('▲')).toBeTruthy();
     expect(screen.getByText('◈')).toBeTruthy();

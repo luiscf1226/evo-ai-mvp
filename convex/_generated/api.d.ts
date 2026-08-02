@@ -21,6 +21,7 @@ import type * as http from "../http.js";
 import type * as lib_entitlements from "../lib/entitlements.js";
 import type * as lib_timeWindows from "../lib/timeWindows.js";
 import type * as missions from "../missions.js";
+import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
 import type * as planActivation from "../planActivation.js";
 import type * as planGenerator from "../planGenerator.js";
@@ -62,6 +63,7 @@ declare const fullApi: ApiFromModules<{
   "lib/entitlements": typeof lib_entitlements;
   "lib/timeWindows": typeof lib_timeWindows;
   missions: typeof missions;
+  notifications: typeof notifications;
   onboarding: typeof onboarding;
   planActivation: typeof planActivation;
   planGenerator: typeof planGenerator;
