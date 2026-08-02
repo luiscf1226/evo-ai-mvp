@@ -40,8 +40,8 @@ const catalog = {
 
 const entitlements = { plan: 'pro' as const, limits: catalog.pro };
 
-const home = {
-  usage: { aiRemaining: 5, period: 'month' as const, resetsAt: Date.parse('2026-09-01T00:00:00Z') },
+const usageSummary = {
+  resetsAt: Date.parse('2026-09-01T00:00:00Z'),
 };
 
 jest.mock('expo-router', () => ({
@@ -59,7 +59,7 @@ describe('PaywallScreen', () => {
     mockQueryCall = 0;
     mockBack.mockReset();
     mockUseQuery.mockReset().mockImplementation(() => {
-      const values = [catalog, entitlements, home];
+      const values = [catalog, entitlements, usageSummary];
       return values[mockQueryCall++ % values.length];
     });
   });
@@ -99,7 +99,7 @@ describe('PaywallScreen', () => {
     expect(screen.getByText(/Los pagos aún no están disponibles/)).toBeTruthy();
   });
 
-  it('shows contextual copy with the reset date when arriving from the AI limit, and subscribes to getHomeState', () => {
+  it('shows contextual copy with the reset date when arriving from the AI limit, and subscribes to getUsageSummary', () => {
     mockSearchParams = { reason: 'ai-limit' };
     const screen = render(<PaywallScreen />);
 
@@ -108,9 +108,9 @@ describe('PaywallScreen', () => {
     expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), {});
   });
 
-  it('shows contextual copy when arriving from a plan-locked item, without a reset date, and skips getHomeState', () => {
+  it('shows contextual copy when arriving from a plan-locked item, without a reset date, and skips getUsageSummary', () => {
     mockSearchParams = { reason: 'plan-item' };
-    // getHomeState is skipped for this reason, so it never resolves - proves the screen
+    // getUsageSummary is skipped for this reason, so it never resolves - proves the screen
     // doesn't wait on it before rendering.
     mockUseQuery.mockReset().mockImplementation(() => {
       const values = [catalog, entitlements, undefined];
@@ -123,7 +123,7 @@ describe('PaywallScreen', () => {
     expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), 'skip');
   });
 
-  it('shows contextual copy for the check-in limit, without a reset date, and skips getHomeState', () => {
+  it('shows contextual copy for the check-in limit, without a reset date, and skips getUsageSummary', () => {
     mockSearchParams = { reason: 'checkin-limit' };
     mockUseQuery.mockReset().mockImplementation(() => {
       const values = [catalog, entitlements, undefined];
