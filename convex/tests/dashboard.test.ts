@@ -6,7 +6,9 @@ import {
   modules,
   insertUser,
   bootstrapUser,
+  setPlanForTest,
 } from '../../tests/convex/backendTestHarness';
+import { getUsagePeriodEnd } from '../lib/timeWindows';
 
 describe('Convex backend: dashboard', () => {
   it('aggregates an isolated, presentation-ready Home state without consuming AI', async () => {
@@ -205,10 +207,46 @@ describe('Convex backend: dashboard', () => {
       required: 3,
       progressPercent: 67,
     });
-    expect(state.usage).toEqual({ aiRemaining: 3 });
+    expect(state.usage).toEqual({
+      aiRemaining: 3,
+      period: 'week',
+      resetsAt: getUsagePeriodEnd(now, 'week', 'America/Tegucigalpa'),
+    });
     expect(state.petMessage).toContain('Llevas 2 días avanzando');
     expect(JSON.stringify(state)).not.toContain('Grace');
     expect(usageAfter).toEqual(usageBefore);
+  });
+
+  it('binds usage.period to the tighter of the two AI quotas per plan', async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(internal.seed.catalogItems);
+    const now = Date.now();
+
+    const { authenticated: freeUser } = await bootstrapUser(t);
+    const freeState = await freeUser.query(api.home.getHomeState);
+    expect(freeState.usage).toEqual({
+      aiRemaining: 5,
+      period: 'week',
+      resetsAt: getUsagePeriodEnd(now, 'week', 'America/Tegucigalpa'),
+    });
+
+    const { userId: proUserId, authenticated: proUser } = await bootstrapUser(t);
+    await setPlanForTest(t, proUserId, 'pro');
+    const proState = await proUser.query(api.home.getHomeState);
+    expect(proState.usage).toEqual({
+      aiRemaining: 60,
+      period: 'month',
+      resetsAt: getUsagePeriodEnd(now, 'month', 'America/Tegucigalpa'),
+    });
+
+    const { userId: maxUserId, authenticated: maxUser } = await bootstrapUser(t);
+    await setPlanForTest(t, maxUserId, 'max');
+    const maxState = await maxUser.query(api.home.getHomeState);
+    expect(maxState.usage).toEqual({
+      aiRemaining: 200,
+      period: 'month',
+      resetsAt: getUsagePeriodEnd(now, 'month', 'America/Tegucigalpa'),
+    });
   });
 
   it('returns a friendly Home empty state and requires authentication', async () => {

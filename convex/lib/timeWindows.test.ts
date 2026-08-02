@@ -1,4 +1,4 @@
-import { getUsagePeriodStart } from './timeWindows';
+import { getUsagePeriodEnd, getUsagePeriodStart } from './timeWindows';
 
 describe('getUsagePeriodStart', () => {
   it.each([
@@ -42,5 +42,38 @@ describe('getUsagePeriodStart', () => {
 
   it('surfaces invalid IANA timezones', () => {
     expect(() => getUsagePeriodStart(Date.now(), 'day', 'Not/A_Timezone')).toThrow();
+  });
+});
+
+describe('getUsagePeriodEnd', () => {
+  it.each([
+    ['day', '2026-08-02T00:00:00.000Z'],
+    ['week', '2026-08-03T00:00:00.000Z'],
+    ['month', '2026-09-01T00:00:00.000Z'],
+  ] as const)('finds the UTC %s boundary after the current period', (period, expected) => {
+    const timestamp = Date.parse('2026-08-01T17:45:12.000Z');
+    expect(new Date(getUsagePeriodEnd(timestamp, period, 'UTC')).toISOString()).toBe(expected);
+  });
+
+  it('rolls a week over a month and year boundary', () => {
+    const timestamp = Date.parse('2026-12-30T12:00:00.000Z');
+    expect(new Date(getUsagePeriodEnd(timestamp, 'week', 'UTC')).toISOString()).toBe(
+      '2027-01-04T00:00:00.000Z',
+    );
+  });
+
+  it('rolls a month over a year boundary', () => {
+    const timestamp = Date.parse('2026-12-15T12:00:00.000Z');
+    expect(new Date(getUsagePeriodEnd(timestamp, 'month', 'UTC')).toISOString()).toBe(
+      '2027-01-01T00:00:00.000Z',
+    );
+  });
+
+  it('uses the user calendar rather than the UTC calendar', () => {
+    const timestamp = Date.parse('2026-08-01T02:30:00.000Z');
+
+    expect(
+      new Date(getUsagePeriodEnd(timestamp, 'month', 'America/Tegucigalpa')).toISOString(),
+    ).toBe('2026-08-01T06:00:00.000Z');
   });
 });

@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { paywallHref } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type Adjustment = {
@@ -254,6 +255,11 @@ export default function MorningCheckInScreen() {
             label="Conservar misiones de hoy"
             onPress={() => router.back()}
             variant="navy"
+          />
+          <AppButton
+            label="Ver planes"
+            onPress={() => router.push(paywallHref('checkin-limit'))}
+            variant="secondary"
           />
           <AppText tone="muted" variant="caption">
             Acción rápida: elige la misión más corta y empieza por dos minutos.

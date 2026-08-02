@@ -10,6 +10,7 @@ import { AppText } from './ui/app-text';
 import { BottomTabBar } from './ui/bottom-tab-bar';
 import { AppButton, IconButton, PrimaryButton, SecondaryButton } from './ui/buttons';
 import { GlassCard } from './ui/glass-card';
+import { LimitReachedModal } from './ui/limit-reached-modal';
 import { ProgressBar } from './ui/progress-bar';
 import { PromptChip } from './ui/prompt-chip';
 
@@ -108,6 +109,39 @@ describe('shared UI primitives', () => {
     );
     expect(screen.getByLabelText('Resumen')).toBeTruthy();
     expect(screen.getByText('Contenido')).toBeTruthy();
+  });
+
+  it('hides LimitReachedModal content when not visible, and wires close/upgrade', () => {
+    const onClose = jest.fn();
+    const onUpgrade = jest.fn();
+    const screen = render(
+      <LimitReachedModal
+        benefit="Este fondo requiere plan PRO."
+        onClose={onClose}
+        onUpgrade={onUpgrade}
+        title="Ítem bloqueado"
+        visible={false}
+      />,
+    );
+    expect(screen.queryByText('Ítem bloqueado')).toBeNull();
+
+    screen.rerender(
+      <LimitReachedModal
+        benefit="Este fondo requiere plan PRO."
+        onClose={onClose}
+        onUpgrade={onUpgrade}
+        title="Ítem bloqueado"
+        visible
+      />,
+    );
+    expect(screen.getByText('Ítem bloqueado')).toBeTruthy();
+    expect(screen.getByText('Este fondo requiere plan PRO.')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(onUpgrade).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ahora no' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

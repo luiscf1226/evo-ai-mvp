@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { SignOutButton } from '@/components/auth';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { paywallHref } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
@@ -82,11 +83,20 @@ export default function ProfileTabScreen() {
   return <ProfileForm key={profile.email} profile={profile} />;
 }
 
+const devPlanOptions: { value: 'free' | 'pro' | 'max'; label: string }[] = [
+  { value: 'free', label: 'Free' },
+  { value: 'pro', label: 'Pro' },
+  { value: 'max', label: 'Max' },
+];
+
 function ProfileForm({ profile }: { profile: ProfileData }) {
   const router = useRouter();
   const updateProfile = useMutation(api.profiles.updateProfile);
+  const setDevPlan = useMutation(api.subscriptions.setDevPlan);
   const entitlements = useQuery(api.subscriptions.getEntitlements);
   const usageSummary = useQuery(api.usageLimits.getUsageSummary, {});
+  const [devPlanError, setDevPlanError] = useState<string | null>(null);
+  const [settingDevPlan, setSettingDevPlan] = useState<'free' | 'pro' | 'max' | null>(null);
   const [name, setName] = useState(profile.name);
   const [country, setCountry] = useState(profile.country);
   const [timezone, setTimezone] = useState(profile.timezone);
@@ -158,6 +168,18 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     }
   };
 
+  const switchDevPlan = async (plan: 'free' | 'pro' | 'max') => {
+    setDevPlanError(null);
+    setSettingDevPlan(plan);
+    try {
+      await setDevPlan({ plan });
+    } catch {
+      setDevPlanError('No se pudo cambiar el plan de prueba.');
+    } finally {
+      setSettingDevPlan(null);
+    }
+  };
+
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
       <View style={styles.header}>
@@ -196,6 +218,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
         variant="secondary"
       />
 
+      <AppButton
+        accessibilityLabel="Ver planes"
+        fullWidth
+        label="Ver planes"
+        onPress={() => router.push(paywallHref())}
+        variant="secondary"
+      />
+
       {entitlements ? (
         <GlassCard style={styles.entitlementCard} tone="sky">
           <View style={styles.entitlementHeading}>
@@ -231,6 +261,34 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
               </AppText>
             </View>
           </View>
+        </GlassCard>
+      ) : null}
+
+      {__DEV__ ? (
+        <GlassCard style={styles.section} tone="lavender">
+          <AppText variant="h3">Dev tools</AppText>
+          <AppText tone="muted" variant="caption">
+            Cambia tu plan sin RevenueCat. Solo funciona si el deployment de Convex habilita
+            ALLOW_PLAN_OVERRIDE.
+          </AppText>
+          <View style={styles.devPlanRow}>
+            {devPlanOptions.map((option) => (
+              <AppButton
+                disabled={settingDevPlan !== null}
+                key={option.value}
+                label={option.label}
+                loading={settingDevPlan === option.value}
+                onPress={() => void switchDevPlan(option.value)}
+                size="compact"
+                variant={entitlements?.plan === option.value ? 'navy' : 'secondary'}
+              />
+            ))}
+          </View>
+          {devPlanError ? (
+            <AppText tone="coral" variant="caption">
+              {devPlanError}
+            </AppText>
+          ) : null}
         </GlassCard>
       ) : null}
 
@@ -501,6 +559,10 @@ const styles = StyleSheet.create({
   },
   section: { gap: spacing.lg },
   sectionStandalone: { gap: spacing.md },
+  devPlanRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
   sectionHeading: {
     flexDirection: 'row',
     alignItems: 'center',

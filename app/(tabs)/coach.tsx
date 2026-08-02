@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { paywallHref } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
 const quickReplies = ['Ayúdame a empezar', 'Hazlo más pequeño', 'Necesito ánimo'] as const;
@@ -166,6 +167,12 @@ export default function CoachScreen() {
               }
               size="compact"
               variant="ghost"
+            />
+            <AppButton
+              label="Ver planes"
+              onPress={() => router.push(paywallHref('ai-limit'))}
+              size="compact"
+              variant="navy"
             />
           </View>
         </GlassCard>

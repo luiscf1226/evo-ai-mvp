@@ -162,6 +162,34 @@ describe('Convex backend: core', () => {
     });
   });
 
+  it('returns the plan catalog and gates setDevPlan behind ALLOW_PLAN_OVERRIDE', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated } = await bootstrapUser(t);
+
+    await expect(authenticated.query(api.subscriptions.getPlanCatalog)).resolves.toMatchObject({
+      free: { aiActions: { allowance: 20, period: 'month' }, petMessages: { period: 'week' } },
+      pro: { aiActions: { allowance: 120, period: 'month' }, petMessages: { period: 'month' } },
+      max: { aiActions: { allowance: 400, period: 'month' }, petMessages: { period: 'month' } },
+    });
+
+    await expect(
+      authenticated.mutation(api.subscriptions.setDevPlan, { plan: 'pro' }),
+    ).rejects.toThrow('DEV_PLAN_OVERRIDE_DISABLED');
+
+    const original = process.env.ALLOW_PLAN_OVERRIDE;
+    process.env.ALLOW_PLAN_OVERRIDE = 'true';
+    try {
+      await expect(
+        authenticated.mutation(api.subscriptions.setDevPlan, { plan: 'pro' }),
+      ).resolves.toEqual({ plan: 'pro' });
+      await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
+        plan: 'pro',
+      });
+    } finally {
+      process.env.ALLOW_PLAN_OVERRIDE = original;
+    }
+  });
+
   it('reserves and finalizes AI usage idempotently', async () => {
     const t = convexTest(schema, modules);
     const { userId, authenticated } = await bootstrapUser(t);
