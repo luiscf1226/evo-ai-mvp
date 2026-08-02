@@ -42,6 +42,7 @@ Not addressed here — flag it if it comes up again.
 ## Done (verified — `npm run check` green: typecheck, convex typecheck, lint, format, 288 tests)
 
 **Backend**
+
 - `convex/validators.ts` — `profileVisibilityValidator` (`public` / `friends` / `private`).
 - `convex/schema.ts` — `profiles.profileVisibility` and `profiles.leaderboardVisible`, both
   `v.optional` (existing rows default via `?? 'public'` / `?? true` at read time, not backfilled).
@@ -66,6 +67,7 @@ Not addressed here — flag it if it comes up again.
   pre-existing assertion in `convex/tests/core.test.ts` for `getProfile`'s new fields.
 
 **Frontend**
+
 - `app/(tabs)/privacy-settings.tsx` — new hidden route: visibility picker, leaderboard toggle
   (saves immediately on change, reverts + shows an error on failure), "eliminar historial"
   (native `Alert.alert` confirm, matches `friends.tsx`'s existing destructive-action pattern), and
