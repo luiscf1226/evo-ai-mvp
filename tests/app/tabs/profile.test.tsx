@@ -167,6 +167,12 @@ describe('ProfileTabScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall');
   });
 
+  it('navigates to privacy settings from the "Privacidad y datos" CTA', () => {
+    const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Privacidad y datos' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/privacy-settings');
+  });
+
   it('switches the dev plan from the dev tools section', async () => {
     const screen = render(<ProfileTabScreen />);
     expect(screen.getByText('Dev tools')).toBeTruthy();

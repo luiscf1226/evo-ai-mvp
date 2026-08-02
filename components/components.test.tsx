@@ -9,6 +9,7 @@ import { PetStage } from './pet/pet-stage';
 import { AppText } from './ui/app-text';
 import { BottomTabBar } from './ui/bottom-tab-bar';
 import { AppButton, IconButton, PrimaryButton, SecondaryButton } from './ui/buttons';
+import { DeleteAccountModal } from './ui/delete-account-modal';
 import { GlassCard } from './ui/glass-card';
 import { LimitReachedModal } from './ui/limit-reached-modal';
 import { ProgressBar } from './ui/progress-bar';
@@ -142,6 +143,40 @@ describe('shared UI primitives', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Ahora no' }));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides DeleteAccountModal content when not visible, and wires cancel/confirm', () => {
+    const onClose = jest.fn();
+    const onConfirm = jest.fn();
+    const screen = render(
+      <DeleteAccountModal
+        deleting={false}
+        onClose={onClose}
+        onConfirm={onConfirm}
+        visible={false}
+      />,
+    );
+    expect(screen.queryByText('¿Eliminar tu cuenta?')).toBeNull();
+
+    screen.rerender(
+      <DeleteAccountModal deleting={false} onClose={onClose} onConfirm={onConfirm} visible />,
+    );
+    expect(screen.getByText('¿Eliminar tu cuenta?')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Eliminar cuenta' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables DeleteAccountModal actions while deleting', () => {
+    const screen = render(
+      <DeleteAccountModal deleting onClose={jest.fn()} onConfirm={jest.fn()} visible />,
+    );
+    expect(screen.getByRole('button', { name: 'Cancelar' }).props.accessibilityState.disabled).toBe(
+      true,
+    );
   });
 });
 

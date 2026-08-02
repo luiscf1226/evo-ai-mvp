@@ -133,6 +133,7 @@ describe('route modules', () => {
     expect(screen.getByText('tab:friends:Amigos')).toBeTruthy();
     expect(screen.getByText('tab:profile:Perfil')).toBeTruthy();
     expect(screen.getByText('tab:notification-settings:Recordatorios')).toBeTruthy();
+    expect(screen.getByText('tab:privacy-settings:Privacidad')).toBeTruthy();
     expect(screen.getByText('◉')).toBeTruthy();
     expect(screen.getByText('▲')).toBeTruthy();
     expect(screen.getByText('◈')).toBeTruthy();
