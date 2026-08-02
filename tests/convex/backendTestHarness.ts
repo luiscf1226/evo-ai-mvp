@@ -6,6 +6,7 @@ import type { Id } from '../../convex/_generated/dataModel';
 import * as checkInsModule from '../../convex/checkIns';
 import * as conversationsModule from '../../convex/conversations';
 import * as customizationModule from '../../convex/customization';
+import * as friendsModule from '../../convex/friends';
 import * as healthModule from '../../convex/health';
 import * as homeModule from '../../convex/home';
 import * as onboardingModule from '../../convex/onboarding';
@@ -27,6 +28,7 @@ export const modules = {
   './checkIns.ts': async () => checkInsModule,
   './conversations.ts': async () => conversationsModule,
   './customization.ts': async () => customizationModule,
+  './friends.ts': async () => friendsModule,
   './health.ts': async () => healthModule,
   './home.ts': async () => homeModule,
   './onboarding.ts': async () => onboardingModule,

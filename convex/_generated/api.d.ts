@@ -13,6 +13,7 @@ import type * as auth from "../auth.js";
 import type * as checkIns from "../checkIns.js";
 import type * as conversations from "../conversations.js";
 import type * as customization from "../customization.js";
+import type * as friends from "../friends.js";
 import type * as gamification from "../gamification.js";
 import type * as goals from "../goals.js";
 import type * as health from "../health.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   checkIns: typeof checkIns;
   conversations: typeof conversations;
   customization: typeof customization;
+  friends: typeof friends;
   gamification: typeof gamification;
   goals: typeof goals;
   health: typeof health;
