@@ -11,6 +11,7 @@
 import type * as accountDeletion from "../accountDeletion.js";
 import type * as ai from "../ai.js";
 import type * as anthropic from "../anthropic.js";
+import type * as anthropicValidation from "../anthropicValidation.js";
 import type * as auth from "../auth.js";
 import type * as challenges from "../challenges.js";
 import type * as checkIns from "../checkIns.js";
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   accountDeletion: typeof accountDeletion;
   ai: typeof ai;
   anthropic: typeof anthropic;
+  anthropicValidation: typeof anthropicValidation;
   auth: typeof auth;
   challenges: typeof challenges;
   checkIns: typeof checkIns;
