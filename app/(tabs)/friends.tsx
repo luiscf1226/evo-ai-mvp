@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { ChallengeHub } from '@/components/social';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
@@ -249,6 +250,8 @@ function FriendsContent() {
           </AppText>
         </View>
       ) : null}
+
+      <ChallengeHub friends={social.friends} />
 
       <View style={styles.sectionHeader}>
         <View>

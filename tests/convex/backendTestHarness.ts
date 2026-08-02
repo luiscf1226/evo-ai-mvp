@@ -3,6 +3,7 @@ import { convexTest, type TestConvex } from 'convex-test';
 import { api, internal } from '../../convex/_generated/api';
 import * as generatedApiModule from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel';
+import * as challengesModule from '../../convex/challenges';
 import * as checkInsModule from '../../convex/checkIns';
 import * as conversationsModule from '../../convex/conversations';
 import * as customizationModule from '../../convex/customization';
@@ -25,6 +26,7 @@ import * as usersModule from '../../convex/users';
 
 export const modules = {
   './_generated/api.js': async () => generatedApiModule,
+  './challenges.ts': async () => challengesModule,
   './checkIns.ts': async () => checkInsModule,
   './conversations.ts': async () => conversationsModule,
   './customization.ts': async () => customizationModule,

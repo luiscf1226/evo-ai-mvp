@@ -1,13 +1,19 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { getFunctionName } from 'convex/server';
 
 import FriendsTabScreen from '../../../app/(tabs)/friends';
 
 const mockUseQuery = jest.fn();
 const mockMutation = jest.fn(() => Promise.resolve({}));
+const mockPush = jest.fn();
 
 jest.mock('convex/react', () => ({
   useMutation: () => mockMutation,
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
+}));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
 }));
 
 const social = {
@@ -40,11 +46,41 @@ const searchResults = [
   },
 ];
 
+const leaderboard = {
+  weekStart: 1,
+  weekEnd: 2,
+  entries: [
+    {
+      rank: 1,
+      userId: 'friend-1',
+      name: 'Grace Hopper',
+      image: undefined,
+      weeklyXp: 120,
+      isCurrentUser: false,
+    },
+    {
+      rank: 2,
+      userId: 'current-user',
+      name: 'Ada',
+      image: undefined,
+      weeklyXp: 80,
+      isCurrentUser: true,
+    },
+  ],
+};
+
 describe('FriendsTabScreen', () => {
   beforeEach(() => {
+    mockPush.mockClear();
     mockMutation.mockClear();
-    mockUseQuery.mockReset().mockImplementation((_reference, args) => {
-      if (args === undefined) return social;
+    mockUseQuery.mockReset().mockImplementation((reference, args) => {
+      const functionName = getFunctionName(reference);
+      if (functionName === 'friends:getFriends') return social;
+      if (functionName === 'subscriptions:getEntitlements') {
+        return { plan: 'pro', limits: {} };
+      }
+      if (functionName === 'challenges:getMyChallenges') return [];
+      if (functionName === 'challenges:getFriendLeaderboard') return leaderboard;
       if (args === 'skip') return undefined;
       return searchResults;
     });
@@ -64,9 +100,11 @@ describe('FriendsTabScreen', () => {
     expect(screen.getByText('Linus Torvalds')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Aceptar' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy();
-    expect(screen.getByText('Grace Hopper')).toBeTruthy();
+    expect(screen.getAllByText('Grace Hopper').length).toBeGreaterThan(0);
     expect(screen.getByText('Nivel 7')).toBeTruthy();
     expect(screen.getByText('12d de racha')).toBeTruthy();
+    expect(screen.getByText('Leaderboard del círculo')).toBeTruthy();
+    expect(screen.getByText('120 XP')).toBeTruthy();
     expect(screen.getByText(/Solo compartimos nombre, nivel y racha/)).toBeTruthy();
   });
 
@@ -88,5 +126,45 @@ describe('FriendsTabScreen', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Ahora no' }));
     await waitFor(() => expect(mockMutation).toHaveBeenCalledTimes(2));
+  });
+
+  it('creates a one-week challenge with an accepted friend', async () => {
+    const screen = render(<FriendsTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Crear reto' }));
+    fireEvent.changeText(screen.getByLabelText('Nombre del reto'), 'Leer juntos');
+    fireEvent.changeText(
+      screen.getByLabelText('Descripción del reto'),
+      'Leer veinte minutos cada día.',
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Retar a Grace Hopper' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar invitación' }));
+
+    await waitFor(() =>
+      expect(mockMutation).toHaveBeenCalledWith({
+        title: 'Leer juntos',
+        description: 'Leer veinte minutos cada día.',
+        friendUserId: 'friend-1',
+        durationDays: 7,
+      }),
+    );
+  });
+
+  it('opens the friend-challenge paywall when a Free user tries to create', () => {
+    mockUseQuery.mockImplementation((reference, args) => {
+      const functionName = getFunctionName(reference);
+      if (functionName === 'friends:getFriends') return social;
+      if (functionName === 'subscriptions:getEntitlements') return { plan: 'free', limits: {} };
+      if (functionName === 'challenges:getMyChallenges') return [];
+      if (functionName === 'challenges:getFriendLeaderboard') return leaderboard;
+      if (args === 'skip') return undefined;
+      return searchResults;
+    });
+    const screen = render(<FriendsTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Crear reto' }));
+    expect(screen.getByText('Los retos con amigos son Pro')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall?reason=friend-challenge');
   });
 });
