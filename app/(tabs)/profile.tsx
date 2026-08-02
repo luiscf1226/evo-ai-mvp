@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { SignOutButton } from '@/components/auth';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { paywallHref } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
@@ -221,7 +222,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
         accessibilityLabel="Ver planes"
         fullWidth
         label="Ver planes"
-        onPress={() => router.push('/paywall')}
+        onPress={() => router.push(paywallHref())}
         variant="secondary"
       />
 

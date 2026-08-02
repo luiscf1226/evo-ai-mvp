@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { paywallHref } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type Adjustment = {
@@ -257,7 +258,7 @@ export default function MorningCheckInScreen() {
           />
           <AppButton
             label="Ver planes"
-            onPress={() => router.push('/paywall?reason=ai-limit')}
+            onPress={() => router.push(paywallHref('checkin-limit'))}
             variant="secondary"
           />
           <AppText tone="muted" variant="caption">

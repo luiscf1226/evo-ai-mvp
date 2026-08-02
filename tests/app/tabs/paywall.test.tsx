@@ -107,11 +107,29 @@ describe('PaywallScreen', () => {
     expect(screen.getByText(/Tu límite actual se renueva el/)).toBeTruthy();
   });
 
-  it('shows contextual copy when arriving from a plan-locked item', () => {
+  it('shows contextual copy when arriving from a plan-locked item, without a reset date', () => {
     mockSearchParams = { reason: 'plan-item' };
+    // getHomeState is skipped for this reason, so it never resolves - proves the screen
+    // doesn't wait on it before rendering.
+    mockUseQuery.mockReset().mockImplementation(() => {
+      const values = [catalog, entitlements, undefined];
+      return values[mockQueryCall++ % values.length];
+    });
     const screen = render(<PaywallScreen />);
 
     expect(screen.getByText('Ese artículo pertenece a un plan superior.')).toBeTruthy();
+    expect(screen.queryByText(/Tu límite actual se renueva el/)).toBeNull();
+  });
+
+  it('shows contextual copy for the check-in limit, without a reset date', () => {
+    mockSearchParams = { reason: 'checkin-limit' };
+    mockUseQuery.mockReset().mockImplementation(() => {
+      const values = [catalog, entitlements, undefined];
+      return values[mockQueryCall++ % values.length];
+    });
+    const screen = render(<PaywallScreen />);
+
+    expect(screen.getByText('Alcanzaste tu límite de check-ins con Evo.')).toBeTruthy();
     expect(screen.queryByText(/Tu límite actual se renueva el/)).toBeNull();
   });
 

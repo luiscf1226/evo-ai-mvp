@@ -164,7 +164,7 @@ describe('ProfileTabScreen', () => {
   it('navigates to the paywall from the persistent "Ver planes" CTA', () => {
     const screen = render(<ProfileTabScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
-    expect(mockPush).toHaveBeenCalledWith('/paywall');
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall');
   });
 
   it('switches the dev plan from the dev tools section', async () => {

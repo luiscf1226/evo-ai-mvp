@@ -111,7 +111,7 @@ describe('CoachScreen', () => {
     expect(mockSendCoachMessage).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
-    expect(mockPush).toHaveBeenCalledWith('/paywall?reason=ai-limit');
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall?reason=ai-limit');
 
     fireEvent.press(screen.getByRole('button', { name: 'Volver a misiones' }));
     expect(mockBack).toHaveBeenCalled();

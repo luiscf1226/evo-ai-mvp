@@ -45,3 +45,11 @@ export const ROUTES = {
     paywall: '/(tabs)/paywall',
   },
 } as const;
+
+/** Contextual reasons the paywall accepts, driving which upsell copy it shows. */
+export type PaywallReason = 'ai-limit' | 'checkin-limit' | 'plan-item';
+
+/** Builds the paywall path, optionally carrying a reason for contextual copy. */
+export function paywallHref(reason?: PaywallReason) {
+  return reason ? `${ROUTES.tabs.paywall}?reason=${reason}` : ROUTES.tabs.paywall;
+}

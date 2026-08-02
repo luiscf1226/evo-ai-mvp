@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import type { PaywallReason } from '@/lib/constants/routes';
 import { colors, radius, spacing } from '@/lib/theme';
 
 type PlanId = 'free' | 'pro' | 'max';
@@ -18,6 +19,8 @@ type QuotaKey =
   | 'coinEarnings';
 type QuotaPeriod = 'concurrent' | 'day' | 'week' | 'month' | 'goal';
 
+// Prices are hardcoded pending #27 (RevenueCat): once real store products exist, source
+// them from the store catalog instead of a literal here.
 const planCopy: Record<
   PlanId,
   { title: string; price: string; tone: 'default' | 'sky' | 'lavender' }
@@ -28,7 +31,10 @@ const planCopy: Record<
 };
 
 const quotaRows: { key: QuotaKey; label: string }[] = [
-  { key: 'aiActions', label: 'Mensajes con Evo' },
+  { key: 'aiActions', label: 'Créditos de IA' },
+  { key: 'petMessages', label: 'Mensajes con tu pet' },
+  { key: 'morningCheckIns', label: 'Check-ins de mañana' },
+  { key: 'nightReflections', label: 'Reflexiones nocturnas' },
   { key: 'activeGoals', label: 'Metas activas' },
   { key: 'planRegenerations', label: 'Regeneraciones de plan' },
   { key: 'coinEarnings', label: 'Coins' },
@@ -42,10 +48,15 @@ const periodSuffix: Record<QuotaPeriod, string> = {
   goal: ' por meta',
 };
 
-const reasonCopy: Record<string, string> = {
+const reasonCopy: Record<PaywallReason, string> = {
   'ai-limit': 'Alcanzaste tu límite de mensajes con Evo.',
+  'checkin-limit': 'Alcanzaste tu límite de check-ins con Evo.',
   'plan-item': 'Ese artículo pertenece a un plan superior.',
 };
+
+function isPaywallReason(value: string): value is PaywallReason {
+  return value in reasonCopy;
+}
 
 function PaywallLoading() {
   return (
@@ -61,26 +72,34 @@ function PaywallLoading() {
 export default function PaywallScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ reason?: string }>();
+  const reason = params.reason && isPaywallReason(params.reason) ? params.reason : undefined;
+  // Only the `ai-limit` reason maps to the credits/petMessages window `getHomeState` reports;
+  // `checkin-limit` is bound by a different quota with no per-quota reset date exposed yet.
+  const needsResetDate = reason === 'ai-limit';
   const catalog = useQuery(api.subscriptions.getPlanCatalog);
   const entitlements = useQuery(api.subscriptions.getEntitlements);
-  const home = useQuery(api.home.getHomeState);
+  const home = useQuery(api.home.getHomeState, needsResetDate ? {} : 'skip');
   const [mockNotice, setMockNotice] = useState(false);
 
   const resetCopy = useMemo(() => {
-    if (params.reason !== 'ai-limit' || !home) return null;
+    if (!needsResetDate || !home) return null;
     const resetDate = new Date(home.usage.resetsAt).toLocaleDateString('es-HN', {
       day: 'numeric',
       month: 'long',
     });
     return `Tu límite actual se renueva el ${resetDate}.`;
-  }, [params.reason, home]);
+  }, [needsResetDate, home]);
 
-  if (catalog === undefined || entitlements === undefined) {
+  if (
+    catalog === undefined ||
+    entitlements === undefined ||
+    (needsResetDate && home === undefined)
+  ) {
     return <PaywallLoading />;
   }
 
   const currentPlan = entitlements.plan;
-  const reasonMessage = params.reason ? reasonCopy[params.reason] : undefined;
+  const reasonMessage = reason ? reasonCopy[reason] : undefined;
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">

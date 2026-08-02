@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { paywallHref } from '@/lib/constants/routes';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 type Target = 'avatar' | 'pet';
@@ -148,6 +149,9 @@ export default function CustomizationScreen() {
           const canEquip = entry.unlocked && entry.isUsableWithCurrentPlan;
           const isPremium = entry.item.planRequired !== 'free';
           const isPending = pendingItemId === entry.item._id;
+          // A downgrade can leave a previously-equipped item plan-blocked. It stays inert
+          // rather than offering an upgrade modal that contradicts the "Equipado" state shown.
+          const offersUpgrade = planBlocked && !entry.isEquipped;
 
           return (
             <Pressable
@@ -162,13 +166,13 @@ export default function CustomizationScreen() {
               }`}
               accessibilityRole="button"
               accessibilityState={{
-                disabled: !canEquip && !planBlocked,
+                disabled: !canEquip && !offersUpgrade,
                 selected: entry.isEquipped,
               }}
-              disabled={(!canEquip && !planBlocked) || isPending}
+              disabled={(!canEquip && !offersUpgrade) || isPending}
               key={entry.item._id}
               onPress={() => {
-                if (planBlocked) {
+                if (offersUpgrade) {
                   setPlanBlockedItem({
                     name: entry.item.name,
                     description: entry.item.description,
@@ -263,7 +267,7 @@ export default function CustomizationScreen() {
         onClose={() => setPlanBlockedItem(null)}
         onUpgrade={() => {
           setPlanBlockedItem(null);
-          router.push('/paywall?reason=plan-item');
+          router.push(paywallHref('plan-item'));
         }}
         title={planBlockedItem ? `${planBlockedItem.name} es exclusivo de un plan superior` : ''}
         visible={planBlockedItem !== null}

@@ -198,7 +198,7 @@ describe('MorningCheckInScreen', () => {
     expect(screen.queryByLabelText('Prioridad de hoy')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
-    expect(mockPush).toHaveBeenCalledWith('/paywall?reason=ai-limit');
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall?reason=checkin-limit');
 
     fireEvent.press(screen.getByRole('button', { name: 'Conservar misiones de hoy' }));
     expect(mockBack).toHaveBeenCalled();
