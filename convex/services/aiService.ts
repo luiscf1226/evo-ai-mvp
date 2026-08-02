@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { ConvexError } from 'convex/values';
 
 import { internal } from '../_generated/api';
@@ -87,9 +86,6 @@ const DEFAULT_MOCK_RESPONSE: AIJsonValue = {
   mocked: true,
   message: 'Respuesta estructurada de desarrollo.',
 };
-
-const ANTHROPIC_TIMEOUT_MS = 30_000;
-const ANTHROPIC_MAX_OUTPUT_TOKENS = 4_096;
 
 function getProviderConfig(): ProviderConfig {
   const env = (
@@ -343,91 +339,35 @@ function toAnthropicSchema(schema: AIJsonSchema): Record<string, unknown> {
   return normalized;
 }
 
-function providerStatus(error: unknown) {
-  if (!error || typeof error !== 'object' || !('status' in error)) return undefined;
-  const status = (error as { status?: unknown }).status;
-  return typeof status === 'number' ? status : undefined;
-}
-
 async function callAnthropicProvider(
+  ctx: ActionCtx,
   input: AIServiceInput,
   config: ProviderConfig,
 ): Promise<ProviderResult> {
-  const client = new Anthropic({
-    apiKey: config.apiKey,
-    maxRetries: 0,
-    timeout: ANTHROPIC_TIMEOUT_MS,
+  const response = await ctx.runAction(internal.anthropic.callMessages, {
+    model: config.model,
+    prompt: input.prompt,
+    systemPrompt: input.systemPrompt,
+    responseSchema: input.responseSchema ? toAnthropicSchema(input.responseSchema) : undefined,
   });
 
-  try {
-    const message = await client.messages.create({
-      model: config.model,
-      max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
-      ...(input.systemPrompt ? { system: input.systemPrompt } : {}),
-      messages: [{ role: 'user', content: input.prompt }],
-      ...(input.responseSchema
-        ? {
-            output_config: {
-              format: {
-                type: 'json_schema' as const,
-                schema: toAnthropicSchema(input.responseSchema),
-              },
-            },
-          }
-        : {}),
-    });
-
-    const output = message.content
-      .filter(
-        (block): block is Extract<(typeof message.content)[number], { type: 'text' }> =>
-          block.type === 'text',
-      )
-      .map((block) => block.text)
-      .join('');
-    if (output.length > 1_000_000) {
-      throw new ControlledAIError(
-        'AI_RESPONSE_TOO_LARGE',
-        'Evo recibió una respuesta demasiado grande. Inténtalo de nuevo.',
-        true,
-      );
-    }
-
-    const data = parseStructuredOutput(output);
-    assertResponseSchema(data, input.responseSchema);
-    return {
-      data,
-      inputTokens: Math.max(0, Math.floor(message.usage.input_tokens ?? 0)),
-      outputTokens: Math.max(0, Math.floor(message.usage.output_tokens)),
-      // Anthropic reports tokens but not request cost. Keep the existing cost field stable.
-      costEstimate: 0,
-    };
-  } catch (error) {
-    if (error instanceof ControlledAIError) throw error;
-
-    const status = providerStatus(error);
-    if (status !== undefined) {
-      throw new ControlledAIError(
-        status === 429 ? 'AI_PROVIDER_RATE_LIMITED' : 'AI_PROVIDER_ERROR',
-        'Evo está tardando más de lo normal. Inténtalo de nuevo.',
-        status === 408 || status === 429 || status >= 500,
-      );
-    }
-    if (
-      error instanceof Error &&
-      ['AbortError', 'APIConnectionTimeoutError'].includes(error.name)
-    ) {
-      throw new ControlledAIError(
-        'AI_PROVIDER_TIMEOUT',
-        'Evo está tardando más de lo normal. Inténtalo de nuevo.',
-        true,
-      );
-    }
+  if (!response.ok) {
     throw new ControlledAIError(
-      'AI_PROVIDER_UNAVAILABLE',
-      'Evo no está disponible por un momento. Inténtalo de nuevo.',
-      true,
+      response.error.code,
+      response.error.message,
+      response.error.retryable,
     );
   }
+
+  const data = parseStructuredOutput(response.output);
+  assertResponseSchema(data, input.responseSchema);
+  return {
+    data,
+    inputTokens: response.inputTokens,
+    outputTokens: response.outputTokens,
+    // Anthropic reports tokens but not request cost. Keep the existing cost field stable.
+    costEstimate: 0,
+  };
 }
 
 function extractConvexCode(error: unknown) {
@@ -517,7 +457,7 @@ export async function callAIService(
       config.provider === 'mock'
         ? await callMockProvider(input, config)
         : config.provider === 'anthropic'
-          ? await callAnthropicProvider(input, config)
+          ? await callAnthropicProvider(ctx, input, config)
           : await callHttpJsonProvider(input, config);
 
     await ctx.runMutation(internal.usageLimits.finalizeAIUsage, {

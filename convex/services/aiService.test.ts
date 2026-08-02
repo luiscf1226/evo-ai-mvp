@@ -1,13 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { ConvexError } from 'convex/values';
 
+import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { callAIService, type AIServiceInput } from './aiService';
-
-jest.mock('@anthropic-ai/sdk', () => ({
-  __esModule: true,
-  default: jest.fn(),
-}));
 
 const userId = 'user-1' as Id<'users'>;
 const usageId = 'usage-1' as Id<'aiUsage'>;
@@ -24,9 +19,11 @@ function input(overrides: Partial<AIServiceInput> = {}): AIServiceInput {
 
 function actionContext(
   reservation: unknown = { usageId, creditCost: 1, reused: false, status: 'reserved' },
+  providerResult: unknown = undefined,
 ) {
   return {
     runMutation: jest.fn().mockResolvedValueOnce(reservation).mockResolvedValue(undefined),
+    runAction: jest.fn().mockResolvedValue(providerResult),
   };
 }
 
@@ -45,9 +42,6 @@ describe('callAIService', () => {
 
   beforeEach(() => {
     for (const key of aiEnvironmentKeys) delete process.env[key];
-    (Anthropic as unknown as jest.Mock).mockImplementation(() => ({
-      messages: { create: jest.fn() },
-    }));
   });
 
   afterEach(() => {
@@ -235,14 +229,15 @@ describe('callAIService', () => {
   it('calls Anthropic Messages with structured output and records provider usage', async () => {
     process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
     process.env.EVO_AI_MODEL = 'claude-test-model';
-    const messagesCreate = jest.fn().mockResolvedValue({
-      content: [{ type: 'text', text: JSON.stringify({ message: 'Listo' }) }],
-      usage: { input_tokens: 12.9, output_tokens: 5.8 },
-    });
-    (Anthropic as unknown as jest.Mock).mockImplementationOnce(() => ({
-      messages: { create: messagesCreate },
-    }));
-    const ctx = actionContext({ usageId, creditCost: 3, reused: false, status: 'reserved' });
+    const ctx = actionContext(
+      { usageId, creditCost: 3, reused: false, status: 'reserved' },
+      {
+        ok: true,
+        output: JSON.stringify({ message: 'Listo' }),
+        inputTokens: 12,
+        outputTokens: 5,
+      },
+    );
     const responseSchema = {
       type: 'object' as const,
       required: ['message'],
@@ -254,25 +249,14 @@ describe('callAIService', () => {
       input({ systemPrompt: 'Responde en JSON.', responseSchema }),
     );
 
-    expect(Anthropic).toHaveBeenCalledWith({
-      apiKey: 'anthropic-server-secret',
-      maxRetries: 0,
-      timeout: 30_000,
-    });
-    expect(messagesCreate).toHaveBeenCalledWith({
+    expect(ctx.runAction).toHaveBeenCalledWith(internal.anthropic.callMessages, {
       model: 'claude-test-model',
-      max_tokens: 4_096,
-      system: 'Responde en JSON.',
-      messages: [{ role: 'user', content: 'Ayúdame a definir el siguiente paso.' }],
-      output_config: {
-        format: {
-          type: 'json_schema',
-          schema: {
-            ...responseSchema,
-            additionalProperties: false,
-            properties: { message: { type: 'string' } },
-          },
-        },
+      prompt: 'Ayúdame a definir el siguiente paso.',
+      systemPrompt: 'Responde en JSON.',
+      responseSchema: {
+        ...responseSchema,
+        additionalProperties: false,
+        properties: { message: { type: 'string' } },
       },
     });
     expect(result).toMatchObject({
@@ -291,22 +275,24 @@ describe('callAIService', () => {
   });
 
   it.each([
-    [{ status: 429 }, 'AI_PROVIDER_RATE_LIMITED', true],
-    [{ status: 400 }, 'AI_PROVIDER_ERROR', false],
-    [{ status: 529 }, 'AI_PROVIDER_ERROR', true],
-    [
-      Object.assign(new Error('timed out'), { name: 'APIConnectionTimeoutError' }),
-      'AI_PROVIDER_TIMEOUT',
-      true,
-    ],
-  ])('maps Anthropic failures to controlled errors', async (providerError, code, retryable) => {
+    ['AI_PROVIDER_RATE_LIMITED', true],
+    ['AI_PROVIDER_ERROR', false],
+    ['AI_PROVIDER_ERROR', true],
+    ['AI_PROVIDER_TIMEOUT', true],
+  ])('records controlled Anthropic failures', async (code, retryable) => {
     process.env.EVO_AI_PROVIDER = 'anthropic';
     process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
-    const messagesCreate = jest.fn().mockRejectedValue(providerError);
-    (Anthropic as unknown as jest.Mock).mockImplementationOnce(() => ({
-      messages: { create: messagesCreate },
-    }));
-    const ctx = actionContext();
+    const ctx = actionContext(
+      { usageId, creditCost: 1, reused: false, status: 'reserved' },
+      {
+        ok: false,
+        error: {
+          code,
+          message: 'Evo está tardando más de lo normal. Inténtalo de nuevo.',
+          retryable,
+        },
+      },
+    );
 
     await expect(callAIService(ctx as never, input())).resolves.toMatchObject({
       ok: false,
