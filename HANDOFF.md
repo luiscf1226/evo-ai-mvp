@@ -8,7 +8,7 @@
 - Keeps the shared test harness in `tests/convex/backendTestHarness.ts`, outside the Convex function tree. This placement is required because Convex codegen treats non-test TypeScript files under `convex/` as deployable modules.
 - All 32 backend cases are preserved. Focused backend tests and `npx convex dev --once` pass locally.
 
-Before merging, wait for both refreshed CI checks to pass. Continue following the repository protocol: `git fetch origin && git rebase origin/main`, then `npm run check`, before every push. Never edit `convex/_generated/api.d.ts` manually; regenerate it.
+Before merging, wait for both refreshed CI checks to pass. Continue following the repository protocol: `git fetch origin && git rebase origin/main`, then `npm run check && npm run ci:backend`, before every push. Never edit `convex/_generated/` manually; regenerate with `npm run convex:once` (see README Developer workflow).
 
 ## Completed
 
