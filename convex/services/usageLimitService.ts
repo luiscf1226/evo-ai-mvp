@@ -9,7 +9,7 @@ import {
   type EntitlementPeriod,
   type Plan,
 } from '../lib/entitlements';
-import { getUsagePeriodStart } from '../lib/timeWindows';
+import { getUsagePeriodEnd, getUsagePeriodStart } from '../lib/timeWindows';
 
 export type AIActionType = Doc<'aiUsage'>['actionType'];
 export type CoinSourceType = Extract<
@@ -321,6 +321,27 @@ export async function getUsageSummaryForUser(
       remaining: coinSummary.remaining,
       period: 'week' as const,
     },
+  };
+}
+
+/**
+ * `aiRemaining` is the winner of `Math.min(credits, petMessages)`; `period`/`resetsAt`
+ * describe whichever of those two quotas actually produced that number (ties favor
+ * petMessages, the more specific and actionable quota) so callers can render an accurate
+ * "resets in N days" upsell instead of a bare count.
+ */
+export function buildAiUsageWindow(
+  usage: Awaited<ReturnType<typeof getUsageSummaryForUser>>,
+  now: number,
+) {
+  const petMessagesBinds = usage.actions.petMessages.remaining <= usage.credits.remaining;
+  const period: 'week' | 'month' =
+    petMessagesBinds && usage.actions.petMessages.period === 'week' ? 'week' : 'month';
+
+  return {
+    aiRemaining: Math.min(usage.credits.remaining, usage.actions.petMessages.remaining),
+    period,
+    resetsAt: getUsagePeriodEnd(now, period, usage.timezone),
   };
 }
 

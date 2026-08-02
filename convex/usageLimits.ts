@@ -7,6 +7,7 @@ import { getUsagePeriodStart } from './lib/timeWindows';
 import {
   assertCanUseAI,
   awardCoinsForUser,
+  buildAiUsageWindow,
   canEarnCoins,
   canRegeneratePlan,
   canUseAI,
@@ -276,11 +277,17 @@ export const getUsageSummary = query({
       remaining: v.number(),
       period: v.literal('week'),
     }),
+    // Same combined-window reset date `home.getHomeState` exposes as `usage.resetsAt`, computed
+    // here too so screens that only need this one timestamp (e.g. the paywall) don't have to
+    // subscribe to the whole home-state payload just to read it.
+    resetsAt: v.number(),
   }),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error('AUTH_REQUIRED');
-    return getUsageSummaryForUser(ctx, userId, args.goalId);
+    const now = Date.now();
+    const summary = await getUsageSummaryForUser(ctx, userId, args.goalId, now);
+    return { ...summary, resetsAt: buildAiUsageWindow(summary, now).resetsAt };
   },
 });
 
