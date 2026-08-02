@@ -1,11 +1,13 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 
+import type { MutationCtx } from './_generated/server';
 import { mutation, query } from './_generated/server';
 import { checkUnlocksForUser } from './services/rewardService';
 
 const sessionStateValidator = v.union(
   v.null(),
+  v.object({ accountDeleted: v.literal(true) }),
   v.object({
     email: v.string(),
     name: v.string(),
@@ -14,11 +16,16 @@ const sessionStateValidator = v.union(
   }),
 );
 
-async function requireCurrentUserId(ctx: Parameters<typeof getAuthUserId>[0]) {
+async function requireCurrentUserId(ctx: MutationCtx) {
   const userId = await getAuthUserId(ctx);
 
   if (!userId) {
     throw new Error('AUTH_REQUIRED');
+  }
+
+  const user = await ctx.db.get(userId);
+  if (!user || user.deletedAt) {
+    throw new Error('ACCOUNT_DELETED');
   }
 
   return userId;
@@ -27,7 +34,9 @@ async function requireCurrentUserId(ctx: Parameters<typeof getAuthUserId>[0]) {
 /**
  * Creates every per-user record exactly once after the first successful login.
  * The mutation is deliberately idempotent so reconnects and parallel clients
- * cannot reset progress or duplicate subscription state.
+ * cannot reset progress or duplicate subscription state. Also refuses a
+ * deleted account, so a still-valid session token can never resurrect the
+ * rows deleteAccount just cascaded away.
  */
 export const ensureCurrentUser = mutation({
   args: {
@@ -195,6 +204,12 @@ export const getSessionState = query({
 
     if (!user) {
       return null;
+    }
+
+    // Distinct from `null` (no user row at all) so the client signs the caller
+    // out instead of re-running ensureCurrentUser and resurrecting the account.
+    if (user.deletedAt) {
+      return { accountDeleted: true as const };
     }
 
     return {

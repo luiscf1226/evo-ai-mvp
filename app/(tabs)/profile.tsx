@@ -7,7 +7,7 @@ import { SignOutButton } from '@/components/auth';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
-import { paywallHref } from '@/lib/constants/routes';
+import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
@@ -224,6 +224,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
         fullWidth
         label="Ver planes"
         onPress={() => router.push(paywallHref())}
+        variant="secondary"
+      />
+
+      <AppButton
+        accessibilityLabel="Privacidad y datos"
+        fullWidth
+        label="Privacidad y datos"
+        onPress={() => router.push(ROUTES.tabs.privacySettings)}
         variant="secondary"
       />
 

@@ -88,6 +88,10 @@ export default function TabsLayout() {
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Recordatorios' }}
         />
         <Tabs.Screen
+          name="privacy-settings"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Privacidad' }}
+        />
+        <Tabs.Screen
           name="paywall"
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Planes' }}
         />

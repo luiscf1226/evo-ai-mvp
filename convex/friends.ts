@@ -116,17 +116,30 @@ export const searchUsers = query({
       .sort((left, right) => left.name.localeCompare(right.name, 'es'))
       .slice(0, 20);
 
-    return Promise.all(
-      matches.map(async (candidate) => ({
-        userId: candidate._id,
-        name: candidate.name,
-        image: candidate.image,
-        relationship: relationshipForUser(
-          await findRelationship(ctx, userId, candidate._id),
-          userId,
-        ),
-      })),
+    const results = await Promise.all(
+      matches.map(async (candidate) => {
+        const [friendship, profile] = await Promise.all([
+          findRelationship(ctx, userId, candidate._id),
+          ctx.db
+            .query('profiles')
+            .withIndex('by_userId', (builder) => builder.eq('userId', candidate._id))
+            .unique(),
+        ]);
+        const relationship = relationshipForUser(friendship, userId);
+        const visibility = profile?.profileVisibility ?? 'public';
+        // 'private' never surfaces in search; 'friends' only surfaces once already connected.
+        if (visibility === 'private') return null;
+        if (visibility === 'friends' && relationship !== 'friend') return null;
+        return {
+          userId: candidate._id,
+          name: candidate.name,
+          image: candidate.image,
+          relationship,
+        };
+      }),
     );
+
+    return results.filter((result): result is NonNullable<typeof result> => result !== null);
   },
 });
 
@@ -139,6 +152,13 @@ export const sendFriendRequest = mutation({
 
     const receiver = await ctx.db.get(args.receiverUserId);
     if (!receiver || receiver.deletedAt) socialError('USER_NOT_FOUND');
+
+    const receiverProfile = await ctx.db
+      .query('profiles')
+      .withIndex('by_userId', (builder) => builder.eq('userId', args.receiverUserId))
+      .unique();
+    // A private profile can't be reached even by a directly-known id, not just search.
+    if (receiverProfile?.profileVisibility === 'private') socialError('USER_NOT_FOUND');
 
     const existing = await findRelationship(ctx, userId, args.receiverUserId);
     if (existing?.status === 'accepted') socialError('ALREADY_FRIENDS');

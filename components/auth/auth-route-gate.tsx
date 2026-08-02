@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAuthActions } from '@convex-dev/auth/react';
 import { Redirect } from 'expo-router';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { StyleSheet, View } from 'react-native';
@@ -38,10 +39,12 @@ function ConfigurationRequired() {
 
 function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMode }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const { signOut } = useAuthActions();
   const session = useQuery(api.users.getSessionState, isAuthenticated ? {} : 'skip');
   const ensureCurrentUser = useMutation(api.users.ensureCurrentUser);
   const attemptedBootstrap = useRef(false);
   const [bootstrapError, setBootstrapError] = useState(false);
+  const accountDeleted = Boolean(session && 'accountDeleted' in session);
 
   const runBootstrap = useCallback(() => {
     attemptedBootstrap.current = true;
@@ -56,12 +59,21 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
     if (
       isAuthenticated &&
       session !== undefined &&
+      !accountDeleted &&
       (!session || !session.bootstrapComplete) &&
       !attemptedBootstrap.current
     ) {
       runBootstrap();
     }
-  }, [isAuthenticated, runBootstrap, session]);
+  }, [accountDeleted, isAuthenticated, runBootstrap, session]);
+
+  useEffect(() => {
+    // A deleted account must never fall through to ensureCurrentUser above,
+    // which would silently recreate every table deleteAccount just cleared.
+    if (accountDeleted) {
+      void signOut();
+    }
+  }, [accountDeleted, signOut]);
 
   if (isLoading) {
     return <AuthLoadingScreen message="Comprobando tu sesión…" />;
@@ -69,6 +81,10 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
 
   if (!isAuthenticated) {
     return mode === 'auth' ? children : <Redirect href={ROUTES.auth.signIn} />;
+  }
+
+  if (session && 'accountDeleted' in session) {
+    return <AuthLoadingScreen message="Cerrando tu sesión…" />;
   }
 
   if (bootstrapError) {

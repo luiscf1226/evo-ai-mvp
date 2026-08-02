@@ -2,7 +2,12 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 
 import { mutation, query } from './_generated/server';
-import { intensityLevelValidator, planValidator, weekdayValidator } from './validators';
+import {
+  intensityLevelValidator,
+  planValidator,
+  profileVisibilityValidator,
+  weekdayValidator,
+} from './validators';
 
 const profileValidator = v.object({
   email: v.string(),
@@ -15,6 +20,8 @@ const profileValidator = v.object({
   nightReminderTime: v.optional(v.string()),
   intensityLevel: intensityLevelValidator,
   plan: planValidator,
+  profileVisibility: profileVisibilityValidator,
+  leaderboardVisible: v.boolean(),
 });
 
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -74,7 +81,42 @@ export const getProfile = query({
       nightReminderTime: profile.nightReminderTime,
       intensityLevel: profile.intensityLevel,
       plan: subscription?.plan ?? 'free',
+      profileVisibility: profile.profileVisibility ?? 'public',
+      leaderboardVisible: profile.leaderboardVisible ?? true,
     };
+  },
+});
+
+export const updatePrivacySettings = mutation({
+  args: {
+    profileVisibility: profileVisibilityValidator,
+    leaderboardVisible: v.boolean(),
+  },
+  returns: v.object({ updatedAt: v.number() }),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+
+    if (!userId) {
+      throw new Error('AUTH_REQUIRED');
+    }
+
+    const profile = await ctx.db
+      .query('profiles')
+      .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', userId))
+      .unique();
+
+    if (!profile) {
+      throw new Error('PROFILE_NOT_FOUND');
+    }
+
+    const updatedAt = Date.now();
+    await ctx.db.patch(profile._id, {
+      profileVisibility: args.profileVisibility,
+      leaderboardVisible: args.leaderboardVisible,
+      updatedAt,
+    });
+
+    return { updatedAt };
   },
 });
 

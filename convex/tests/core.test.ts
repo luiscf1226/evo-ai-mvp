@@ -122,6 +122,8 @@ describe('Convex backend: core', () => {
       nightReminderTime: '21:15',
       intensityLevel: 'intense',
       plan: 'free',
+      profileVisibility: 'public',
+      leaderboardVisible: true,
     });
   });
 
