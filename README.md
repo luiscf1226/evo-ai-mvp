@@ -304,6 +304,7 @@ Foundation Issues 01-04 are in place: Expo + TypeScript and routing, the shared 
 - `system_design_evo_ai.md`
 - `prototipo_6_pantallas_evo_ai.md`
 - `github_issues_plan_evo_ai_mvp.md`
+- `docs/anthropic-live-validation.md` — isolated live-provider smoke-test runbook
 
 ## Plans
 

@@ -4,6 +4,7 @@ import { api, internal } from '../../convex/_generated/api';
 import * as generatedApiModule from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel';
 import * as accountDeletionModule from '../../convex/accountDeletion';
+import * as anthropicValidationModule from '../../convex/anthropicValidation';
 import * as checkInsModule from '../../convex/checkIns';
 import * as challengesModule from '../../convex/challenges';
 import * as conversationsModule from '../../convex/conversations';
@@ -28,6 +29,7 @@ import * as usersModule from '../../convex/users';
 export const modules = {
   './_generated/api.js': async () => generatedApiModule,
   './accountDeletion.ts': async () => accountDeletionModule,
+  './anthropicValidation.ts': async () => anthropicValidationModule,
   './checkIns.ts': async () => checkInsModule,
   './challenges.ts': async () => challengesModule,
   './conversations.ts': async () => conversationsModule,
