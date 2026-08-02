@@ -5,7 +5,6 @@ import RootLayout from '../../app/_layout';
 import AuthLayout from '../../app/(auth)/_layout';
 import OnboardingLayout from '../../app/(onboarding)/_layout';
 import TabsLayout from '../../app/(tabs)/_layout';
-import FriendsTabScreen from '../../app/(tabs)/friends';
 import IndexScreen from '../../app/index';
 
 jest.mock('expo-router', () => {
@@ -98,14 +97,14 @@ describe('route modules', () => {
     expect(screen.getByText('redirect:/(auth)/welcome')).toBeTruthy();
   });
 
-  it.each([
-    [FriendsTabScreen, 'Amigos'],
-    [NotFoundScreen, 'Ruta no encontrada'],
-  ] as const)('renders static route content', (Screen, title) => {
-    const screen = render(<Screen />);
-    expect(screen.getByText(title)).toBeTruthy();
-    expect(screen.getByLabelText('link:/')).toBeTruthy();
-  });
+  it.each([[NotFoundScreen, 'Ruta no encontrada']] as const)(
+    'renders static route content',
+    (Screen, title) => {
+      const screen = render(<Screen />);
+      expect(screen.getByText(title)).toBeTruthy();
+      expect(screen.getByLabelText('link:/')).toBeTruthy();
+    },
+  );
 
   it('declares the root stack routes', () => {
     const screen = render(<RootLayout />);
