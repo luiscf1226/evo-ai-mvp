@@ -110,6 +110,23 @@ const inventory = {
     },
     {
       item: catalogItem({
+        slug: 'avatar-plan-and-requirement-locked',
+        targetType: 'avatar',
+        itemType: 'effect',
+        name: 'Pulso de Campeon',
+        planRequired: 'pro',
+        unlockRequirementType: 'challenge',
+        unlockRequirementValue: 1,
+      }),
+      unlocked: false,
+      isEquipped: false,
+      isUsableWithCurrentPlan: false,
+      lockedReason: 'plan',
+      requirement: { type: 'challenge', current: 0, required: 1, met: false },
+      progressPercent: 0,
+    },
+    {
+      item: catalogItem({
         slug: 'pet-equipped',
         targetType: 'pet',
         itemType: 'skin',
@@ -154,7 +171,8 @@ describe('CustomizationScreen', () => {
     expect(screen.getByText('Aura de Enfoque')).toBeTruthy();
     expect(screen.getByText('Toca para equipar')).toBeTruthy();
     expect(screen.getByText('Estela Cósmica')).toBeTruthy();
-    expect(screen.getByText('Requiere plan PRO')).toBeTruthy();
+    expect(screen.getByText('Pulso de Campeon')).toBeTruthy();
+    expect(screen.getAllByText('Requiere plan PRO')).toHaveLength(2);
     expect(screen.getByText('Insignia de Racha')).toBeTruthy();
     expect(screen.getByText('Racha 2/3')).toBeTruthy();
     expect(screen.queryByText('Orbit Base')).toBeNull();
@@ -190,6 +208,15 @@ describe('CustomizationScreen', () => {
 
     expect(mockEquipAvatarItem).not.toHaveBeenCalled();
     expect(screen.queryByText(/es exclusivo de un plan superior/)).toBeNull();
+  });
+
+  it('leaves a plan-blocked item that also has an unmet requirement inert, instead of promising an upgrade would unlock it', () => {
+    const screen = render(<CustomizationScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: /Pulso de Campeon/ }));
+
+    expect(mockEquipAvatarItem).not.toHaveBeenCalled();
+    expect(screen.queryByText('Pulso de Campeon es exclusivo de un plan superior')).toBeNull();
   });
 
   it('closes the upgrade modal without navigating on "Ahora no"', () => {

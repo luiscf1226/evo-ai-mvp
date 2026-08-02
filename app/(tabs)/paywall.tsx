@@ -5,10 +5,10 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import type { Plan } from '@/convex/lib/entitlements';
 import type { PaywallReason } from '@/lib/constants/routes';
 import { colors, radius, spacing } from '@/lib/theme';
 
-type PlanId = 'free' | 'pro' | 'max';
 type QuotaKey =
   | 'activeGoals'
   | 'aiActions'
@@ -22,7 +22,7 @@ type QuotaPeriod = 'concurrent' | 'day' | 'week' | 'month' | 'goal';
 // Prices are hardcoded pending #27 (RevenueCat): once real store products exist, source
 // them from the store catalog instead of a literal here.
 const planCopy: Record<
-  PlanId,
+  Plan,
   { title: string; price: string; tone: 'default' | 'sky' | 'lavender' }
 > = {
   free: { title: 'Free', price: 'Gratis', tone: 'default' },
@@ -55,7 +55,7 @@ const reasonCopy: Record<PaywallReason, string> = {
 };
 
 function isPaywallReason(value: string): value is PaywallReason {
-  return value in reasonCopy;
+  return Object.hasOwn(reasonCopy, value);
 }
 
 function PaywallLoading() {
@@ -79,7 +79,7 @@ export default function PaywallScreen() {
   const catalog = useQuery(api.subscriptions.getPlanCatalog);
   const entitlements = useQuery(api.subscriptions.getEntitlements);
   const home = useQuery(api.home.getHomeState, needsResetDate ? {} : 'skip');
-  const [mockNotice, setMockNotice] = useState(false);
+  const [showMockNotice, setShowMockNotice] = useState(false);
 
   const resetCopy = useMemo(() => {
     if (!needsResetDate || !home) return null;
@@ -126,7 +126,7 @@ export default function PaywallScreen() {
         </GlassCard>
       ) : null}
 
-      {(['free', 'pro', 'max'] as PlanId[]).map((planId) => {
+      {(['free', 'pro', 'max'] as Plan[]).map((planId) => {
         const copy = planCopy[planId];
         const limits = catalog[planId];
         const isCurrent = planId === currentPlan;
@@ -173,7 +173,7 @@ export default function PaywallScreen() {
             {!isCurrent && planId !== 'free' ? (
               <AppButton
                 label={`Actualizar a ${copy.title}`}
-                onPress={() => setMockNotice(true)}
+                onPress={() => setShowMockNotice(true)}
                 variant="navy"
               />
             ) : null}
@@ -181,7 +181,7 @@ export default function PaywallScreen() {
         );
       })}
 
-      {mockNotice ? (
+      {showMockNotice ? (
         <GlassCard style={styles.noticeCard} tone="default">
           <AppText tone="muted" variant="caption">
             Los pagos aún no están disponibles en esta versión. Esta pantalla es una vista previa de
