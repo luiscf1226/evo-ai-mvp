@@ -39,6 +39,7 @@
     "ci:backend": "npm run convex:once && npm run convex:generated-check && npm run convex:verify"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
     "@auth/core": "^0.41.3",
     "@convex-dev/auth": "^0.0.94",
     "convex": "^1.42.3",

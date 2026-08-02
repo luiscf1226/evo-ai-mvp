@@ -1,7 +1,13 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { ConvexError } from 'convex/values';
 
 import type { Id } from '../_generated/dataModel';
 import { callAIService, type AIServiceInput } from './aiService';
+
+jest.mock('@anthropic-ai/sdk', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
 
 const userId = 'user-1' as Id<'users'>;
 const usageId = 'usage-1' as Id<'aiUsage'>;
@@ -39,6 +45,9 @@ describe('callAIService', () => {
 
   beforeEach(() => {
     for (const key of aiEnvironmentKeys) delete process.env[key];
+    (Anthropic as unknown as jest.Mock).mockImplementation(() => ({
+      messages: { create: jest.fn() },
+    }));
   });
 
   afterEach(() => {
@@ -221,6 +230,90 @@ describe('callAIService', () => {
         signal: expect.anything(),
       }),
     );
+  });
+
+  it('calls Anthropic Messages with structured output and records provider usage', async () => {
+    process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
+    process.env.EVO_AI_MODEL = 'claude-test-model';
+    const messagesCreate = jest.fn().mockResolvedValue({
+      content: [{ type: 'text', text: JSON.stringify({ message: 'Listo' }) }],
+      usage: { input_tokens: 12.9, output_tokens: 5.8 },
+    });
+    (Anthropic as unknown as jest.Mock).mockImplementationOnce(() => ({
+      messages: { create: messagesCreate },
+    }));
+    const ctx = actionContext({ usageId, creditCost: 3, reused: false, status: 'reserved' });
+    const responseSchema = {
+      type: 'object' as const,
+      required: ['message'],
+      properties: { message: { type: 'string' as const } },
+    };
+
+    const result = await callAIService(
+      ctx as never,
+      input({ systemPrompt: 'Responde en JSON.', responseSchema }),
+    );
+
+    expect(Anthropic).toHaveBeenCalledWith({
+      apiKey: 'anthropic-server-secret',
+      maxRetries: 0,
+      timeout: 30_000,
+    });
+    expect(messagesCreate).toHaveBeenCalledWith({
+      model: 'claude-test-model',
+      max_tokens: 4_096,
+      system: 'Responde en JSON.',
+      messages: [{ role: 'user', content: 'Ayúdame a definir el siguiente paso.' }],
+      output_config: {
+        format: {
+          type: 'json_schema',
+          schema: {
+            ...responseSchema,
+            additionalProperties: false,
+            properties: { message: { type: 'string' } },
+          },
+        },
+      },
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      provider: 'anthropic',
+      model: 'claude-test-model',
+      data: { message: 'Listo' },
+      usage: { inputTokens: 12, outputTokens: 5, costEstimate: 0, creditCost: 3 },
+    });
+    expect(ctx.runMutation.mock.calls[1]?.[1]).toMatchObject({
+      usageId,
+      status: 'succeeded',
+      inputTokenEstimate: 12,
+      outputTokenEstimate: 5,
+    });
+  });
+
+  it.each([
+    [{ status: 429 }, 'AI_PROVIDER_RATE_LIMITED', true],
+    [{ status: 400 }, 'AI_PROVIDER_ERROR', false],
+    [{ status: 529 }, 'AI_PROVIDER_ERROR', true],
+    [
+      Object.assign(new Error('timed out'), { name: 'APIConnectionTimeoutError' }),
+      'AI_PROVIDER_TIMEOUT',
+      true,
+    ],
+  ])('maps Anthropic failures to controlled errors', async (providerError, code, retryable) => {
+    process.env.EVO_AI_PROVIDER = 'anthropic';
+    process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
+    const messagesCreate = jest.fn().mockRejectedValue(providerError);
+    (Anthropic as unknown as jest.Mock).mockImplementationOnce(() => ({
+      messages: { create: messagesCreate },
+    }));
+    const ctx = actionContext();
+
+    await expect(callAIService(ctx as never, input())).resolves.toMatchObject({
+      ok: false,
+      error: { code, retryable },
+      provider: 'anthropic',
+    });
+    expect(ctx.runMutation).toHaveBeenCalledTimes(2);
   });
 
   it.each([

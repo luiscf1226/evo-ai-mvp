@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { ConvexError } from 'convex/values';
 
 import { internal } from '../_generated/api';
@@ -34,7 +35,7 @@ export type AIServiceInput = {
 export type AIServiceSuccess = {
   ok: true;
   data: AIJsonValue;
-  provider: 'mock' | 'http_json';
+  provider: 'mock' | 'anthropic' | 'http_json';
   model: string;
   usageId: Id<'aiUsage'>;
   usage: {
@@ -52,14 +53,14 @@ export type AIServiceFailure = {
     message: string;
     retryable: boolean;
   };
-  provider: 'mock' | 'http_json';
+  provider: 'mock' | 'anthropic' | 'http_json';
   model: string;
 };
 
 export type AIServiceResult = AIServiceSuccess | AIServiceFailure;
 
 type ProviderConfig = {
-  provider: 'mock' | 'http_json';
+  provider: 'mock' | 'anthropic' | 'http_json';
   model: string;
   apiKey?: string;
   endpoint?: string;
@@ -87,6 +88,9 @@ const DEFAULT_MOCK_RESPONSE: AIJsonValue = {
   message: 'Respuesta estructurada de desarrollo.',
 };
 
+const ANTHROPIC_TIMEOUT_MS = 30_000;
+const ANTHROPIC_MAX_OUTPUT_TOKENS = 4_096;
+
 function getProviderConfig(): ProviderConfig {
   const env = (
     globalThis as typeof globalThis & {
@@ -105,14 +109,15 @@ function getProviderConfig(): ProviderConfig {
     };
   }
 
-  if (configuredProvider && configuredProvider !== 'http_json') {
+  const provider = configuredProvider || 'anthropic';
+  if (provider !== 'anthropic' && provider !== 'http_json') {
     throw new ControlledAIError(
       'AI_PROVIDER_UNSUPPORTED',
       'El proveedor de IA configurado no está disponible.',
       false,
     );
   }
-  if (!endpoint) {
+  if (provider === 'http_json' && !endpoint) {
     throw new ControlledAIError(
       'AI_PROVIDER_NOT_CONFIGURED',
       'El proveedor de IA todavía no está configurado.',
@@ -121,8 +126,8 @@ function getProviderConfig(): ProviderConfig {
   }
 
   return {
-    provider: 'http_json',
-    model: configuredModel || 'evo-default',
+    provider,
+    model: configuredModel || (provider === 'anthropic' ? 'claude-haiku-4-5' : 'evo-default'),
     apiKey,
     endpoint,
   };
@@ -323,6 +328,108 @@ async function callHttpJsonProvider(
   }
 }
 
+function toAnthropicSchema(schema: AIJsonSchema): Record<string, unknown> {
+  const normalized: Record<string, unknown> = { ...schema };
+  if (schema.type === 'object') {
+    normalized.additionalProperties = false;
+    normalized.properties = Object.fromEntries(
+      Object.entries(schema.properties ?? {}).map(([key, childSchema]) => [
+        key,
+        toAnthropicSchema(childSchema),
+      ]),
+    );
+  }
+  if (schema.items) normalized.items = toAnthropicSchema(schema.items);
+  return normalized;
+}
+
+function providerStatus(error: unknown) {
+  if (!error || typeof error !== 'object' || !('status' in error)) return undefined;
+  const status = (error as { status?: unknown }).status;
+  return typeof status === 'number' ? status : undefined;
+}
+
+async function callAnthropicProvider(
+  input: AIServiceInput,
+  config: ProviderConfig,
+): Promise<ProviderResult> {
+  const client = new Anthropic({
+    apiKey: config.apiKey,
+    maxRetries: 0,
+    timeout: ANTHROPIC_TIMEOUT_MS,
+  });
+
+  try {
+    const message = await client.messages.create({
+      model: config.model,
+      max_tokens: ANTHROPIC_MAX_OUTPUT_TOKENS,
+      ...(input.systemPrompt ? { system: input.systemPrompt } : {}),
+      messages: [{ role: 'user', content: input.prompt }],
+      ...(input.responseSchema
+        ? {
+            output_config: {
+              format: {
+                type: 'json_schema' as const,
+                schema: toAnthropicSchema(input.responseSchema),
+              },
+            },
+          }
+        : {}),
+    });
+
+    const output = message.content
+      .filter(
+        (block): block is Extract<(typeof message.content)[number], { type: 'text' }> =>
+          block.type === 'text',
+      )
+      .map((block) => block.text)
+      .join('');
+    if (output.length > 1_000_000) {
+      throw new ControlledAIError(
+        'AI_RESPONSE_TOO_LARGE',
+        'Evo recibió una respuesta demasiado grande. Inténtalo de nuevo.',
+        true,
+      );
+    }
+
+    const data = parseStructuredOutput(output);
+    assertResponseSchema(data, input.responseSchema);
+    return {
+      data,
+      inputTokens: Math.max(0, Math.floor(message.usage.input_tokens ?? 0)),
+      outputTokens: Math.max(0, Math.floor(message.usage.output_tokens)),
+      // Anthropic reports tokens but not request cost. Keep the existing cost field stable.
+      costEstimate: 0,
+    };
+  } catch (error) {
+    if (error instanceof ControlledAIError) throw error;
+
+    const status = providerStatus(error);
+    if (status !== undefined) {
+      throw new ControlledAIError(
+        status === 429 ? 'AI_PROVIDER_RATE_LIMITED' : 'AI_PROVIDER_ERROR',
+        'Evo está tardando más de lo normal. Inténtalo de nuevo.',
+        status === 408 || status === 429 || status >= 500,
+      );
+    }
+    if (
+      error instanceof Error &&
+      ['AbortError', 'APIConnectionTimeoutError'].includes(error.name)
+    ) {
+      throw new ControlledAIError(
+        'AI_PROVIDER_TIMEOUT',
+        'Evo está tardando más de lo normal. Inténtalo de nuevo.',
+        true,
+      );
+    }
+    throw new ControlledAIError(
+      'AI_PROVIDER_UNAVAILABLE',
+      'Evo no está disponible por un momento. Inténtalo de nuevo.',
+      true,
+    );
+  }
+}
+
 function extractConvexCode(error: unknown) {
   if (error instanceof ConvexError && typeof error.data === 'object' && error.data) {
     const code = (error.data as { code?: unknown }).code;
@@ -409,7 +516,9 @@ export async function callAIService(
     const result =
       config.provider === 'mock'
         ? await callMockProvider(input, config)
-        : await callHttpJsonProvider(input, config);
+        : config.provider === 'anthropic'
+          ? await callAnthropicProvider(input, config)
+          : await callHttpJsonProvider(input, config);
 
     await ctx.runMutation(internal.usageLimits.finalizeAIUsage, {
       userId: input.userId,
