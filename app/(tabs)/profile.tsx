@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { SignOutButton } from '@/components/auth';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import type { Plan } from '@/convex/lib/entitlements';
 import { paywallHref } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
@@ -22,7 +23,7 @@ type ProfileData = {
   morningReminderTime?: string;
   nightReminderTime?: string;
   intensityLevel: Intensity;
-  plan: 'free' | 'pro' | 'max';
+  plan: Plan;
 };
 
 const weekdays: { value: Weekday; label: string }[] = [
@@ -83,7 +84,7 @@ export default function ProfileTabScreen() {
   return <ProfileForm key={profile.email} profile={profile} />;
 }
 
-const devPlanOptions: { value: 'free' | 'pro' | 'max'; label: string }[] = [
+const devPlanOptions: { value: Plan; label: string }[] = [
   { value: 'free', label: 'Free' },
   { value: 'pro', label: 'Pro' },
   { value: 'max', label: 'Max' },
@@ -96,7 +97,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   const entitlements = useQuery(api.subscriptions.getEntitlements);
   const usageSummary = useQuery(api.usageLimits.getUsageSummary, {});
   const [devPlanError, setDevPlanError] = useState<string | null>(null);
-  const [settingDevPlan, setSettingDevPlan] = useState<'free' | 'pro' | 'max' | null>(null);
+  const [settingDevPlan, setSettingDevPlan] = useState<Plan | null>(null);
   const [name, setName] = useState(profile.name);
   const [country, setCountry] = useState(profile.country);
   const [timezone, setTimezone] = useState(profile.timezone);
@@ -168,7 +169,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
     }
   };
 
-  const switchDevPlan = async (plan: 'free' | 'pro' | 'max') => {
+  const switchDevPlan = async (plan: Plan) => {
     setDevPlanError(null);
     setSettingDevPlan(plan);
     try {

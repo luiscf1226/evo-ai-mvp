@@ -151,7 +151,9 @@ export default function CustomizationScreen() {
           const isPending = pendingItemId === entry.item._id;
           // A downgrade can leave a previously-equipped item plan-blocked. It stays inert
           // rather than offering an upgrade modal that contradicts the "Equipado" state shown.
-          const offersUpgrade = planBlocked && !entry.isEquipped;
+          // Items that are also requirement-gated stay inert too — an upgrade alone wouldn't
+          // unlock them, so the CTA would promise access it can't deliver.
+          const offersUpgrade = planBlocked && !entry.isEquipped && entry.requirement.met;
 
           return (
             <Pressable

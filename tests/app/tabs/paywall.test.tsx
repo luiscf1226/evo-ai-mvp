@@ -50,7 +50,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('convex/react', () => ({
-  useQuery: () => mockUseQuery(),
+  useQuery: (...args: unknown[]) => mockUseQuery(...args),
 }));
 
 describe('PaywallScreen', () => {
@@ -99,15 +99,16 @@ describe('PaywallScreen', () => {
     expect(screen.getByText(/Los pagos aún no están disponibles/)).toBeTruthy();
   });
 
-  it('shows contextual copy with the reset date when arriving from the AI limit', () => {
+  it('shows contextual copy with the reset date when arriving from the AI limit, and subscribes to getHomeState', () => {
     mockSearchParams = { reason: 'ai-limit' };
     const screen = render(<PaywallScreen />);
 
     expect(screen.getByText('Alcanzaste tu límite de mensajes con Evo.')).toBeTruthy();
     expect(screen.getByText(/Tu límite actual se renueva el/)).toBeTruthy();
+    expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), {});
   });
 
-  it('shows contextual copy when arriving from a plan-locked item, without a reset date', () => {
+  it('shows contextual copy when arriving from a plan-locked item, without a reset date, and skips getHomeState', () => {
     mockSearchParams = { reason: 'plan-item' };
     // getHomeState is skipped for this reason, so it never resolves - proves the screen
     // doesn't wait on it before rendering.
@@ -119,9 +120,10 @@ describe('PaywallScreen', () => {
 
     expect(screen.getByText('Ese artículo pertenece a un plan superior.')).toBeTruthy();
     expect(screen.queryByText(/Tu límite actual se renueva el/)).toBeNull();
+    expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), 'skip');
   });
 
-  it('shows contextual copy for the check-in limit, without a reset date', () => {
+  it('shows contextual copy for the check-in limit, without a reset date, and skips getHomeState', () => {
     mockSearchParams = { reason: 'checkin-limit' };
     mockUseQuery.mockReset().mockImplementation(() => {
       const values = [catalog, entitlements, undefined];
@@ -131,6 +133,14 @@ describe('PaywallScreen', () => {
 
     expect(screen.getByText('Alcanzaste tu límite de check-ins con Evo.')).toBeTruthy();
     expect(screen.queryByText(/Tu límite actual se renueva el/)).toBeNull();
+    expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), 'skip');
+  });
+
+  it('ignores a reason param that collides with Object.prototype instead of crashing', () => {
+    mockSearchParams = { reason: '__proto__' };
+    const screen = render(<PaywallScreen />);
+    expect(screen.queryByText('Alcanzaste tu límite de mensajes con Evo.')).toBeNull();
+    expect(screen.queryByText('Ese artículo pertenece a un plan superior.')).toBeNull();
   });
 
   it('shows no reason banner without a reason param', () => {
