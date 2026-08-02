@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type ReflectionMission = {
@@ -124,6 +125,7 @@ export default function NightReflectionScreen() {
         simplify: new Set(response.suggestion.missionsToSimplify.map((_, index) => index)),
       });
     } catch {
+      reportError('night_reflection');
       setError({ message: 'Evo perdió la señal. Inténtalo de nuevo.', retryable: true });
     } finally {
       setWorking(false);
@@ -150,8 +152,20 @@ export default function NightReflectionScreen() {
         moveIndexes: acceptDetected ? [...selection.move] : [],
         simplifyIndexes: acceptDetected ? [...selection.simplify] : [],
       });
+      trackEvent('night_reflection_completed', {
+        completed_count: applied.completed,
+        moved_count: applied.moved,
+        simplified_count: applied.simplified,
+      });
+      if (applied.xpAwarded > 0) {
+        trackEvent('xp_earned', { amount: applied.xpAwarded, source: 'night_reflection' });
+      }
+      if (applied.coinsAwarded > 0) {
+        trackEvent('coins_earned', { amount: applied.coinsAwarded, source: 'night_reflection' });
+      }
       setReward(applied);
     } catch {
+      reportError('night_reflection');
       setError({
         message: 'No pudimos guardar tu decisión. Ningún cambio pendiente fue aplicado.',
         retryable: true,

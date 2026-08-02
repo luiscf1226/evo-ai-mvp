@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, spacing } from '@/lib/theme';
 
 import { AppButton, AppText, GlassCard, LimitReachedModal, ProgressBar } from '../ui';
@@ -43,14 +44,21 @@ export function ChallengeHub({ friends }: { friends: Friend[] }) {
     setFeedback(null);
   }
 
-  async function runAction(key: string, action: () => Promise<unknown>, success: string) {
+  async function runAction(
+    key: string,
+    action: () => Promise<unknown>,
+    success: string,
+    onSuccess?: () => void,
+  ) {
     setPendingAction(key);
     setFeedback(null);
     try {
       await action();
+      onSuccess?.();
       setFeedback(success);
       return true;
     } catch (error) {
+      reportError('challenge_update');
       const message = error instanceof Error ? error.message : '';
       if (message.includes('FRIEND_CHALLENGES_REQUIRE_PRO')) {
         setShowPaywall(true);
@@ -75,6 +83,7 @@ export function ChallengeHub({ friends }: { friends: Friend[] }) {
           durationDays: 7,
         }),
       'Reto creado. Tu amigo ya tiene la invitación.',
+      () => trackEvent('challenge_started', { source: 'created' }),
     );
     if (!created) return;
     setTitle('');
@@ -262,6 +271,7 @@ export function ChallengeHub({ friends }: { friends: Friend[] }) {
                       `join-${challenge.challengeId}`,
                       () => joinChallenge({ challengeId: challenge.challengeId }),
                       'Reto aceptado. ¡A avanzar!',
+                      () => trackEvent('challenge_started', { source: 'joined' }),
                     )
                   }
                 />

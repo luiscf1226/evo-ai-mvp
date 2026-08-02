@@ -50,12 +50,28 @@ The first Convex command configures a development deployment, generates the type
 
 Then fill in any remaining values in `.env`. Only non-secret values belong there: Expo inlines every `EXPO_PUBLIC_*` variable into the client bundle. Secrets (AI provider keys, webhook secrets) live in the Convex deployment environment.
 
-| Variable                 | Required | Description                                  |
-| ------------------------ | -------- | -------------------------------------------- |
-| `EXPO_PUBLIC_APP_ENV`    | no       | `development` \| `preview` \| `production`   |
-| `EXPO_PUBLIC_CONVEX_URL` | yes      | Public Convex URL; generated in `.env.local` |
+| Variable                      | Required | Description                                            |
+| ----------------------------- | -------- | ------------------------------------------------------ |
+| `EXPO_PUBLIC_APP_ENV`         | no       | `development` \| `preview` \| `production`             |
+| `EXPO_PUBLIC_CONVEX_URL`      | yes      | Public Convex URL; generated in `.env.local`           |
+| `EXPO_PUBLIC_POSTHOG_API_KEY` | no       | Public PostHog project token; blank disables telemetry |
+| `EXPO_PUBLIC_POSTHOG_HOST`    | no       | Regional ingestion host paired with the project token  |
 
 Read client env values through `lib/env.ts` instead of touching `process.env` directly.
+
+### Analytics and error tracking
+
+PostHog is the single provider for product analytics and basic handled-error reporting. The app
+uses only anonymous SDK identities and disables lifecycle capture, GeoIP enrichment, feature flag
+requests, session replay, and touch/screen autocapture. Product code must use the typed functions
+in `lib/observability/`; do not import the PostHog client directly. Runtime allowlists discard
+unknown fields and invalid values, and the error API accepts an operation name instead of the
+original exception so goal, reflection, and conversation text cannot enter telemetry.
+
+Choose the US or EU project region before setting `EXPO_PUBLIC_POSTHOG_HOST`; PostHog does not let
+an existing project change regions. Source-map upload credentials are build-only values and must
+not use the `EXPO_PUBLIC_` prefix. Configure `POSTHOG_CLI_API_KEY`, `POSTHOG_CLI_PROJECT_ID`, and
+`POSTHOG_CLI_HOST` in EAS when enabling symbolicated production error reports.
 
 The Convex-only `AIService` runs in deterministic mock mode when no provider key is present. To
 connect a provider later, set these values in the Convex deployment environment (never in an

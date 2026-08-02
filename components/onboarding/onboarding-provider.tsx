@@ -6,6 +6,7 @@ import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { AppScreen, AppText } from '@/components/ui';
 import { colors, spacing } from '@/lib/theme';
+import { reportError } from '@/lib/observability';
 
 export type GrowthArea =
   'health_wellness' | 'career_studies' | 'relationships_social' | 'personal_growth';
@@ -114,6 +115,7 @@ function HydratedOnboardingProvider({
       await operation();
       return true;
     } catch (error) {
+      reportError('onboarding_save');
       setSaveError(friendlySaveError(error));
       return false;
     } finally {

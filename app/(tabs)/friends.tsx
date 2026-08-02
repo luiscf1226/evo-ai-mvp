@@ -6,6 +6,7 @@ import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { ChallengeHub } from '@/components/social';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 type BoundaryProps = { children: (retryKey: number) => ReactNode };
@@ -89,12 +90,14 @@ function FriendsContent() {
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  async function runAction(key: string, action: () => Promise<unknown>) {
+  async function runAction(key: string, action: () => Promise<unknown>, onSuccess?: () => void) {
     setPendingAction(key);
     setActionError(null);
     try {
       await action();
+      onSuccess?.();
     } catch (error) {
+      reportError('friend_update');
       setActionError(mutationMessage(error));
     } finally {
       setPendingAction(null);
@@ -296,8 +299,10 @@ function FriendsContent() {
                 label="Aceptar"
                 loading={pendingAction === `accept-${request.requestId}`}
                 onPress={() =>
-                  void runAction(`accept-${request.requestId}`, () =>
-                    acceptFriendRequest({ requestId: request.requestId }),
+                  void runAction(
+                    `accept-${request.requestId}`,
+                    () => acceptFriendRequest({ requestId: request.requestId }),
+                    () => trackEvent('friend_added', { source: 'request_accepted' }),
                   )
                 }
                 style={styles.actionButton}

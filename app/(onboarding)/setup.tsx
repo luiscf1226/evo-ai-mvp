@@ -11,6 +11,7 @@ import {
 } from '@/components/onboarding';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar, PromptChip } from '@/components/ui';
 import { ROUTES } from '@/lib/constants/routes';
+import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
 const homeHero = require('@/assets/mvp/evo-ai-home-hero.png');
@@ -261,7 +262,10 @@ function AreasStep() {
               accessibilityRole="checkbox"
               accessibilityState={{ checked: selected }}
               key={area.value}
-              onPress={() => toggleArea(area.value)}
+              onPress={() => {
+                toggleArea(area.value);
+                trackEvent('area_selected', { area: area.value, selected: !selected });
+              }}
               style={({ pressed }) => [styles.areaPressable, pressed && styles.pressed]}
             >
               <GlassCard
@@ -306,7 +310,7 @@ function AreasStep() {
 }
 
 function GoalStep() {
-  const { goalText, saveGoal, setGoalText, setStep } = useOnboardingDraft();
+  const { goalText, saveGoal, selectedAreas, setGoalText, setStep } = useOnboardingDraft();
   const [voiceInfo, setVoiceInfo] = useState(false);
 
   return (
@@ -314,7 +318,10 @@ function GoalStep() {
       continueDisabled={goalText.trim().length < 12}
       continueLabel="Esto es lo que quiero"
       onContinue={async () => {
-        if (await saveGoal()) setStep(3);
+        if (await saveGoal()) {
+          trackEvent('goal_submitted', { area_count: selectedAreas.length });
+          setStep(3);
+        }
       }}
       step={2}
     >
@@ -561,6 +568,12 @@ function LoadingStep() {
 
 export default function OnboardingSetupScreen() {
   const { step } = useOnboardingDraft();
+
+  useEffect(() => {
+    trackEvent('onboarding_started', { resumed: step > 0 });
+    // This is a screen-entry event; later step changes should not emit it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (step === 0) return <WelcomeStep />;
   if (step === 1) return <AreasStep />;

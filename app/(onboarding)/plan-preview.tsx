@@ -8,6 +8,7 @@ import { useOnboardingDraft } from '@/components/onboarding';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
+import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 const homeHero = require('@/assets/mvp/evo-ai-home-hero.png');
@@ -52,6 +53,7 @@ export default function PlanPreviewScreen() {
   const activatePlan = useMutation(api.planActivation.activatePlan);
   const discardReadyPreview = useMutation(api.planPreviewStore.discardReadyPreview);
   const attemptedGeneration = useRef(false);
+  const trackedPreviewId = useRef<string | null>(null);
   const [isWorking, setIsWorking] = useState(false);
   const [screenError, setScreenError] = useState<ScreenError>(null);
 
@@ -68,12 +70,22 @@ export default function PlanPreviewScreen() {
         }
       })
       .catch(() => {
+        reportError('plan_generation');
         setScreenError({
           message: 'No pudimos generar el plan. Revisa tu conexión e inténtalo de nuevo.',
           retryable: true,
         });
       });
   }, [draftGoalId, generatePreview, preview]);
+
+  useEffect(() => {
+    if (!preview || trackedPreviewId.current === preview.previewId) return;
+    trackedPreviewId.current = preview.previewId;
+    trackEvent('plan_generated', {
+      generation_kind: preview.generationNumber > 1 ? 'regeneration' : 'initial',
+      mission_count: preview.missions.length,
+    });
+  }, [preview]);
 
   const retryGeneration = async () => {
     if (!draftGoalId) return;
@@ -88,6 +100,7 @@ export default function PlanPreviewScreen() {
         setScreenError({ message: result.error.message, retryable: result.error.retryable });
       }
     } catch {
+      reportError('plan_generation');
       setScreenError({
         message: 'No pudimos generar el plan. Revisa tu conexión e inténtalo de nuevo.',
         retryable: true,
@@ -139,6 +152,7 @@ export default function PlanPreviewScreen() {
         setScreenError({ message: result.error.message, retryable: result.error.retryable });
       }
     } catch {
+      reportError('plan_generation');
       setScreenError({
         message: 'No pudimos generar otra opción. Inténtalo de nuevo.',
         retryable: true,
@@ -157,6 +171,7 @@ export default function PlanPreviewScreen() {
       setStep(2);
       router.replace(ROUTES.onboarding.setup);
     } catch {
+      reportError('plan_generation');
       setScreenError({
         message: 'No pudimos abrir tu objetivo para editarlo. Inténtalo de nuevo.',
         retryable: true,
@@ -170,8 +185,10 @@ export default function PlanPreviewScreen() {
     setScreenError(null);
     try {
       await activatePlan({ previewId: preview.previewId });
+      trackEvent('plan_accepted', { mission_count: preview.missions.length });
       router.replace(ROUTES.tabs.home);
     } catch {
+      reportError('plan_activation');
       setScreenError({
         message: 'No pudimos activar el plan. Tu vista previa sigue segura; inténtalo de nuevo.',
         retryable: true,

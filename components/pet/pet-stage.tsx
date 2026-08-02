@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Image, type ImageProps } from 'expo-image';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
@@ -12,6 +12,7 @@ type PetStageProps = {
   imageSource: ImageProps['source'];
   level?: number;
   message?: string;
+  onPetPress?: () => void;
   progress?: number;
   style?: StyleProp<ViewStyle>;
   title?: string;
@@ -26,6 +27,7 @@ export function PetStage({
   imageSource,
   level = 1,
   message,
+  onPetPress,
   progress = 0,
   style,
   title = 'Evo está contigo',
@@ -49,13 +51,20 @@ export function PetStage({
       <View style={styles.imageStage}>
         <View style={styles.auraSky} />
         <View style={styles.auraLavender} />
-        <Image
+        <Pressable
           accessibilityLabel="EvoPet"
-          contentFit="cover"
-          contentPosition="center"
-          source={imageSource}
+          accessibilityRole="button"
+          disabled={!onPetPress}
+          onPress={onPetPress}
           style={styles.image}
-        />
+        >
+          <Image
+            contentFit="cover"
+            contentPosition="center"
+            source={imageSource}
+            style={styles.image}
+          />
+        </Pressable>
         <View pointerEvents="box-none" style={styles.bubbles}>
           {children}
         </View>
