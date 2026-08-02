@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import MorningCheckInScreen from '../../../app/(tabs)/morning-checkin';
 
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 const mockMorningCheckIn = jest.fn();
 const mockApplyAdjustments = jest.fn();
 const mockUseQuery = jest.fn();
@@ -53,7 +54,7 @@ const fullSuggestion = {
 let remaining = 3;
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({ back: mockBack, push: mockPush }),
 }));
 
 jest.mock('convex/react', () => ({
@@ -71,6 +72,7 @@ describe('MorningCheckInScreen', () => {
   beforeEach(() => {
     remaining = 3;
     mockBack.mockReset();
+    mockPush.mockReset();
     mockMorningCheckIn.mockReset().mockResolvedValue({
       ok: true,
       checkInId: 'checkin-1',
@@ -194,6 +196,10 @@ describe('MorningCheckInScreen', () => {
 
     expect(screen.getByText('Tu check-in con IA está en pausa')).toBeTruthy();
     expect(screen.queryByLabelText('Prioridad de hoy')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/paywall?reason=ai-limit');
+
     fireEvent.press(screen.getByRole('button', { name: 'Conservar misiones de hoy' }));
     expect(mockBack).toHaveBeenCalled();
     expect(mockMorningCheckIn).not.toHaveBeenCalled();

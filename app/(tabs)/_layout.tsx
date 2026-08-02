@@ -87,6 +87,10 @@ export default function TabsLayout() {
           name="notification-settings"
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Recordatorios' }}
         />
+        <Tabs.Screen
+          name="paywall"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Planes' }}
+        />
       </Tabs>
     </AuthRouteGate>
   );

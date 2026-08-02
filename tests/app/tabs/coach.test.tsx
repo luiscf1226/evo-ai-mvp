@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import CoachScreen from '../../../app/(tabs)/coach';
 
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 const mockCreateConversation = jest.fn();
 const mockSendCoachMessage = jest.fn();
 const mockUseQuery = jest.fn();
@@ -27,7 +28,7 @@ const messages = [
 let remaining = 3;
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({ back: mockBack, push: mockPush }),
 }));
 
 jest.mock('convex/react', () => ({
@@ -40,6 +41,7 @@ describe('CoachScreen', () => {
   beforeEach(() => {
     remaining = 3;
     mockBack.mockReset();
+    mockPush.mockReset();
     mockCreateConversation.mockReset().mockResolvedValue({ _id: 'conversation-1' });
     mockSendCoachMessage
       .mockReset()
@@ -107,6 +109,9 @@ describe('CoachScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Dame un paso sin IA' }));
     expect(screen.getByText(/Respira, elige la misión más corta/)).toBeTruthy();
     expect(mockSendCoachMessage).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/paywall?reason=ai-limit');
 
     fireEvent.press(screen.getByRole('button', { name: 'Volver a misiones' }));
     expect(mockBack).toHaveBeenCalled();

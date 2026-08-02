@@ -167,6 +167,12 @@ export default function CoachScreen() {
               size="compact"
               variant="ghost"
             />
+            <AppButton
+              label="Ver planes"
+              onPress={() => router.push('/paywall?reason=ai-limit')}
+              size="compact"
+              variant="navy"
+            />
           </View>
         </GlassCard>
       ) : (

@@ -3,7 +3,14 @@ import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
+import {
+  AppButton,
+  AppScreen,
+  AppText,
+  GlassCard,
+  LimitReachedModal,
+  ProgressBar,
+} from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
@@ -55,6 +62,10 @@ export default function CustomizationScreen() {
   const [target, setTarget] = useState<Target>('avatar');
   const [pendingItemId, setPendingItemId] = useState<Id<'catalogItems'> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [planBlockedItem, setPlanBlockedItem] = useState<{
+    name: string;
+    description: string;
+  } | null>(null);
 
   if (inventory === undefined) {
     return <CustomizationLoading />;
@@ -150,10 +161,22 @@ export default function CustomizationScreen() {
                       : `Requiere ${requirementLabels[entry.requirement.type]} ${entry.requirement.current} de ${entry.requirement.required}`
               }`}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !canEquip, selected: entry.isEquipped }}
-              disabled={!canEquip || isPending}
+              accessibilityState={{
+                disabled: !canEquip && !planBlocked,
+                selected: entry.isEquipped,
+              }}
+              disabled={(!canEquip && !planBlocked) || isPending}
               key={entry.item._id}
-              onPress={() => void toggleEquip(entry.item._id)}
+              onPress={() => {
+                if (planBlocked) {
+                  setPlanBlockedItem({
+                    name: entry.item.name,
+                    description: entry.item.description,
+                  });
+                  return;
+                }
+                void toggleEquip(entry.item._id);
+              }}
               style={styles.cardPressable}
             >
               <GlassCard
@@ -234,6 +257,17 @@ export default function CustomizationScreen() {
           </AppText>
         </View>
       ) : null}
+
+      <LimitReachedModal
+        benefit={planBlockedItem?.description ?? ''}
+        onClose={() => setPlanBlockedItem(null)}
+        onUpgrade={() => {
+          setPlanBlockedItem(null);
+          router.push('/paywall?reason=plan-item');
+        }}
+        title={planBlockedItem ? `${planBlockedItem.name} es exclusivo de un plan superior` : ''}
+        visible={planBlockedItem !== null}
+      />
     </AppScreen>
   );
 }

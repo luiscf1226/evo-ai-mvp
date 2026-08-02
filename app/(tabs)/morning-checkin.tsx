@@ -255,6 +255,11 @@ export default function MorningCheckInScreen() {
             onPress={() => router.back()}
             variant="navy"
           />
+          <AppButton
+            label="Ver planes"
+            onPress={() => router.push('/paywall?reason=ai-limit')}
+            variant="secondary"
+          />
           <AppText tone="muted" variant="caption">
             Acción rápida: elige la misión más corta y empieza por dos minutos.
           </AppText>

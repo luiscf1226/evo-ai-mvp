@@ -4,6 +4,8 @@ import ProfileTabScreen from '../../../app/(tabs)/profile';
 
 const mockUseQuery = jest.fn();
 const mockUpdateProfile = jest.fn();
+const mockSetDevPlan = jest.fn();
+const mockPush = jest.fn();
 
 const profile = {
   email: 'ada@example.test',
@@ -34,9 +36,14 @@ const usage = {
 
 let mockProfile: typeof profile | null | undefined;
 let mockProfileReturned = false;
+let mockMutationCall = 0;
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
 jest.mock('convex/react', () => ({
-  useMutation: () => mockUpdateProfile,
+  useMutation: () => [mockUpdateProfile, mockSetDevPlan][mockMutationCall++ % 2],
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
 }));
 
@@ -51,9 +58,12 @@ describe('ProfileTabScreen', () => {
   beforeEach(() => {
     mockProfile = profile;
     mockProfileReturned = false;
+    mockMutationCall = 0;
+    mockPush.mockReset();
     mockUpdateProfile
       .mockReset()
       .mockResolvedValue({ updatedAt: Date.parse('2026-08-01T12:00:00Z') });
+    mockSetDevPlan.mockReset().mockResolvedValue({ plan: 'pro' });
     mockUseQuery.mockReset().mockImplementation((...args: unknown[]) => {
       if (args.length > 1) return usage;
       if (!mockProfileReturned) {
@@ -149,5 +159,32 @@ describe('ProfileTabScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Guardar preferencias' }));
     await waitFor(() => expect(screen.getByText(/No pudimos guardar los cambios/)).toBeTruthy());
     expect(screen.getByDisplayValue('Ada')).toBeTruthy();
+  });
+
+  it('navigates to the paywall from the persistent "Ver planes" CTA', () => {
+    const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/paywall');
+  });
+
+  it('switches the dev plan from the dev tools section', async () => {
+    const screen = render(<ProfileTabScreen />);
+    expect(screen.getByText('Dev tools')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Pro' }));
+
+    await waitFor(() => expect(mockSetDevPlan).toHaveBeenCalledWith({ plan: 'pro' }));
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('shows a friendly error when the dev plan switch fails', async () => {
+    mockSetDevPlan.mockRejectedValueOnce(new Error('boom'));
+    const screen = render(<ProfileTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Max' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('No se pudo cambiar el plan de prueba.')).toBeTruthy(),
+    );
   });
 });

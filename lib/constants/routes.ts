@@ -41,5 +41,7 @@ export const ROUTES = {
     nightReflection: '/(tabs)/night-reflection',
     /** Preferencias y horarios de recordatorios. */
     notificationSettings: '/(tabs)/notification-settings',
+    /** Comparación de planes Free/Pro/Max. */
+    paywall: '/(tabs)/paywall',
   },
 } as const;
