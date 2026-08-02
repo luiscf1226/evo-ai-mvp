@@ -38,9 +38,19 @@ type PlanCardProps = {
   limits: PlanLimits;
   isCurrent: boolean;
   onUpgrade: () => void;
+  upgradeDisabled?: boolean;
+  upgradeLabel?: string;
 };
 
-export function PlanCard({ planId, copy, limits, isCurrent, onUpgrade }: PlanCardProps) {
+export function PlanCard({
+  planId,
+  copy,
+  limits,
+  isCurrent,
+  onUpgrade,
+  upgradeDisabled = false,
+  upgradeLabel,
+}: PlanCardProps) {
   return (
     <GlassCard style={[styles.planCard, isCurrent && styles.planCardCurrent]} tone={copy.tone}>
       <View style={styles.planHeading}>
@@ -77,7 +87,12 @@ export function PlanCard({ planId, copy, limits, isCurrent, onUpgrade }: PlanCar
       </View>
 
       {!isCurrent && planId !== 'free' ? (
-        <AppButton label={`Actualizar a ${copy.title}`} onPress={onUpgrade} variant="navy" />
+        <AppButton
+          disabled={upgradeDisabled}
+          label={upgradeLabel ?? `Actualizar a ${copy.title}`}
+          onPress={onUpgrade}
+          variant="navy"
+        />
       ) : null}
     </GlassCard>
   );

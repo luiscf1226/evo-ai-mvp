@@ -9,6 +9,7 @@ const sessionStateValidator = v.union(
   v.null(),
   v.object({ accountDeleted: v.literal(true) }),
   v.object({
+    userId: v.id('users'),
     email: v.string(),
     name: v.string(),
     onboardingCompleted: v.boolean(),
@@ -213,6 +214,7 @@ export const getSessionState = query({
     }
 
     return {
+      userId,
       email: user.email,
       name: user.name,
       onboardingCompleted: profile?.onboardingCompleted ?? false,

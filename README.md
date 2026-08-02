@@ -50,12 +50,21 @@ The first Convex command configures a development deployment, generates the type
 
 Then fill in any remaining values in `.env`. Only non-secret values belong there: Expo inlines every `EXPO_PUBLIC_*` variable into the client bundle. Secrets (AI provider keys, webhook secrets) live in the Convex deployment environment.
 
-| Variable                      | Required | Description                                            |
-| ----------------------------- | -------- | ------------------------------------------------------ |
-| `EXPO_PUBLIC_APP_ENV`         | no       | `development` \| `preview` \| `production`             |
-| `EXPO_PUBLIC_CONVEX_URL`      | yes      | Public Convex URL; generated in `.env.local`           |
-| `EXPO_PUBLIC_POSTHOG_API_KEY` | no       | Public PostHog project token; blank disables telemetry |
-| `EXPO_PUBLIC_POSTHOG_HOST`    | no       | Regional ingestion host paired with the project token  |
+| Variable                                 | Required | Description                                                      |
+| ---------------------------------------- | -------- | ---------------------------------------------------------------- |
+| `EXPO_PUBLIC_APP_ENV`                    | no       | `development` \| `preview` \| `production`                       |
+| `EXPO_PUBLIC_CONVEX_URL`                 | yes      | Public Convex URL; generated in `.env.local`                     |
+| `EXPO_PUBLIC_POSTHOG_API_KEY`            | no       | Public PostHog project token; blank disables telemetry           |
+| `EXPO_PUBLIC_POSTHOG_HOST`               | no       | Regional ingestion host paired with the project token            |
+| `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`     | no       | RevenueCat public Apple SDK key; billing unavailable when blank  |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | no       | RevenueCat public Google SDK key; billing unavailable when blank |
+
+Convex deployment secrets (never `EXPO_PUBLIC_*`):
+
+| Variable                  | Required for live billing | Description                                                                |
+| ------------------------- | ------------------------- | -------------------------------------------------------------------------- |
+| `REVENUECAT_WEBHOOK_AUTH` | yes                       | Exact `Authorization` header value from the RevenueCat webhook integration |
+| `ALLOW_PLAN_OVERRIDE`     | no                        | Set `true` only on non-prod deployments to enable Profile → setDevPlan     |
 
 Read client env values through `lib/env.ts` instead of touching `process.env` directly.
 

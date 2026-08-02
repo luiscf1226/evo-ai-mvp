@@ -1,23 +1,33 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from 'convex/react';
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery } from 'convex/react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { AppButton, AppScreen, AppText, GlassCard, PlanCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
+import {
+  fallbackPriceForPlan,
+  getBillingAvailability,
+  getBillingOfferings,
+  purchasePlan,
+  restorePurchases,
+  type BillingOfferings,
+} from '@/lib/billing';
 import type { PaywallReason } from '@/lib/constants/routes';
+import { trackEvent } from '@/lib/observability/analytics';
 import { colors, spacing } from '@/lib/theme';
 
-// Prices are hardcoded pending #27 (RevenueCat): once real store products exist, source
-// them from the store catalog instead of a literal here.
-const planCopy: Record<
-  Plan,
-  { title: string; price: string; tone: 'default' | 'sky' | 'lavender' }
-> = {
-  free: { title: 'Free', price: 'Gratis', tone: 'default' },
-  pro: { title: 'Pro', price: '$7.99/mes', tone: 'sky' },
-  max: { title: 'Max', price: '$14.99/mes', tone: 'lavender' },
+const planTitles: Record<Plan, string> = {
+  free: 'Free',
+  pro: 'Pro',
+  max: 'Max',
+};
+
+const planTones: Record<Plan, 'default' | 'sky' | 'lavender'> = {
+  free: 'default',
+  pro: 'sky',
+  max: 'lavender',
 };
 
 const reasonCopy: Record<PaywallReason, string> = {
@@ -51,8 +61,27 @@ export default function PaywallScreen() {
   const needsResetDate = reason === 'ai-limit';
   const catalog = useQuery(api.subscriptions.getPlanCatalog);
   const entitlements = useQuery(api.subscriptions.getEntitlements);
+  const session = useQuery(api.users.getSessionState);
   const usageSummary = useQuery(api.usageLimits.getUsageSummary, needsResetDate ? {} : 'skip');
-  const [showMockNotice, setShowMockNotice] = useState(false);
+  const syncFromRevenueCat = useMutation(api.subscriptions.syncFromRevenueCat);
+
+  const [offerings, setOfferings] = useState<BillingOfferings | null>(null);
+  const [busyPlan, setBusyPlan] = useState<Plan | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const billingAvailability = getBillingAvailability();
+  const appUserId = session && !('accountDeleted' in session) ? String(session.userId) : undefined;
+
+  useEffect(() => {
+    let cancelled = false;
+    void getBillingOfferings(appUserId).then((next) => {
+      if (!cancelled) setOfferings(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [appUserId]);
 
   const resetCopy = useMemo(() => {
     if (!needsResetDate || !usageSummary) return null;
@@ -66,6 +95,7 @@ export default function PaywallScreen() {
   if (
     catalog === undefined ||
     entitlements === undefined ||
+    session === undefined ||
     (needsResetDate && usageSummary === undefined)
   ) {
     return <PaywallLoading />;
@@ -73,6 +103,84 @@ export default function PaywallScreen() {
 
   const currentPlan = entitlements.plan;
   const reasonMessage = reason ? reasonCopy[reason] : undefined;
+  const billingReady = billingAvailability.status === 'ready' && Boolean(offerings?.available);
+
+  const syncSnapshot = async (
+    snapshot: {
+      entitlementIds: string[];
+      productId?: string;
+      expirationAtMs?: number;
+      purchasedAtMs?: number;
+      store?: string;
+    },
+    plan: Plan,
+  ) => {
+    await syncFromRevenueCat(snapshot);
+    if (plan === 'pro' || plan === 'max') {
+      trackEvent('subscription_started', { plan });
+    }
+  };
+
+  const onUpgrade = async (plan: Plan) => {
+    setNotice(null);
+    if (!billingReady) {
+      setNotice(
+        billingAvailability.status === 'unavailable' &&
+          billingAvailability.reason === 'unsupported_platform'
+          ? 'Las compras están solo en iOS o Android con RevenueCat configurado.'
+          : 'Las compras reales aún no están configuradas. Falta la cuenta/API keys de RevenueCat, productos de tienda y el webhook de Convex.',
+      );
+      return;
+    }
+
+    setBusyPlan(plan);
+    try {
+      const result = await purchasePlan(plan, appUserId);
+      if (!result.ok) {
+        if (result.code !== 'cancelled') setNotice(result.message);
+        return;
+      }
+      await syncSnapshot(result.snapshot, result.plan);
+      setNotice(
+        result.plan === 'free'
+          ? 'Compra completada, pero no hay un entitlement Pro/Max activo todavía.'
+          : `Tu plan ${planTitles[result.plan]} ya está activo.`,
+      );
+    } catch {
+      setNotice('No se pudo completar la compra.');
+    } finally {
+      setBusyPlan(null);
+    }
+  };
+
+  const onRestore = async () => {
+    setNotice(null);
+    if (!billingReady) {
+      setNotice(
+        'Restaurar compras requiere RevenueCat configurado en este build (API key + productos).',
+      );
+      return;
+    }
+
+    setRestoring(true);
+    try {
+      const result = await restorePurchases(appUserId);
+      if (!result.ok) {
+        setNotice(result.message);
+        return;
+      }
+      await syncSnapshot(result.snapshot, result.plan);
+      setNotice(
+        result.plan === 'free'
+          ? 'No encontramos una suscripción activa para restaurar.'
+          : `Restauramos tu plan ${planTitles[result.plan]}.`,
+      );
+    } catch {
+      setNotice('No se pudo restaurar la compra.');
+    } finally {
+      setRestoring(false);
+    }
+  };
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
@@ -99,22 +207,49 @@ export default function PaywallScreen() {
         </GlassCard>
       ) : null}
 
-      {(['free', 'pro', 'max'] as Plan[]).map((planId) => (
-        <PlanCard
-          copy={planCopy[planId]}
-          isCurrent={planId === currentPlan}
-          key={planId}
-          limits={catalog[planId]}
-          onUpgrade={() => setShowMockNotice(true)}
-          planId={planId}
-        />
-      ))}
+      {(['free', 'pro', 'max'] as Plan[]).map((planId) => {
+        const storePrice = planId === 'free' ? undefined : offerings?.plans[planId]?.priceString;
+        return (
+          <PlanCard
+            copy={{
+              title: planTitles[planId],
+              price: storePrice ?? fallbackPriceForPlan(planId),
+              tone: planTones[planId],
+            }}
+            isCurrent={planId === currentPlan}
+            key={planId}
+            limits={catalog[planId]}
+            onUpgrade={() => void onUpgrade(planId)}
+            planId={planId}
+            upgradeDisabled={busyPlan !== null || restoring}
+            upgradeLabel={
+              busyPlan === planId ? 'Procesando…' : `Actualizar a ${planTitles[planId]}`
+            }
+          />
+        );
+      })}
 
-      {showMockNotice ? (
+      <AppButton
+        disabled={busyPlan !== null || restoring}
+        label={restoring ? 'Restaurando…' : 'Restaurar compras'}
+        onPress={() => void onRestore()}
+        variant="ghost"
+      />
+
+      {notice ? (
         <GlassCard style={styles.noticeCard} tone="default">
           <AppText tone="muted" variant="caption">
-            Los pagos aún no están disponibles en esta versión. Esta pantalla es una vista previa de
-            los planes mientras integramos el cobro.
+            {notice}
+          </AppText>
+        </GlassCard>
+      ) : null}
+
+      {!billingReady ? (
+        <GlassCard style={styles.noticeCard} tone="default">
+          <AppText tone="muted" variant="caption">
+            Modo scaffold: la UI de compra/restore está cableada, pero este build no tiene
+            RevenueCat sandbox listo (API keys públicas, offerings `pro_monthly`/`max_monthly`, y
+            webhook `REVENUECAT_WEBHOOK_AUTH`).
           </AppText>
         </GlassCard>
       ) : null}

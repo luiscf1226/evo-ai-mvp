@@ -31,6 +31,13 @@ export const env = {
   posthogApiKey: process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? '',
   /** PostHog ingestion host selected for the project's data region. */
   posthogHost: process.env.EXPO_PUBLIC_POSTHOG_HOST ?? '',
+  /**
+   * RevenueCat public Apple API key. Billing stays unavailable when blank —
+   * never put a RevenueCat secret key in an EXPO_PUBLIC_* variable.
+   */
+  revenueCatIosApiKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY ?? '',
+  /** RevenueCat public Google API key. Billing stays unavailable when blank. */
+  revenueCatAndroidApiKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY ?? '',
 } as const;
 
 export const isDevEnv = env.appEnv === 'development';
