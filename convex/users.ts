@@ -6,6 +6,7 @@ import { checkUnlocksForUser } from './services/rewardService';
 
 const sessionStateValidator = v.union(
   v.null(),
+  v.object({ accountDeleted: v.literal(true) }),
   v.object({
     email: v.string(),
     name: v.string(),
@@ -195,6 +196,12 @@ export const getSessionState = query({
 
     if (!user) {
       return null;
+    }
+
+    // Distinct from `null` (no user row at all) so the client signs the caller
+    // out instead of re-running ensureCurrentUser and resurrecting the account.
+    if (user.deletedAt) {
+      return { accountDeleted: true as const };
     }
 
     return {

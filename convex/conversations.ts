@@ -187,6 +187,33 @@ export const saveMessage = mutation({
   },
 });
 
+/** Hard-deletes every conversation and message owned by the current user. */
+export const deleteConversationHistory = mutation({
+  args: {},
+  returns: v.object({ deletedConversations: v.number(), deletedMessages: v.number() }),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
+
+    const messages = await ctx.db
+      .query('messages')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .collect();
+    await Promise.all(messages.map((message) => ctx.db.delete(message._id)));
+
+    const conversations = await ctx.db
+      .query('conversations')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .collect();
+    await Promise.all(conversations.map((conversation) => ctx.db.delete(conversation._id)));
+
+    return {
+      deletedConversations: conversations.length,
+      deletedMessages: messages.length,
+    };
+  },
+});
+
 export const getCoachContext = internalQuery({
   args: { conversationId: v.id('conversations'), userId: v.id('users') },
   returns: v.object({

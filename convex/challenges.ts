@@ -493,7 +493,7 @@ export const getFriendLeaderboard = query({
     const rows = (
       await Promise.all(
         [...new Set(memberIds)].map(async (memberId) => {
-          const [user, events] = await Promise.all([
+          const [user, events, profile] = await Promise.all([
             ctx.db.get(memberId),
             ctx.db
               .query('xpEvents')
@@ -501,9 +501,15 @@ export const getFriendLeaderboard = query({
                 builder.eq('userId', memberId).gte('createdAt', weekStart),
               )
               .collect(),
+            ctx.db
+              .query('profiles')
+              .withIndex('by_userId', (builder) => builder.eq('userId', memberId))
+              .unique(),
           ]);
           if (!user || user.deletedAt) return null;
           const isCurrentUser = user._id === userId;
+          // Members can hide themselves from friends' leaderboards while still seeing their own.
+          if (!isCurrentUser && profile?.leaderboardVisible === false) return null;
           return {
             userId: user._id,
             name: user.name,

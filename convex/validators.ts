@@ -87,6 +87,12 @@ export const intensityLevelValidator = v.union(
   v.literal('intense'),
 );
 
+export const profileVisibilityValidator = v.union(
+  v.literal('public'),
+  v.literal('friends'),
+  v.literal('private'),
+);
+
 export const catalogTargetValidator = v.union(v.literal('avatar'), v.literal('pet'));
 
 export const catalogItemTypeValidator = v.union(

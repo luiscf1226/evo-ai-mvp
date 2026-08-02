@@ -14,6 +14,7 @@ import {
   onboardingAvatarStyleValidator,
   onboardingPetStyleValidator,
   planValidator,
+  profileVisibilityValidator,
   weekdayValidator,
 } from './validators';
 
@@ -71,6 +72,8 @@ export default defineSchema({
     onboardingCompleted: v.boolean(),
     morningReminderTime: v.optional(v.string()),
     nightReminderTime: v.optional(v.string()),
+    profileVisibility: v.optional(profileVisibilityValidator),
+    leaderboardVisible: v.optional(v.boolean()),
     updatedAt: v.number(),
   }).index('by_userId', ['userId']),
 
