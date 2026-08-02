@@ -173,6 +173,12 @@ describe('ProfileTabScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/privacy-settings');
   });
 
+  it('navigates to notification settings from the "Recordatorios" CTA', () => {
+    const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Recordatorios' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/notification-settings');
+  });
+
   it('switches the dev plan from the dev tools section', async () => {
     const screen = render(<ProfileTabScreen />);
     expect(screen.getByText('Dev tools')).toBeTruthy();

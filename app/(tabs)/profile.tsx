@@ -228,6 +228,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
       />
 
       <AppButton
+        accessibilityLabel="Recordatorios"
+        fullWidth
+        label="Recordatorios"
+        onPress={() => router.push(ROUTES.tabs.notificationSettings)}
+        variant="secondary"
+      />
+
+      <AppButton
         accessibilityLabel="Privacidad y datos"
         fullWidth
         label="Privacidad y datos"
