@@ -95,9 +95,55 @@ out of product services.
 | `npm run lint:fix`           | ESLint with autofix                                              |
 | `npm run format`             | Prettier write                                                   |
 | `npm run format:check`       | Prettier check                                                   |
-| `npm run check`              | typecheck + lint + format check                                  |
+| `npm run check`              | typecheck + lint + format check + unit/integration tests         |
 | `npm run ci:frontend`        | Full Expo PR validation and Android/iOS/web export               |
 | `npm run ci:backend`         | Isolated Convex schema, generated API, seed, and behavior checks |
+
+## Developer workflow
+
+### Pre-push gate
+
+`npm run check` alone does **not** match Backend CI. Local `check` covers TypeScript, Convex
+TypeScript, lint, Prettier, and Jest. It does **not** push Convex, verify that committed
+`convex/_generated/` matches a fresh codegen run, or execute the backend verification mutations.
+
+Before every push, run:
+
+```bash
+git fetch origin && git rebase origin/main
+npm run check && npm run ci:backend
+```
+
+`ci:backend` is `convex:once` → `convex:generated-check` → `convex:verify`. That is the same
+sequence Backend and Database CI runs, so stale or hand-edited generated files fail locally
+instead of only on GitHub.
+
+### `convex:once` versus `convex:codegen`
+
+| Script                   | Command             | When to use                                                                                                                                                                                                             |
+| ------------------------ | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run convex:once`    | `convex dev --once` | **Default.** Provisions an anonymous local backend if needed, regenerates `convex/_generated/`, pushes schema/functions, then exits. No Convex account or `CONVEX_DEPLOYMENT` required — this is why CI is secret-free. |
+| `npm run convex:codegen` | `convex codegen`    | Regenerate typed API **only** when a deployment is already configured (`CONVEX_DEPLOYMENT` / linked project). Does not push functions. Fails in fresh worktrees and agent checkouts that have never run `convex:once`.  |
+
+Prefer `npm run convex:once` after changing Convex functions, validators, or schema. Reach for
+`convex:codegen` only when you already have a working local or cloud deployment and need a
+codegen-only refresh.
+
+`npm run convex:dev` is the long-running watch mode for day-to-day backend work. It is not a
+substitute for the pre-push gate above.
+
+### Generated Convex API
+
+- `convex/_generated/` is **committed**. The app and tests import `api`, `internal`, `Id`, and
+  server helpers from those files for end-to-end typing.
+- **Never hand-edit** anything under `convex/_generated/` (including `api.d.ts` / `api.js`).
+  Edits are overwritten on the next codegen and fail `convex:generated-check`.
+- After backend source changes, regenerate with `npm run convex:once`, then commit any updates
+  under `convex/_generated/` together with the function/schema change.
+- On merge conflicts in `convex/_generated/*`, take `main`'s version and regenerate with
+  `npm run convex:once` — do not resolve by hand-merging generated output.
+- `npm run convex:generated-check` runs `git diff --exit-code -- convex/_generated` and is part of
+  `ci:backend`. If it fails, regenerate and commit; do not skip the check.
 
 ## Pull request validation
 
@@ -112,6 +158,9 @@ Every pull request runs two secret-free GitHub Actions workflows:
 Both workflows also run after changes land on `main` and can be started manually. They use Node
 `22.13.0`, matching React Native's supported engine range, and receive read-only repository
 permissions. The backend workflow never connects to a shared development or production database.
+
+Locally, mirror both gates with `npm run check && npm run ci:backend` before opening or updating a
+pull request (see [Pre-push gate](#pre-push-gate)).
 
 ### Running Convex locally
 
@@ -128,6 +177,10 @@ npm start
 ```
 
 `convex dev` writes `CONVEX_DEPLOYMENT`, `EXPO_PUBLIC_CONVEX_URL`, and `EXPO_PUBLIC_CONVEX_SITE_URL` to the git-ignored `.env.local`. Restart Expo after the URL changes so the public value is rebundled.
+
+For a one-shot push and codegen (setup, agents, CI, or after pulling schema/function changes), use
+`npm run convex:once` instead of the watch command. See
+[`convex:once` versus `convex:codegen`](#convexonce-versus-convexcodegen).
 
 To verify the backend directly:
 
@@ -154,7 +207,7 @@ npm run convex:seed-status
 
 The seed is safe to run repeatedly. It creates or reconciles six prototype-aligned items: one avatar item and one pet item for each Free, Pro, and Max plan. The mutation is internal, so app clients cannot invoke catalog administration.
 
-Run `npx convex login` before `npm run convex:dev` if you want to link this checkout to a cloud Convex project instead. Generated files in `convex/_generated/` are committed because they provide the end-to-end API types used by the app.
+Run `npx convex login` before `npm run convex:dev` if you want to link this checkout to a cloud Convex project instead.
 
 ### Running on iOS
 
