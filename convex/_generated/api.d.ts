@@ -8,8 +8,10 @@
  * @module
  */
 
+import type * as accountDeletion from "../accountDeletion.js";
 import type * as ai from "../ai.js";
 import type * as auth from "../auth.js";
+import type * as challenges from "../challenges.js";
 import type * as checkIns from "../checkIns.js";
 import type * as conversations from "../conversations.js";
 import type * as customization from "../customization.js";
@@ -32,6 +34,7 @@ import type * as progress from "../progress.js";
 import type * as reflections from "../reflections.js";
 import type * as rewards from "../rewards.js";
 import type * as seed from "../seed.js";
+import type * as services_accountDeletionService from "../services/accountDeletionService.js";
 import type * as services_aiService from "../services/aiService.js";
 import type * as services_customizationService from "../services/customizationService.js";
 import type * as services_gamificationService from "../services/gamificationService.js";
@@ -51,8 +54,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accountDeletion: typeof accountDeletion;
   ai: typeof ai;
   auth: typeof auth;
+  challenges: typeof challenges;
   checkIns: typeof checkIns;
   conversations: typeof conversations;
   customization: typeof customization;
@@ -75,6 +80,7 @@ declare const fullApi: ApiFromModules<{
   reflections: typeof reflections;
   rewards: typeof rewards;
   seed: typeof seed;
+  "services/accountDeletionService": typeof services_accountDeletionService;
   "services/aiService": typeof services_aiService;
   "services/customizationService": typeof services_customizationService;
   "services/gamificationService": typeof services_gamificationService;

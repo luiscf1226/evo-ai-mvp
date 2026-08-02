@@ -52,6 +52,7 @@ const reasonCopy: Record<PaywallReason, string> = {
   'ai-limit': 'Alcanzaste tu límite de mensajes con Evo.',
   'checkin-limit': 'Alcanzaste tu límite de check-ins con Evo.',
   'plan-item': 'Ese artículo pertenece a un plan superior.',
+  'friend-challenge': 'Los retos con amigos están disponibles desde el plan Pro.',
 };
 
 function isPaywallReason(value: string): value is PaywallReason {
