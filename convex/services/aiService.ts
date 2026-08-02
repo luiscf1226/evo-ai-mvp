@@ -34,7 +34,7 @@ export type AIServiceInput = {
 export type AIServiceSuccess = {
   ok: true;
   data: AIJsonValue;
-  provider: 'mock' | 'http_json';
+  provider: 'mock' | 'anthropic' | 'http_json';
   model: string;
   usageId: Id<'aiUsage'>;
   usage: {
@@ -52,14 +52,14 @@ export type AIServiceFailure = {
     message: string;
     retryable: boolean;
   };
-  provider: 'mock' | 'http_json';
+  provider: 'mock' | 'anthropic' | 'http_json';
   model: string;
 };
 
 export type AIServiceResult = AIServiceSuccess | AIServiceFailure;
 
 type ProviderConfig = {
-  provider: 'mock' | 'http_json';
+  provider: 'mock' | 'anthropic' | 'http_json';
   model: string;
   apiKey?: string;
   endpoint?: string;
@@ -105,14 +105,15 @@ function getProviderConfig(): ProviderConfig {
     };
   }
 
-  if (configuredProvider && configuredProvider !== 'http_json') {
+  const provider = configuredProvider || 'anthropic';
+  if (provider !== 'anthropic' && provider !== 'http_json') {
     throw new ControlledAIError(
       'AI_PROVIDER_UNSUPPORTED',
       'El proveedor de IA configurado no está disponible.',
       false,
     );
   }
-  if (!endpoint) {
+  if (provider === 'http_json' && !endpoint) {
     throw new ControlledAIError(
       'AI_PROVIDER_NOT_CONFIGURED',
       'El proveedor de IA todavía no está configurado.',
@@ -121,8 +122,8 @@ function getProviderConfig(): ProviderConfig {
   }
 
   return {
-    provider: 'http_json',
-    model: configuredModel || 'evo-default',
+    provider,
+    model: configuredModel || (provider === 'anthropic' ? 'claude-haiku-4-5' : 'evo-default'),
     apiKey,
     endpoint,
   };
@@ -323,6 +324,52 @@ async function callHttpJsonProvider(
   }
 }
 
+function toAnthropicSchema(schema: AIJsonSchema): Record<string, unknown> {
+  const normalized: Record<string, unknown> = { ...schema };
+  if (schema.type === 'object') {
+    normalized.additionalProperties = false;
+    normalized.properties = Object.fromEntries(
+      Object.entries(schema.properties ?? {}).map(([key, childSchema]) => [
+        key,
+        toAnthropicSchema(childSchema),
+      ]),
+    );
+  }
+  if (schema.items) normalized.items = toAnthropicSchema(schema.items);
+  return normalized;
+}
+
+async function callAnthropicProvider(
+  ctx: ActionCtx,
+  input: AIServiceInput,
+  config: ProviderConfig,
+): Promise<ProviderResult> {
+  const response = await ctx.runAction(internal.anthropic.callMessages, {
+    model: config.model,
+    prompt: input.prompt,
+    systemPrompt: input.systemPrompt,
+    responseSchema: input.responseSchema ? toAnthropicSchema(input.responseSchema) : undefined,
+  });
+
+  if (!response.ok) {
+    throw new ControlledAIError(
+      response.error.code,
+      response.error.message,
+      response.error.retryable,
+    );
+  }
+
+  const data = parseStructuredOutput(response.output);
+  assertResponseSchema(data, input.responseSchema);
+  return {
+    data,
+    inputTokens: response.inputTokens,
+    outputTokens: response.outputTokens,
+    // Anthropic reports tokens but not request cost. Keep the existing cost field stable.
+    costEstimate: 0,
+  };
+}
+
 function extractConvexCode(error: unknown) {
   if (error instanceof ConvexError && typeof error.data === 'object' && error.data) {
     const code = (error.data as { code?: unknown }).code;
@@ -409,7 +456,9 @@ export async function callAIService(
     const result =
       config.provider === 'mock'
         ? await callMockProvider(input, config)
-        : await callHttpJsonProvider(input, config);
+        : config.provider === 'anthropic'
+          ? await callAnthropicProvider(ctx, input, config)
+          : await callHttpJsonProvider(input, config);
 
     await ctx.runMutation(internal.usageLimits.finalizeAIUsage, {
       userId: input.userId,

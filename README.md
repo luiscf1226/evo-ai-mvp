@@ -77,16 +77,17 @@ The Convex-only `AIService` runs in deterministic mock mode when no provider key
 connect a provider later, set these values in the Convex deployment environment (never in an
 `EXPO_PUBLIC_*` variable):
 
-| Variable          | Required for live AI | Description                               |
-| ----------------- | -------------------- | ----------------------------------------- |
-| `EVO_AI_PROVIDER` | no                   | `mock` or `http_json`; defaults to mock   |
-| `EVO_AI_API_KEY`  | yes                  | Server-side bearer token                  |
-| `EVO_AI_API_URL`  | yes                  | JSON provider adapter endpoint            |
-| `EVO_AI_MODEL`    | no                   | Provider model; defaults to `evo-default` |
+| Variable          | Required for live AI | Description                                                                  |
+| ----------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `EVO_AI_PROVIDER` | no                   | `anthropic`, `mock`, or `http_json`; defaults to Anthropic when a key is set |
+| `EVO_AI_API_KEY`  | yes                  | Server-side Anthropic/provider key                                           |
+| `EVO_AI_API_URL`  | for `http_json` only | JSON provider adapter endpoint                                               |
+| `EVO_AI_MODEL`    | no                   | Provider model; Anthropic defaults to `claude-haiku-4-5`                     |
 
-The `http_json` adapter sends `model`, `system`, `prompt`, `responseFormat`, and `responseSchema`,
-and accepts `{ "output": <JSON>, "usage": { ... } }`. This boundary keeps provider-specific code
-out of product services.
+The Anthropic adapter calls the Messages API and uses structured outputs when a response schema is
+present. The legacy `http_json` adapter sends `model`, `system`, `prompt`, `responseFormat`, and
+`responseSchema`, and accepts `{ "output": <JSON>, "usage": { ... } }`. This boundary keeps
+provider-specific code out of product services.
 
 ## Commands
 

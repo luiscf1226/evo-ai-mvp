@@ -37,7 +37,7 @@ export type PlanGenerationResult =
       ok: true;
       preview: PlanPreviewResult;
       reused: boolean;
-      provider?: 'mock' | 'http_json';
+      provider?: 'mock' | 'anthropic' | 'http_json';
       model?: string;
       usage?: {
         inputTokens: number;
@@ -49,7 +49,7 @@ export type PlanGenerationResult =
   | {
       ok: false;
       error: { code: string; message: string; retryable: boolean };
-      provider?: 'mock' | 'http_json';
+      provider?: 'mock' | 'anthropic' | 'http_json';
       model?: string;
     };
 
