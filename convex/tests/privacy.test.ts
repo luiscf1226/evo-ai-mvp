@@ -64,6 +64,11 @@ describe('Convex backend: privacy settings', () => {
       ada.query(api.friends.searchUsers, { searchTerm: 'friendsonly' }),
     ).resolves.toEqual([]);
 
+    // A private profile can't be reached even by a directly-known id.
+    await expect(
+      ada.mutation(api.friends.sendFriendRequest, { receiverUserId: graceUserId }),
+    ).rejects.toThrow('USER_NOT_FOUND');
+
     const request = await ada.mutation(api.friends.sendFriendRequest, {
       receiverUserId: linusUserId,
     });

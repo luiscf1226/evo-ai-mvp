@@ -203,6 +203,44 @@ async function detachCreatedChallenges(ctx: MutationCtx, userId: Id<'users'>) {
 }
 
 /**
+ * Deletes every @convex-dev/auth credential and session tied to this user —
+ * password/OAuth secrets, active sessions, refresh tokens, and pending
+ * verification codes — so a "deleted" account can't keep signing in and the
+ * email becomes free for a future re-registration.
+ */
+async function deleteAuthDataForUser(ctx: MutationCtx, userId: Id<'users'>) {
+  const accounts = await ctx.db
+    .query('authAccounts')
+    .withIndex('userIdAndProvider', (b) => b.eq('userId', userId))
+    .collect();
+  await Promise.all(
+    accounts.map(async (account) => {
+      const codes = await ctx.db
+        .query('authVerificationCodes')
+        .withIndex('accountId', (b) => b.eq('accountId', account._id))
+        .collect();
+      await deleteAll(ctx, codes);
+      await ctx.db.delete(account._id);
+    }),
+  );
+
+  const sessions = await ctx.db
+    .query('authSessions')
+    .withIndex('userId', (b) => b.eq('userId', userId))
+    .collect();
+  await Promise.all(
+    sessions.map(async (session) => {
+      const refreshTokens = await ctx.db
+        .query('authRefreshTokens')
+        .withIndex('sessionId', (b) => b.eq('sessionId', session._id))
+        .collect();
+      await deleteAll(ctx, refreshTokens);
+      await ctx.db.delete(session._id);
+    }),
+  );
+}
+
+/**
  * Cascades a hard delete across every table the user owns, then soft-deletes
  * the users row itself (sets deletedAt) so it can still be referenced by other
  * users' historical data (e.g. a challenge they won together).
@@ -211,6 +249,7 @@ export async function deleteAccountForUser(ctx: MutationCtx, userId: Id<'users'>
   await deleteOwnedRows(ctx, userId);
   await deleteFriendshipsForUser(ctx, userId);
   await detachCreatedChallenges(ctx, userId);
+  await deleteAuthDataForUser(ctx, userId);
 
   const deletedAt = Date.now();
   await ctx.db.patch(userId, { deletedAt, updatedAt: deletedAt });

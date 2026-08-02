@@ -27,6 +27,79 @@ describe('Convex backend: account deletion', () => {
     );
   });
 
+  it('prevents a still-authenticated session from resurrecting a deleted account', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+    await authenticated.mutation(api.accountDeletion.deleteAccount, {});
+
+    await expect(
+      authenticated.mutation(api.users.ensureCurrentUser, { timezone: 'UTC' }),
+    ).rejects.toThrow('ACCOUNT_DELETED');
+
+    const profile = await t.run((ctx) =>
+      ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (b) => b.eq('userId', userId))
+        .unique(),
+    );
+    expect(profile).toBeNull();
+  });
+
+  it('deletes auth credentials and sessions so the account cannot keep signing in', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+
+    const { accountId, sessionId } = await t.run(async (ctx) => {
+      const accountId = await ctx.db.insert('authAccounts', {
+        userId,
+        provider: 'password',
+        providerAccountId: 'ada@example.test',
+        secret: 'hashed-secret',
+      });
+      await ctx.db.insert('authVerificationCodes', {
+        accountId,
+        provider: 'password',
+        code: '123456',
+        expirationTime: Date.now() + 60_000,
+      });
+      const sessionId = await ctx.db.insert('authSessions', {
+        userId,
+        expirationTime: Date.now() + 60_000,
+      });
+      await ctx.db.insert('authRefreshTokens', {
+        sessionId,
+        expirationTime: Date.now() + 60_000,
+      });
+      return { accountId, sessionId };
+    });
+
+    await authenticated.mutation(api.accountDeletion.deleteAccount, {});
+
+    const remaining = await t.run(async (ctx) => ({
+      accounts: await ctx.db
+        .query('authAccounts')
+        .withIndex('userIdAndProvider', (b) => b.eq('userId', userId))
+        .collect(),
+      codes: await ctx.db
+        .query('authVerificationCodes')
+        .withIndex('accountId', (b) => b.eq('accountId', accountId))
+        .collect(),
+      sessions: await ctx.db
+        .query('authSessions')
+        .withIndex('userId', (b) => b.eq('userId', userId))
+        .collect(),
+      refreshTokens: await ctx.db
+        .query('authRefreshTokens')
+        .withIndex('sessionId', (b) => b.eq('sessionId', sessionId))
+        .collect(),
+    }));
+
+    expect(remaining.accounts).toEqual([]);
+    expect(remaining.codes).toEqual([]);
+    expect(remaining.sessions).toEqual([]);
+    expect(remaining.refreshTokens).toEqual([]);
+  });
+
   it('cascades a hard delete across every owned table, preserves the global catalog, and leaves other users untouched', async () => {
     const t = convexTest(schema, modules);
     await t.mutation(internal.seed.catalogItems);

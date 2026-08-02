@@ -19,9 +19,13 @@ export function DeleteAccountModal({
   onConfirm,
   visible,
 }: DeleteAccountModalProps) {
+  const requestClose = () => {
+    if (!deleting) onClose();
+  };
+
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
-      <Pressable accessibilityLabel="Cerrar" onPress={onClose} style={styles.backdrop}>
+    <Modal animationType="fade" onRequestClose={requestClose} transparent visible={visible}>
+      <Pressable accessibilityLabel="Cerrar" onPress={requestClose} style={styles.backdrop}>
         <Pressable onPress={(event) => event.stopPropagation()} style={styles.cardWrapper}>
           <GlassCard style={styles.card} tone="lavender">
             <AppText variant="h3">¿Eliminar tu cuenta?</AppText>

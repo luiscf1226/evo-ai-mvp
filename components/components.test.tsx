@@ -178,6 +178,15 @@ describe('shared UI primitives', () => {
       true,
     );
   });
+
+  it('ignores DeleteAccountModal backdrop dismissal while deleting', () => {
+    const onClose = jest.fn();
+    const screen = render(
+      <DeleteAccountModal deleting onClose={onClose} onConfirm={jest.fn()} visible />,
+    );
+    fireEvent.press(screen.getByLabelText('Cerrar'));
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe('gamification and mission components', () => {

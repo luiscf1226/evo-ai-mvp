@@ -153,6 +153,13 @@ export const sendFriendRequest = mutation({
     const receiver = await ctx.db.get(args.receiverUserId);
     if (!receiver || receiver.deletedAt) socialError('USER_NOT_FOUND');
 
+    const receiverProfile = await ctx.db
+      .query('profiles')
+      .withIndex('by_userId', (builder) => builder.eq('userId', args.receiverUserId))
+      .unique();
+    // A private profile can't be reached even by a directly-known id, not just search.
+    if (receiverProfile?.profileVisibility === 'private') socialError('USER_NOT_FOUND');
+
     const existing = await findRelationship(ctx, userId, args.receiverUserId);
     if (existing?.status === 'accepted') socialError('ALREADY_FRIENDS');
     if (existing?.status === 'pending') socialError('FRIEND_REQUEST_EXISTS');
