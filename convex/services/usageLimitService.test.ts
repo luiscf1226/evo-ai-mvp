@@ -3,6 +3,7 @@ import { ConvexError } from 'convex/values';
 import type { Id } from '../_generated/dataModel';
 import {
   assertCanUseAI,
+  buildAiUsageWindow,
   canEarnCoins,
   canRegeneratePlan,
   canUseAI,
@@ -254,7 +255,8 @@ describe('coin and summary limits', () => {
       coinEvents: [{ userId, direction: 'earn', amount: 25, createdAt: now }],
     });
 
-    await expect(getUsageSummaryForUser(ctx, userId, goalId, now)).resolves.toMatchObject({
+    const summary = await getUsageSummaryForUser(ctx, userId, goalId, now);
+    expect(summary).toMatchObject({
       plan: 'free',
       timezone: 'UTC',
       credits: { used: 5, limit: 20, remaining: 15, period: 'month' },
@@ -265,6 +267,55 @@ describe('coin and summary limits', () => {
         planRegenerations: { used: 1, limit: 1, remaining: 0, period: 'goal' },
       },
       coins: { used: 25, limit: 150, remaining: 125, period: 'week' },
+    });
+    // petMessages remaining (4) binds over credits (15) → week window
+    expect(buildAiUsageWindow(summary, now)).toMatchObject({
+      aiRemaining: 4,
+      period: 'week',
+    });
+  });
+
+  it('uses the month window when credits bind the AI remaining count', () => {
+    const usage = {
+      plan: 'free' as const,
+      timezone: 'UTC',
+      credits: { used: 19, limit: 20, remaining: 1, period: 'month' as const },
+      actions: {
+        petMessages: {
+          used: 0,
+          limit: 5,
+          remaining: 5,
+          period: 'week' as const,
+          advanced: false,
+        },
+        morningCheckIns: {
+          used: 0,
+          limit: 3,
+          remaining: 3,
+          period: 'week' as const,
+          advanced: false,
+        },
+        nightReflections: {
+          used: 0,
+          limit: 3,
+          remaining: 3,
+          period: 'week' as const,
+          advanced: false,
+        },
+        planRegenerations: {
+          used: 0,
+          limit: 1,
+          remaining: 1,
+          period: 'goal' as const,
+          advanced: false,
+        },
+      },
+      coins: { used: 0, limit: 150, remaining: 150, period: 'week' as const },
+    };
+
+    expect(buildAiUsageWindow(usage, now)).toMatchObject({
+      aiRemaining: 1,
+      period: 'month',
     });
   });
 });

@@ -1,3 +1,53 @@
+# Baton — #71 (Paywall: extract PlanCard + narrow getHomeState subscription)
+
+**Status:** `done` — implementation complete, `npm run check` and `npm run ci:backend` both green,
+ready for `pr-no-mistakes` / PR.
+**Branch:** `feat/71-paywall-plancard-extract`
+**Base:** `main` at `e66c59c` (includes #32 privacy/account-deletion, already merged as PR #74).
+
+## What changed
+
+1. **Extracted `PlanCard`** (`components/ui/plan-card.tsx`, exported from `components/ui/index.ts`).
+   `app/(tabs)/paywall.tsx` no longer renders the Free/Pro/Max card body inline — it passes
+   `copy`/`limits`/`isCurrent`/`onUpgrade`/`planId` per plan. Behavior unchanged; all existing
+   `tests/app/tabs/paywall.test.tsx` cases pass untouched save for two renamed test titles
+   (see below). Also dropped the paywall-local `QuotaKey`/`QuotaPeriod` duplicate types in favor
+   of the already-exported `EntitlementKey`/`EntitlementPeriod` from `convex/lib/entitlements`.
+
+2. **Narrowed the reset-date subscription.** The paywall no longer subscribes to
+   `api.home.getHomeState` (the whole home payload: missions, pet, avatar, progress) just to
+   read `usage.resetsAt`. Instead:
+   - Extracted the winner-logic reset-date calculation (`aiRemaining` = min(credits, petMessages),
+     `period`/`resetsAt` from whichever quota binds) out of `convex/home.ts` into a shared
+     `buildAiUsageWindow` in `convex/services/usageLimitService.ts`, so the exact same computation
+     backs both callers — no risk of the paywall's reset date drifting from Home's.
+   - `convex/usageLimits.ts`'s existing `getUsageSummary` query (already called by `profile.tsx`)
+     now also returns a top-level `resetsAt: number`, computed via `buildAiUsageWindow`.
+   - `paywall.tsx` now calls `api.usageLimits.getUsageSummary` (skipped unless `reason === 'ai-limit'`,
+     same skip semantics as before) and reads `usageSummary.resetsAt` directly.
+   - `convex/home.ts`'s `getHomeState` is otherwise unchanged — same `usage: buildAiUsageWindow(...)`
+     shape as before, just calling the relocated shared function.
+
+## Verified
+
+- `npm run check` — typecheck, convex typecheck, lint, format, all 288 tests green.
+- `npm run ci:backend` — `convex:once`, `convex:generated-check` (no `_generated` drift),
+  `convex:verify` (all backend self-check suites, including `usageLimits:verifyUsageLimitCases`) —
+  all green. This matters because [[convex-codegen-no-credentials]]: `npm run check` alone doesn't
+  catch generated-file drift, and this change touched `convex/usageLimits.ts`'s return validator.
+- No Expo simulator in this environment — verification is `npm run check` + `npm run ci:backend`
+  plus manual code reading, not a live on-device/browser run.
+
+## Next step
+
+Sequencing note from the issue: #31 (analytics + error tracking) was deliberately queued behind
+this because it needs to instrument `paywall.tsx` with `paywall_viewed`, and this refactor changes
+that exact file. #31 should branch from `main` only after this PR merges.
+
+Run `pr-no-mistakes` (or open the PR directly) against `main`.
+
+---
+
 # Baton — #32 (Privacy, account deletion, data controls)
 
 **Status:** `done` — implementation complete, `npm run check` green, gated code review run and
