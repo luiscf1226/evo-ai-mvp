@@ -242,6 +242,7 @@ describe('Convex backend: core', () => {
     await expect(authenticated.query(api.usageLimits.getUsageSummary, {})).resolves.toMatchObject({
       plan: 'free',
       credits: { used: 8, limit: 20, remaining: 12 },
+      resetsAt: expect.any(Number),
     });
   });
 
