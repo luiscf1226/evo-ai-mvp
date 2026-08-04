@@ -10,7 +10,7 @@ import {
   useOnboardingDraft,
 } from '@/components/onboarding';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar, PromptChip } from '@/components/ui';
-import { ROUTES } from '@/lib/constants/routes';
+import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
@@ -310,7 +310,9 @@ function AreasStep() {
 }
 
 function GoalStep() {
-  const { goalText, saveGoal, selectedAreas, setGoalText, setStep } = useOnboardingDraft();
+  const router = useRouter();
+  const { goalLimitReached, goalText, saveGoal, selectedAreas, setGoalText, setStep } =
+    useOnboardingDraft();
   const [voiceInfo, setVoiceInfo] = useState(false);
 
   return (
@@ -336,6 +338,21 @@ function GoalStep() {
           Háblame como le hablarías a alguien que quiere ayudarte de verdad.
         </AppText>
       </View>
+
+      {goalLimitReached ? (
+        <GlassCard style={styles.limitCard} tone="lavender">
+          <AppText variant="bodyStrong">Alcanzaste el límite de objetivos activos</AppText>
+          <AppText tone="muted" variant="caption">
+            Pausa un objetivo activo para seguir con este, o mejora tu plan para tener más espacio.
+          </AppText>
+          <AppButton
+            label="Ver planes"
+            onPress={() => router.push(paywallHref())}
+            size="compact"
+            variant="navy"
+          />
+        </GlassCard>
+      ) : null}
 
       <GlassCard style={styles.goalCard}>
         <TextInput
@@ -706,6 +723,7 @@ const styles = StyleSheet.create({
     borderColor: colors.white,
   },
   petNudgeText: { flex: 1 },
+  limitCard: { gap: spacing.sm },
   goalCard: { gap: spacing.sm },
   goalInput: {
     minHeight: 180,

@@ -31,7 +31,8 @@ function DraftConsumer() {
     <View>
       <Text>
         {draft.step}|{draft.selectedAreas.join(',')}|{draft.goalText}|{draft.petStyle}|
-        {draft.avatarStyle}|{String(draft.isSaving)}|{draft.saveError ?? 'no-error'}
+        {draft.avatarStyle}|{String(draft.isSaving)}|{draft.saveError ?? 'no-error'}|
+        {String(draft.goalLimitReached)}
       </Text>
       <Pressable accessibilityRole="button" onPress={() => draft.toggleArea('career_studies')}>
         <Text>toggle-career</Text>
@@ -125,7 +126,7 @@ describe('OnboardingProvider', () => {
     );
 
     expect(
-      screen.getByText('5|personal_growth|Leer a diario|calm|mint|false|no-error'),
+      screen.getByText('5|personal_growth|Leer a diario|calm|mint|false|no-error|false'),
     ).toBeTruthy();
 
     fireEvent.press(screen.getByText('toggle-career'));
@@ -136,7 +137,7 @@ describe('OnboardingProvider', () => {
 
     expect(
       screen.getByText(
-        '3|personal_growth,career_studies|Practicar TypeScript|focus|sky|false|no-error',
+        '3|personal_growth,career_studies|Practicar TypeScript|focus|sky|false|no-error|false',
       ),
     ).toBeTruthy();
 
@@ -176,11 +177,11 @@ describe('OnboardingProvider', () => {
   });
 
   it.each([
-    ['ENTITLEMENT_LIMIT_REACHED', 'Ya alcanzaste el límite de objetivos activos'],
-    ['ONBOARDING_ALREADY_COMPLETED', 'Este onboarding ya fue completado.'],
-    ['SELECTED_AREAS_REQUIRED', 'Selecciona al menos un área'],
-    ['NETWORK_ERROR', 'No pudimos guardar tu avance'],
-  ])('maps save failure %s to a friendly message', async (code, message) => {
+    ['ENTITLEMENT_LIMIT_REACHED', 'Ya alcanzaste el límite de objetivos activos', true],
+    ['ONBOARDING_ALREADY_COMPLETED', 'Este onboarding ya fue completado.', false],
+    ['SELECTED_AREAS_REQUIRED', 'Selecciona al menos un área', false],
+    ['NETWORK_ERROR', 'No pudimos guardar tu avance', false],
+  ])('maps save failure %s to a friendly message', async (code, message, expectGoalLimit) => {
     mockUseQuery.mockReturnValue(initialState);
     saveAreas.mockRejectedValueOnce(new Error(code));
     const screen = render(
@@ -191,9 +192,10 @@ describe('OnboardingProvider', () => {
 
     fireEvent.press(screen.getByText('save-areas'));
     await waitFor(() => expect(screen.getByText(new RegExp(message))).toBeTruthy());
+    expect(screen.getByText(new RegExp(`\\|${expectGoalLimit}$`))).toBeTruthy();
 
     fireEvent.press(screen.getByText('clear-error'));
-    expect(screen.getByText(/no-error/)).toBeTruthy();
+    expect(screen.getByText(/no-error\|false/)).toBeTruthy();
   });
 
   it('throws a clear error when the hook is used outside its provider', () => {

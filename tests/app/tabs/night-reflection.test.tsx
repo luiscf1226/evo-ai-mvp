@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import NightReflectionScreen from '../../../app/(tabs)/night-reflection';
 
 const mockBack = jest.fn();
+const mockPush = jest.fn();
 const mockNightReflection = jest.fn();
 const mockApplySuggestions = jest.fn();
 const mockUseQuery = jest.fn();
@@ -26,7 +27,7 @@ const fullSuggestion = {
 let remaining = 3;
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({ back: mockBack, push: mockPush }),
 }));
 
 jest.mock('convex/react', () => ({
@@ -39,6 +40,7 @@ describe('NightReflectionScreen', () => {
   beforeEach(() => {
     remaining = 3;
     mockBack.mockReset();
+    mockPush.mockReset();
     mockNightReflection.mockReset().mockResolvedValue({
       ok: true,
       checkInId: 'reflection-1',
@@ -205,6 +207,10 @@ describe('NightReflectionScreen', () => {
     expect(screen.getByText('La reflexión con IA está en pausa')).toBeTruthy();
     expect(screen.getByText('Pausa sin IA')).toBeTruthy();
     expect(screen.queryByLabelText('Reflexión del día')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall?reason=checkin-limit');
+
     fireEvent.press(screen.getByRole('button', { name: 'Volver a Home' }));
     expect(mockBack).toHaveBeenCalled();
     expect(mockNightReflection).not.toHaveBeenCalled();

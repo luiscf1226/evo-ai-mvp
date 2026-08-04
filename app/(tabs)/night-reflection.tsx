@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
@@ -302,6 +303,14 @@ export default function NightReflectionScreen() {
             </AppText>
           </View>
           <AppButton label="Volver a Home" onPress={() => router.back()} variant="navy" />
+          <AppButton
+            label="Ver planes"
+            onPress={() => {
+              trackEvent('paywall_viewed', { source: 'checkin_limit' });
+              router.push(paywallHref('checkin-limit'));
+            }}
+            variant="secondary"
+          />
         </GlassCard>
       ) : (
         <View style={styles.form}>

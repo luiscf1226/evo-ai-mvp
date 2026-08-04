@@ -5,9 +5,9 @@ import { useAction, useMutation, useQuery } from 'convex/react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useOnboardingDraft } from '@/components/onboarding';
-import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { AppButton, AppScreen, AppText, GlassCard, LimitReachedModal } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
-import { ROUTES } from '@/lib/constants/routes';
+import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
@@ -56,6 +56,7 @@ export default function PlanPreviewScreen() {
   const trackedPreviewId = useRef<string | null>(null);
   const [isWorking, setIsWorking] = useState(false);
   const [screenError, setScreenError] = useState<ScreenError>(null);
+  const [showLimitModal, setShowLimitModal] = useState(false);
 
   useEffect(() => {
     if (preview !== null || !draftGoalId || attemptedGeneration.current) return;
@@ -140,7 +141,10 @@ export default function PlanPreviewScreen() {
   const totalCoins = preview.missions.reduce((total, mission) => total + mission.coinReward, 0);
 
   const regenerate = async () => {
-    if (!canRegenerate) return;
+    if (!canRegenerate) {
+      setShowLimitModal(true);
+      return;
+    }
     setIsWorking(true);
     setScreenError(null);
     try {
@@ -163,7 +167,10 @@ export default function PlanPreviewScreen() {
   };
 
   const adjustGoal = async () => {
-    if (!canRegenerate) return;
+    if (!canRegenerate) {
+      setShowLimitModal(true);
+      return;
+    }
     setIsWorking(true);
     setScreenError(null);
     try {
@@ -347,17 +354,17 @@ export default function PlanPreviewScreen() {
           variant="navy"
         />
         <AppButton
-          disabled={!canRegenerate || isWorking}
+          disabled={isWorking}
           fullWidth
           label="Generar otra opción"
-          onPress={regenerate}
+          onPress={() => void regenerate()}
           variant="secondary"
         />
         <AppButton
-          disabled={!canRegenerate || isWorking}
+          disabled={isWorking}
           fullWidth
           label="Ajustar mi objetivo"
-          onPress={adjustGoal}
+          onPress={() => void adjustGoal()}
           variant="ghost"
         />
         <AppText align="center" tone={canRegenerate ? 'muted' : 'coral'} variant="caption">
@@ -368,6 +375,18 @@ export default function PlanPreviewScreen() {
               : 'Ya usaste la regeneración disponible en tu plan. Este plan sigue listo para activar.'}
         </AppText>
       </View>
+
+      <LimitReachedModal
+        benefit="Con Pro o Max obtienes más regeneraciones de plan cada mes, además de mensajes ilimitados con Evo."
+        onClose={() => setShowLimitModal(false)}
+        onUpgrade={() => {
+          setShowLimitModal(false);
+          trackEvent('paywall_viewed', { source: 'ai_limit' });
+          router.push(paywallHref('ai-limit'));
+        }}
+        title="Ya usaste tu regeneración disponible"
+        visible={showLimitModal}
+      />
     </AppScreen>
   );
 }

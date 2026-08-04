@@ -37,6 +37,8 @@ type OnboardingContextValue = OnboardingDraft & {
   saveGoal: () => Promise<boolean>;
   savePreferences: (currentStep: number) => Promise<boolean>;
   clearSaveError: () => void;
+  /** True when the last `saveGoal()` failed because the plan's active-goal quota is full. */
+  goalLimitReached: boolean;
 };
 
 const OnboardingContext = createContext<OnboardingContextValue | null>(null);
@@ -53,6 +55,13 @@ function friendlySaveError(error: unknown) {
     return 'Selecciona al menos un área antes de guardar tu objetivo.';
   }
   return 'No pudimos guardar tu avance. Revisa tu conexión e inténtalo de nuevo.';
+}
+
+/** `createDraftGoal` is the only onboarding mutation that checks the `activeGoals` entitlement,
+ * so this code always means the goal-count quota — never another entitlement. */
+function isGoalLimitError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes('ENTITLEMENT_LIMIT_REACHED');
 }
 
 export function OnboardingProvider({ children }: { children: ReactNode }) {
@@ -107,16 +116,19 @@ function HydratedOnboardingProvider({
   const [avatarStyle, updateAvatarStyle] = useState<AvatarStyle>(initialState.avatarStyle);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [goalLimitReached, setGoalLimitReached] = useState(false);
 
   const runSave = useCallback(async (operation: () => Promise<unknown>) => {
     setIsSaving(true);
     setSaveError(null);
+    setGoalLimitReached(false);
     try {
       await operation();
       return true;
     } catch (error) {
       reportError('onboarding_save');
       setSaveError(friendlySaveError(error));
+      setGoalLimitReached(isGoalLimitError(error));
       return false;
     } finally {
       setIsSaving(false);
@@ -154,6 +166,7 @@ function HydratedOnboardingProvider({
       goalText,
       setGoalText(text) {
         setSaveError(null);
+        setGoalLimitReached(false);
         updateGoalText(text);
       },
       petStyle,
@@ -171,13 +184,18 @@ function HydratedOnboardingProvider({
       plan: initialState.plan,
       isSaving,
       saveError,
+      goalLimitReached,
       saveAreas,
       saveGoal,
       savePreferences,
-      clearSaveError: () => setSaveError(null),
+      clearSaveError: () => {
+        setSaveError(null);
+        setGoalLimitReached(false);
+      },
     }),
     [
       avatarStyle,
+      goalLimitReached,
       goalText,
       isSaving,
       initialState.activeGoalLimit,

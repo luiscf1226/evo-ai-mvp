@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import PlanPreviewScreen from '../../../app/(onboarding)/plan-preview';
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockGenerate = jest.fn();
 const mockActivate = jest.fn();
 const mockDiscard = jest.fn();
@@ -66,7 +67,7 @@ jest.mock('@/components/onboarding', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
 
 jest.mock('convex/react', () => ({
@@ -81,6 +82,7 @@ describe('PlanPreviewScreen', () => {
     mockUsage = usageSummary;
     mockMutationCall = 0;
     mockReplace.mockReset();
+    mockPush.mockReset();
     mockSetStep.mockReset();
     mockGenerate.mockReset().mockResolvedValue({ ok: true });
     mockActivate.mockReset().mockResolvedValue(undefined);
@@ -147,13 +149,20 @@ describe('PlanPreviewScreen', () => {
     expect(mockReplace).toHaveBeenCalledWith('/(onboarding)/setup');
   });
 
-  it('disables alternative actions after the regeneration quota is exhausted', () => {
+  it('shows the limit-reached modal instead of a dead end after the regeneration quota is exhausted', () => {
     mockUsage = { actions: { planRegenerations: { remaining: 0 } } };
     const screen = render(<PlanPreviewScreen />);
     expect(
       screen.getByRole('button', { name: 'Generar otra opción' }).props.accessibilityState.disabled,
-    ).toBe(true);
+    ).toBeFalsy();
     expect(screen.getByText(/Ya usaste la regeneración disponible/)).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Generar otra opción' }));
+    expect(mockGenerate).not.toHaveBeenCalled();
+    expect(screen.getByText('Ya usaste tu regeneración disponible')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall?reason=ai-limit');
   });
 
   it('keeps the preview visible when activation fails', async () => {
