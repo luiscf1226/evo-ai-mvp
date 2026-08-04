@@ -3,6 +3,8 @@ describe('public environment configuration', () => {
   const originalConvexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
   const originalPosthogApiKey = process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
   const originalPosthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST;
+  const originalRcIos = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
+  const originalRcAndroid = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
 
   afterEach(() => {
     if (originalAppEnv === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
@@ -13,6 +15,10 @@ describe('public environment configuration', () => {
     else process.env.EXPO_PUBLIC_POSTHOG_API_KEY = originalPosthogApiKey;
     if (originalPosthogHost === undefined) delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
     else process.env.EXPO_PUBLIC_POSTHOG_HOST = originalPosthogHost;
+    if (originalRcIos === undefined) delete process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
+    else process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY = originalRcIos;
+    if (originalRcAndroid === undefined) delete process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
+    else process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY = originalRcAndroid;
     jest.resetModules();
   });
 
@@ -28,12 +34,16 @@ describe('public environment configuration', () => {
     delete process.env.EXPO_PUBLIC_CONVEX_URL;
     delete process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
     delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
+    delete process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
+    delete process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY;
     let module = loadEnvironment();
     expect(module.env).toEqual({
       appEnv: 'development',
       convexUrl: '',
       posthogApiKey: '',
       posthogHost: '',
+      revenueCatIosApiKey: '',
+      revenueCatAndroidApiKey: '',
     });
     expect(module.isDevEnv).toBe(true);
 
@@ -54,6 +64,8 @@ describe('public environment configuration', () => {
         convexUrl: 'https://example.convex.cloud',
         posthogApiKey: '',
         posthogHost: '',
+        revenueCatIosApiKey: '',
+        revenueCatAndroidApiKey: '',
       });
       expect(module.isDevEnv).toBe(appEnv === 'development');
       expect(module.requireEnv('convexUrl')).toBe('https://example.convex.cloud');

@@ -1,7 +1,8 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v } from 'convex/values';
 
-import { internalQuery, mutation, query } from './_generated/server';
+import { internalMutation, internalQuery, mutation, query } from './_generated/server';
+import type { Id } from './_generated/dataModel';
 import {
   PLAN_LIMITS,
   assertUsageWithinLimit,
@@ -9,6 +10,7 @@ import {
   getPlanLimits,
   type Plan,
 } from './lib/entitlements';
+import { applySubscriptionSync, parseRevenueCatWebhook } from './services/subscriptionSyncService';
 import { planValidator } from './validators';
 
 const subscriptionStatusValidator = v.union(
@@ -146,6 +148,80 @@ export const setDevPlan = mutation({
 
     await ctx.db.patch(subscription._id, { plan: args.plan, updatedAt: Date.now() });
     return { plan: args.plan };
+  },
+});
+
+/**
+ * Client-side sync after a RevenueCat purchase or restore. The authenticated user is the
+ * source of truth for ownership; entitlement IDs come from the SDK CustomerInfo snapshot.
+ */
+export const syncFromRevenueCat = mutation({
+  args: {
+    entitlementIds: v.array(v.string()),
+    productId: v.optional(v.string()),
+    expirationAtMs: v.optional(v.number()),
+    purchasedAtMs: v.optional(v.number()),
+    store: v.optional(v.string()),
+  },
+  returns: v.object({
+    plan: planValidator,
+    status: subscriptionStatusValidator,
+  }),
+  handler: async (ctx, args) => {
+    const userId = await requireCurrentUserId(ctx);
+    const result = await applySubscriptionSync(ctx, {
+      userId,
+      entitlementIds: args.entitlementIds,
+      productId: args.productId,
+      expirationAtMs: args.expirationAtMs,
+      purchasedAtMs: args.purchasedAtMs,
+      store: args.store,
+      eventType: 'INITIAL_PURCHASE',
+    });
+    return { plan: result.plan, status: result.status };
+  },
+});
+
+/**
+ * Applies a verified RevenueCat webhook event. `app_user_id` must be the Convex user id
+ * used when the SDK called `Purchases.logIn`.
+ */
+export const applyRevenueCatWebhook = internalMutation({
+  args: { payload: v.any() },
+  returns: v.object({
+    applied: v.boolean(),
+    reason: v.optional(v.string()),
+    plan: v.optional(planValidator),
+    status: v.optional(subscriptionStatusValidator),
+  }),
+  handler: async (ctx, args) => {
+    const parsed = parseRevenueCatWebhook(args.payload);
+    const event = parsed?.event;
+    if (!event?.app_user_id || !event.type) {
+      return { applied: false, reason: 'invalid_payload' };
+    }
+
+    const userId = event.app_user_id as Id<'users'>;
+    const user = await ctx.db.get(userId);
+    if (!user || user.deletedAt) {
+      return { applied: false, reason: 'unknown_user' };
+    }
+
+    const result = await applySubscriptionSync(ctx, {
+      userId,
+      entitlementIds: event.entitlement_ids ?? [],
+      productId: event.product_id,
+      expirationAtMs: event.expiration_at_ms,
+      purchasedAtMs: event.purchased_at_ms,
+      store: event.store,
+      eventType: event.type,
+    });
+
+    return {
+      applied: true,
+      plan: result.plan,
+      status: result.status,
+    };
   },
 });
 

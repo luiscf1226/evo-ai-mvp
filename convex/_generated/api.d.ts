@@ -43,6 +43,7 @@ import type * as services_gamificationService from "../services/gamificationServ
 import type * as services_goalProgressService from "../services/goalProgressService.js";
 import type * as services_planGeneratorService from "../services/planGeneratorService.js";
 import type * as services_rewardService from "../services/rewardService.js";
+import type * as services_subscriptionSyncService from "../services/subscriptionSyncService.js";
 import type * as services_usageLimitService from "../services/usageLimitService.js";
 import type * as subscriptions from "../subscriptions.js";
 import type * as usageLimits from "../usageLimits.js";
@@ -91,6 +92,7 @@ declare const fullApi: ApiFromModules<{
   "services/goalProgressService": typeof services_goalProgressService;
   "services/planGeneratorService": typeof services_planGeneratorService;
   "services/rewardService": typeof services_rewardService;
+  "services/subscriptionSyncService": typeof services_subscriptionSyncService;
   "services/usageLimitService": typeof services_usageLimitService;
   subscriptions: typeof subscriptions;
   usageLimits: typeof usageLimits;

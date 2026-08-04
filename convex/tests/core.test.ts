@@ -64,7 +64,8 @@ describe('Convex backend: core', () => {
     await expect(
       authenticated.mutation(api.users.ensureCurrentUser, { timezone: 'UTC' }),
     ).resolves.toEqual({ createdRecords: 0, onboardingCompleted: false });
-    await expect(authenticated.query(api.users.getSessionState)).resolves.toEqual({
+    await expect(authenticated.query(api.users.getSessionState)).resolves.toMatchObject({
+      userId: expect.any(String),
       email: 'ada@example.test',
       name: 'Ada',
       onboardingCompleted: false,
@@ -161,6 +162,42 @@ describe('Convex backend: core', () => {
     await expect(t.query(internal.planGenerator.verifyPlanNormalization)).resolves.toEqual({
       verified: true,
       missions: 3,
+    });
+  });
+
+  it('syncs a RevenueCat entitlement snapshot into the subscriptions table', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated, userId } = await bootstrapUser(t);
+
+    await expect(
+      authenticated.mutation(api.subscriptions.syncFromRevenueCat, {
+        entitlementIds: ['pro'],
+        productId: 'evo_pro_monthly',
+        store: 'APP_STORE',
+        purchasedAtMs: 1_000,
+        expirationAtMs: 2_000,
+      }),
+    ).resolves.toEqual({ plan: 'pro', status: 'active' });
+
+    await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
+      plan: 'pro',
+    });
+
+    await expect(
+      t.mutation(internal.subscriptions.applyRevenueCatWebhook, {
+        payload: {
+          event: {
+            type: 'EXPIRATION',
+            app_user_id: userId,
+            entitlement_ids: ['pro'],
+            product_id: 'evo_pro_monthly',
+          },
+        },
+      }),
+    ).resolves.toMatchObject({ applied: true, plan: 'free', status: 'expired' });
+
+    await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
+      plan: 'free',
     });
   });
 

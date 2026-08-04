@@ -1,9 +1,28 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import PaywallScreen from '../../../app/(tabs)/paywall';
 
 const mockBack = jest.fn();
 const mockUseQuery = jest.fn();
+const mockSyncFromRevenueCat = jest.fn(async () => ({ plan: 'pro', status: 'active' }));
+const mockPurchasePlan = jest.fn(async (_plan?: 'free' | 'pro' | 'max', _appUserId?: string) => ({
+  ok: false as const,
+  code: 'unavailable' as const,
+  message: 'unavailable',
+}));
+const mockRestorePurchases = jest.fn(async (_appUserId?: string) => ({
+  ok: false as const,
+  code: 'unavailable' as const,
+  message: 'unavailable',
+}));
+const mockGetBillingOfferings = jest.fn(async (_appUserId?: string) => ({
+  available: false,
+  plans: {},
+}));
+const mockGetBillingAvailability = jest.fn(() => ({
+  status: 'unavailable' as const,
+  reason: 'missing_api_key' as const,
+}));
 
 let mockSearchParams: { reason?: string } = {};
 let mockQueryCall = 0;
@@ -39,7 +58,13 @@ const catalog = {
 };
 
 const entitlements = { plan: 'pro' as const, limits: catalog.pro };
-
+const session = {
+  userId: 'users_test',
+  email: 'ada@example.test',
+  name: 'Ada',
+  onboardingCompleted: true,
+  bootstrapComplete: true,
+};
 const usageSummary = {
   resetsAt: Date.parse('2026-09-01T00:00:00Z'),
 };
@@ -51,15 +76,42 @@ jest.mock('expo-router', () => ({
 
 jest.mock('convex/react', () => ({
   useQuery: (...args: unknown[]) => mockUseQuery(...args),
+  useMutation: () => mockSyncFromRevenueCat,
 }));
+
+jest.mock('@/lib/billing', () => ({
+  fallbackPriceForPlan: (plan: 'free' | 'pro' | 'max') =>
+    ({ free: 'Gratis', pro: '$7.99/mes', max: '$14.99/mes' })[plan],
+  getBillingAvailability: () => mockGetBillingAvailability(),
+  getBillingOfferings: (appUserId?: string) => mockGetBillingOfferings(appUserId),
+  purchasePlan: (plan: 'free' | 'pro' | 'max', appUserId?: string) =>
+    mockPurchasePlan(plan, appUserId),
+  restorePurchases: (appUserId?: string) => mockRestorePurchases(appUserId),
+}));
+
+jest.mock('@/lib/observability/analytics', () => ({
+  trackEvent: jest.fn(),
+}));
+
+async function flushOfferings() {
+  await waitFor(() => expect(mockGetBillingOfferings).toHaveBeenCalled());
+}
 
 describe('PaywallScreen', () => {
   beforeEach(() => {
     mockSearchParams = {};
     mockQueryCall = 0;
     mockBack.mockReset();
+    mockSyncFromRevenueCat.mockClear();
+    mockPurchasePlan.mockClear();
+    mockRestorePurchases.mockClear();
+    mockGetBillingOfferings.mockClear().mockResolvedValue({ available: false, plans: {} });
+    mockGetBillingAvailability.mockClear().mockReturnValue({
+      status: 'unavailable',
+      reason: 'missing_api_key',
+    });
     mockUseQuery.mockReset().mockImplementation(() => {
-      const values = [catalog, entitlements, usageSummary];
+      const values = [catalog, entitlements, session, usageSummary];
       return values[mockQueryCall++ % values.length];
     });
   });
@@ -70,8 +122,9 @@ describe('PaywallScreen', () => {
     expect(screen.getByText('Cargando los planes…')).toBeTruthy();
   });
 
-  it('renders all three plans with quotas sourced from the catalog and highlights the current plan', () => {
+  it('renders all three plans with quotas sourced from the catalog and highlights the current plan', async () => {
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
 
     expect(screen.getByText('Free')).toBeTruthy();
     expect(screen.getByText('Pro')).toBeTruthy();
@@ -84,74 +137,89 @@ describe('PaywallScreen', () => {
     expect(screen.getByText('400/mes')).toBeTruthy();
   });
 
-  it('does not show an upgrade button on the current plan or the free plan', () => {
+  it('does not show an upgrade button on the current plan or the free plan', async () => {
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
     expect(screen.queryByRole('button', { name: 'Actualizar a Pro' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Actualizar a Free' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Actualizar a Max' })).toBeTruthy();
   });
 
-  it('shows a mock notice explaining payments are not live when upgrading', () => {
+  it('explains that RevenueCat is not configured when upgrading without billing', async () => {
     const screen = render(<PaywallScreen />);
-    expect(screen.queryByText(/Los pagos aún no están disponibles/)).toBeNull();
+    await flushOfferings();
+    expect(screen.getByText(/Modo scaffold/)).toBeTruthy();
 
     fireEvent.press(screen.getByRole('button', { name: 'Actualizar a Max' }));
-    expect(screen.getByText(/Los pagos aún no están disponibles/)).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText(/Las compras reales aún no están configuradas/)).toBeTruthy(),
+    );
+    expect(mockPurchasePlan).not.toHaveBeenCalled();
   });
 
-  it('shows contextual copy with the reset date when arriving from the AI limit, and subscribes to getUsageSummary', () => {
+  it('shows contextual copy with the reset date when arriving from the AI limit, and subscribes to getUsageSummary', async () => {
     mockSearchParams = { reason: 'ai-limit' };
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
 
     expect(screen.getByText('Alcanzaste tu límite de mensajes con Evo.')).toBeTruthy();
     expect(screen.getByText(/Tu límite actual se renueva el/)).toBeTruthy();
-    expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), {});
+    expect(mockUseQuery).toHaveBeenNthCalledWith(4, expect.anything(), {});
   });
 
-  it('shows contextual copy when arriving from a plan-locked item, without a reset date, and skips getUsageSummary', () => {
+  it('shows contextual copy when arriving from a plan-locked item, without a reset date, and skips getUsageSummary', async () => {
     mockSearchParams = { reason: 'plan-item' };
-    // getUsageSummary is skipped for this reason, so it never resolves - proves the screen
-    // doesn't wait on it before rendering.
     mockUseQuery.mockReset().mockImplementation(() => {
-      const values = [catalog, entitlements, undefined];
+      const values = [catalog, entitlements, session, undefined];
       return values[mockQueryCall++ % values.length];
     });
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
 
     expect(screen.getByText('Ese artículo pertenece a un plan superior.')).toBeTruthy();
     expect(screen.queryByText(/Tu límite actual se renueva el/)).toBeNull();
-    expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), 'skip');
+    expect(mockUseQuery).toHaveBeenNthCalledWith(4, expect.anything(), 'skip');
   });
 
-  it('shows contextual copy for the check-in limit, without a reset date, and skips getUsageSummary', () => {
+  it('shows contextual copy for the check-in limit, without a reset date, and skips getUsageSummary', async () => {
     mockSearchParams = { reason: 'checkin-limit' };
     mockUseQuery.mockReset().mockImplementation(() => {
-      const values = [catalog, entitlements, undefined];
+      const values = [catalog, entitlements, session, undefined];
       return values[mockQueryCall++ % values.length];
     });
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
 
     expect(screen.getByText('Alcanzaste tu límite de check-ins con Evo.')).toBeTruthy();
     expect(screen.queryByText(/Tu límite actual se renueva el/)).toBeNull();
-    expect(mockUseQuery).toHaveBeenNthCalledWith(3, expect.anything(), 'skip');
+    expect(mockUseQuery).toHaveBeenNthCalledWith(4, expect.anything(), 'skip');
   });
 
-  it('ignores a reason param that collides with Object.prototype instead of crashing', () => {
+  it('ignores a reason param that collides with Object.prototype instead of crashing', async () => {
     mockSearchParams = { reason: '__proto__' };
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
     expect(screen.queryByText('Alcanzaste tu límite de mensajes con Evo.')).toBeNull();
     expect(screen.queryByText('Ese artículo pertenece a un plan superior.')).toBeNull();
   });
 
-  it('shows no reason banner without a reason param', () => {
+  it('shows no reason banner without a reason param', async () => {
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
     expect(screen.queryByText('Alcanzaste tu límite de mensajes con Evo.')).toBeNull();
     expect(screen.queryByText('Ese artículo pertenece a un plan superior.')).toBeNull();
   });
 
-  it('navigates back when Volver is pressed', () => {
+  it('navigates back when Volver is pressed', async () => {
     const screen = render(<PaywallScreen />);
+    await flushOfferings();
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('exposes a restore purchases action', async () => {
+    const screen = render(<PaywallScreen />);
+    await flushOfferings();
+    expect(screen.getByRole('button', { name: 'Restaurar compras' })).toBeTruthy();
   });
 });
