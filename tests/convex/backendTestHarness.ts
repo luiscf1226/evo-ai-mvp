@@ -10,8 +10,11 @@ import * as challengesModule from '../../convex/challenges';
 import * as conversationsModule from '../../convex/conversations';
 import * as customizationModule from '../../convex/customization';
 import * as friendsModule from '../../convex/friends';
+import * as gamificationModule from '../../convex/gamification';
+import * as goalsModule from '../../convex/goals';
 import * as healthModule from '../../convex/health';
 import * as homeModule from '../../convex/home';
+import * as missionsModule from '../../convex/missions';
 import * as onboardingModule from '../../convex/onboarding';
 import * as notificationsModule from '../../convex/notifications';
 import * as planActivationModule from '../../convex/planActivation';
@@ -20,6 +23,7 @@ import * as planPreviewStoreModule from '../../convex/planPreviewStore';
 import * as profilesModule from '../../convex/profiles';
 import * as progressModule from '../../convex/progress';
 import * as reflectionsModule from '../../convex/reflections';
+import * as rewardsModule from '../../convex/rewards';
 import schema from '../../convex/schema';
 import * as seedModule from '../../convex/seed';
 import * as subscriptionsModule from '../../convex/subscriptions';
@@ -35,8 +39,11 @@ export const modules = {
   './conversations.ts': async () => conversationsModule,
   './customization.ts': async () => customizationModule,
   './friends.ts': async () => friendsModule,
+  './gamification.ts': async () => gamificationModule,
+  './goals.ts': async () => goalsModule,
   './health.ts': async () => healthModule,
   './home.ts': async () => homeModule,
+  './missions.ts': async () => missionsModule,
   './onboarding.ts': async () => onboardingModule,
   './notifications.ts': async () => notificationsModule,
   './planActivation.ts': async () => planActivationModule,
@@ -45,6 +52,7 @@ export const modules = {
   './profiles.ts': async () => profilesModule,
   './progress.ts': async () => progressModule,
   './reflections.ts': async () => reflectionsModule,
+  './rewards.ts': async () => rewardsModule,
   './seed.ts': async () => seedModule,
   './subscriptions.ts': async () => subscriptionsModule,
   './usageLimits.ts': async () => usageLimitsModule,
