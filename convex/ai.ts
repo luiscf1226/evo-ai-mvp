@@ -1,6 +1,7 @@
 import { v } from 'convex/values';
 
-import { internalAction } from './_generated/server';
+import { internalAction, internalQuery } from './_generated/server';
+import { getCurrentPlan } from './lib/entitlements';
 import { callAIService } from './services/aiService';
 import { aiActionTypeValidator } from './validators';
 
@@ -19,5 +20,13 @@ export const callAI = internalAction({
   },
   handler: async (ctx, args) => {
     return callAIService(ctx, args);
+  },
+});
+
+/** Looked up from within `aiService`'s action context to pick a model per (plan, actionType). */
+export const getUserPlanForAI = internalQuery({
+  args: { userId: v.id('users') },
+  handler: async (ctx, args) => {
+    return getCurrentPlan(ctx, args.userId);
   },
 });

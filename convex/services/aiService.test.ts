@@ -274,6 +274,75 @@ describe('callAIService', () => {
     });
   });
 
+  it('routes structured actions to Sonnet on Pro/Max and computes real cost from tokens', async () => {
+    process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
+    const ctx = {
+      ...actionContext(
+        { usageId, creditCost: 8, reused: false, status: 'reserved' },
+        {
+          ok: true,
+          output: JSON.stringify({ message: 'Listo' }),
+          inputTokens: 1_000_000,
+          outputTokens: 1_000_000,
+        },
+      ),
+      runQuery: jest.fn().mockResolvedValue('pro'),
+    };
+
+    const result = await callAIService(ctx as never, input({ actionType: 'plan_generation' }));
+
+    expect(ctx.runQuery).toHaveBeenCalledWith(internal.ai.getUserPlanForAI, { userId });
+    expect(ctx.runAction).toHaveBeenCalledWith(
+      internal.anthropic.callMessages,
+      expect.objectContaining({ model: 'claude-sonnet-5' }),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      model: 'claude-sonnet-5',
+      usage: { inputTokens: 1_000_000, outputTokens: 1_000_000, costEstimate: 18, creditCost: 8 },
+    });
+  });
+
+  it('keeps pet chat on Haiku even for Pro/Max plans', async () => {
+    process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
+    const ctx = {
+      ...actionContext(
+        { usageId, creditCost: 1, reused: false, status: 'reserved' },
+        {
+          ok: true,
+          output: JSON.stringify({ message: 'Listo' }),
+          inputTokens: 100,
+          outputTokens: 50,
+        },
+      ),
+      runQuery: jest.fn().mockResolvedValue('max'),
+    };
+
+    const result = await callAIService(ctx as never, input({ actionType: 'coach_message' }));
+
+    expect(result).toMatchObject({ ok: true, model: 'claude-haiku-4-5' });
+  });
+
+  it('falls back to Haiku without failing the action when the plan lookup fails', async () => {
+    process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
+    const ctx = {
+      ...actionContext(
+        { usageId, creditCost: 8, reused: false, status: 'reserved' },
+        {
+          ok: true,
+          output: JSON.stringify({ message: 'Listo' }),
+          inputTokens: 10,
+          outputTokens: 5,
+        },
+      ),
+      runQuery: jest.fn().mockRejectedValue(new Error('plan lookup failed')),
+    };
+
+    const result = await callAIService(ctx as never, input({ actionType: 'plan_generation' }));
+
+    expect(result).toMatchObject({ ok: true, model: 'claude-haiku-4-5' });
+  });
+
   it.each([
     ['AI_PROVIDER_RATE_LIMITED', true],
     ['AI_PROVIDER_ERROR', false],

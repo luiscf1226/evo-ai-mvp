@@ -2,11 +2,14 @@ import { ConvexError } from 'convex/values';
 
 import type { Id } from '../_generated/dataModel';
 import {
+  AI_MODEL_IDS,
+  AI_MODEL_RATES_USD_PER_MTOK,
   PLAN_LIMITS,
   assertUsageWithinLimit,
   getCurrentPlan,
   getPlanLimits,
   requireEntitlement,
+  resolveAIModel,
 } from './entitlements';
 
 const userId = 'user-1' as Id<'users'>;
@@ -111,6 +114,44 @@ describe('entitlements', () => {
     await expect(requireEntitlement(ctx, userId, 'petMessages', 4)).resolves.toMatchObject({
       plan: 'free',
       remaining: 0,
+    });
+  });
+
+  describe('resolveAIModel', () => {
+    it('uses Haiku for every action on the Free plan', () => {
+      for (const actionType of [
+        'coach_message',
+        'plan_generation',
+        'plan_regeneration',
+        'morning_checkin',
+        'night_reflection',
+        'weekly_summary',
+      ] as const) {
+        expect(resolveAIModel('free', actionType)).toBe(AI_MODEL_IDS.haiku);
+      }
+    });
+
+    it.each(['pro', 'max'] as const)(
+      'uses Sonnet for structured actions on the %s plan',
+      (plan) => {
+        for (const actionType of [
+          'plan_generation',
+          'plan_regeneration',
+          'morning_checkin',
+          'night_reflection',
+        ] as const) {
+          expect(resolveAIModel(plan, actionType)).toBe(AI_MODEL_IDS.sonnet);
+        }
+      },
+    );
+
+    it.each(['pro', 'max'] as const)('keeps pet chat on Haiku for the %s plan', (plan) => {
+      expect(resolveAIModel(plan, 'coach_message')).toBe(AI_MODEL_IDS.haiku);
+    });
+
+    it('has a rate entry for every routed model', () => {
+      expect(AI_MODEL_RATES_USD_PER_MTOK[AI_MODEL_IDS.haiku]).toEqual({ input: 1, output: 5 });
+      expect(AI_MODEL_RATES_USD_PER_MTOK[AI_MODEL_IDS.sonnet]).toEqual({ input: 3, output: 15 });
     });
   });
 });

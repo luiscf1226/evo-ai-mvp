@@ -3,6 +3,7 @@ import { ConvexError } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import type { ActionCtx } from '../_generated/server';
+import { AI_MODEL_RATES_USD_PER_MTOK, resolveAIModel, type Plan } from '../lib/entitlements';
 import type { AIActionType } from './usageLimitService';
 
 export type AIJsonPrimitive = string | number | boolean | null;
@@ -87,7 +88,11 @@ const DEFAULT_MOCK_RESPONSE: AIJsonValue = {
   message: 'Respuesta estructurada de desarrollo.',
 };
 
-function getProviderConfig(): ProviderConfig {
+async function getProviderConfig(
+  ctx: ActionCtx,
+  userId: Id<'users'>,
+  actionType: AIActionType,
+): Promise<ProviderConfig> {
   const env = (
     globalThis as typeof globalThis & {
       process?: { env?: Record<string, string | undefined> };
@@ -121,12 +126,29 @@ function getProviderConfig(): ProviderConfig {
     );
   }
 
-  return {
-    provider,
-    model: configuredModel || (provider === 'anthropic' ? 'claude-haiku-4-5' : 'evo-default'),
-    apiKey,
-    endpoint,
-  };
+  let model = configuredModel;
+  if (!model) {
+    if (provider === 'anthropic') {
+      let plan: Plan = 'free';
+      try {
+        plan = await ctx.runQuery(internal.ai.getUserPlanForAI, { userId });
+      } catch {
+        // Never fail an AI action over model selection — fall back to Haiku.
+        plan = 'free';
+      }
+      model = resolveAIModel(plan, actionType);
+    } else {
+      model = 'evo-default';
+    }
+  }
+
+  return { provider, model, apiKey, endpoint };
+}
+
+function computeCostEstimate(model: string, inputTokens: number, outputTokens: number): number {
+  const rates = AI_MODEL_RATES_USD_PER_MTOK[model];
+  if (!rates) return 0;
+  return (inputTokens / 1_000_000) * rates.input + (outputTokens / 1_000_000) * rates.output;
 }
 
 function estimateTokens(value: string) {
@@ -365,8 +387,7 @@ async function callAnthropicProvider(
     data,
     inputTokens: response.inputTokens,
     outputTokens: response.outputTokens,
-    // Anthropic reports tokens but not request cost. Keep the existing cost field stable.
-    costEstimate: 0,
+    costEstimate: computeCostEstimate(config.model, response.inputTokens, response.outputTokens),
   };
 }
 
@@ -421,7 +442,7 @@ export async function callAIService(
   let config: ProviderConfig;
   try {
     assertPrompt(input);
-    config = getProviderConfig();
+    config = await getProviderConfig(ctx, input.userId, input.actionType);
   } catch (error) {
     return controlledFailure({ provider: 'mock', model: 'unconfigured' }, error);
   }
