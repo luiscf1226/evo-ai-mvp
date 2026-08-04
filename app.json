@@ -9,10 +9,12 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.evoai.app"
+      "bundleIdentifier": "com.evoai.app",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.evoai.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#F7FAFF",
         "foregroundImage": "./assets/images/icon.png"
