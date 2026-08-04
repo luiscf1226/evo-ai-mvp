@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { SignOutButton } from '@/components/auth';
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
@@ -61,7 +62,7 @@ function ProfileLoading() {
   );
 }
 
-export default function ProfileTabScreen() {
+function ProfileContent() {
   const profile = useQuery(api.profiles.getProfile);
 
   if (profile === undefined) {
@@ -82,6 +83,18 @@ export default function ProfileTabScreen() {
   }
 
   return <ProfileForm key={profile.email} profile={profile} />;
+}
+
+export default function ProfileTabScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu perfil. Revisa tu conexión e inténtalo otra vez."
+      title="Evo perdió la señal"
+      tone="lavender"
+    >
+      {(retryKey) => <ProfileContent key={retryKey} />}
+    </ScreenErrorBoundary>
+  );
 }
 
 const devPlanOptions: { value: Plan; label: string }[] = [
@@ -215,7 +228,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
         accessibilityLabel="Personalizar avatar y pet"
         fullWidth
         label="Personalizar avatar y pet"
-        onPress={() => router.push('/customization')}
+        onPress={() => router.push(ROUTES.tabs.customization)}
         variant="secondary"
       />
 
@@ -458,6 +471,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             const selected = intensity === option.value;
             return (
               <Pressable
+                accessibilityLabel={option.title}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: selected }}
                 key={option.value}

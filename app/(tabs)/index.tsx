@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
 import { MissionBubble } from '@/components/missions';
 import { PetStage } from '@/components/pet';
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
@@ -38,54 +39,6 @@ const rewardRequirementLabels = {
   plan: 'Plan',
   streak: 'Racha',
 } as const;
-
-type BoundaryProps = {
-  children: (retryKey: number) => ReactNode;
-};
-
-type BoundaryState = {
-  error: boolean;
-  retryKey: number;
-};
-
-class HomeErrorBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { error: false, retryKey: 0 };
-
-  static getDerivedStateFromError(): Partial<BoundaryState> {
-    return { error: true };
-  }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    reportError('home_render');
-  }
-
-  retry = () => {
-    this.setState(({ retryKey }) => ({ error: false, retryKey: retryKey + 1 }));
-  };
-
-  render() {
-    if (this.state.error) {
-      return (
-        <AppScreen tone="sky">
-          <View style={styles.centeredState}>
-            <View style={styles.statePet}>
-              <AppText variant="h1">⌁</AppText>
-            </View>
-            <AppText align="center" variant="h2">
-              Evo perdió la señal
-            </AppText>
-            <AppText align="center" tone="muted">
-              No pudimos cargar tu espacio. Revisa tu conexión e inténtalo otra vez.
-            </AppText>
-            <AppButton label="Reintentar" onPress={this.retry} variant="navy" />
-          </View>
-        </AppScreen>
-      );
-    }
-
-    return this.props.children(this.state.retryKey);
-  }
-}
 
 function HomeLoading() {
   return (
@@ -444,7 +397,16 @@ function HomeContent() {
 }
 
 export default function HomeTabScreen() {
-  return <HomeErrorBoundary>{(retryKey) => <HomeContent key={retryKey} />}</HomeErrorBoundary>;
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu espacio. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="home_render"
+      title="Evo perdió la señal"
+      tone="sky"
+    >
+      {(retryKey) => <HomeContent key={retryKey} />}
+    </ScreenErrorBoundary>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -602,15 +564,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 8,
     borderColor: colors.skySoft,
-    ...shadows.card,
-  },
-  statePet: {
-    width: 82,
-    height: 82,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.round,
-    backgroundColor: colors.surface,
     ...shadows.card,
   },
 });

@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import {
   AppButton,
   AppScreen,
@@ -55,7 +56,7 @@ function CustomizationLoading() {
   );
 }
 
-export default function CustomizationScreen() {
+function CustomizationContent() {
   const router = useRouter();
   const inventory = useQuery(api.customization.getInventory);
   const equipAvatarItem = useMutation(api.customization.equipAvatarItem);
@@ -275,6 +276,18 @@ export default function CustomizationScreen() {
         visible={planBlockedItem !== null}
       />
     </AppScreen>
+  );
+}
+
+export default function CustomizationScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu vestidor. Revisa tu conexión e inténtalo otra vez."
+      title="Evo perdió la señal"
+      tone="lavender"
+    >
+      {(retryKey) => <CustomizationContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 
