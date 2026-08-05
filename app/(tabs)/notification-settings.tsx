@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import {
@@ -85,7 +86,7 @@ function permissionLabel(permission: PermissionState) {
   return 'Aún no solicitadas';
 }
 
-export default function NotificationSettingsScreen() {
+function NotificationSettingsContent() {
   const preferences = useQuery(api.notifications.getPreferences);
 
   if (preferences === undefined) {
@@ -113,6 +114,18 @@ export default function NotificationSettingsScreen() {
   }
 
   return <NotificationSettingsForm key={preferences.timezone} initial={preferences} />;
+}
+
+export default function NotificationSettingsScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tus recordatorios. Revisa tu conexión e inténtalo otra vez."
+      title="Evo perdió la señal"
+      tone="sky"
+    >
+      {(retryKey) => <NotificationSettingsContent key={retryKey} />}
+    </ScreenErrorBoundary>
+  );
 }
 
 function NotificationSettingsForm({ initial }: { initial: NotificationPreferences }) {

@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, StyleSheet, Switch, View } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, DeleteAccountModal, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { colors, radius, spacing } from '@/lib/theme';
@@ -23,7 +24,7 @@ const visibilityOptions: { value: ProfileVisibility; title: string; description:
   { value: 'private', title: 'Privado', description: 'Nadie puede encontrarte ni ver tu perfil.' },
 ];
 
-export default function PrivacySettingsScreen() {
+function PrivacySettingsContent() {
   const profile = useQuery(api.profiles.getProfile);
 
   if (profile === undefined) {
@@ -56,6 +57,18 @@ export default function PrivacySettingsScreen() {
       initialLeaderboardVisible={profile.leaderboardVisible}
       initialVisibility={profile.profileVisibility}
     />
+  );
+}
+
+export default function PrivacySettingsScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu privacidad. Revisa tu conexión e inténtalo otra vez."
+      title="Evo perdió la señal"
+      tone="lavender"
+    >
+      {(retryKey) => <PrivacySettingsContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 
