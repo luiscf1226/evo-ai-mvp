@@ -3,11 +3,13 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import OnboardingSetupScreen from '../../../app/(onboarding)/setup';
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockDraft = {
   step: 0,
   clearSaveError: jest.fn(),
   isSaving: false,
   saveError: null as string | null,
+  goalLimitReached: false,
   setStep: jest.fn(),
   selectedAreas: [] as string[],
   saveAreas: jest.fn(async () => true),
@@ -27,16 +29,18 @@ jest.mock('@/components/onboarding', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
 
 describe('OnboardingSetupScreen', () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    mockPush.mockReset();
     mockDraft.step = 0;
     mockDraft.clearSaveError.mockReset();
     mockDraft.isSaving = false;
     mockDraft.saveError = null;
+    mockDraft.goalLimitReached = false;
     mockDraft.setStep.mockReset();
     mockDraft.selectedAreas = [];
     mockDraft.saveAreas.mockReset().mockResolvedValue(true);
@@ -92,6 +96,17 @@ describe('OnboardingSetupScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Esto es lo que quiero' }));
     await waitFor(() => expect(mockDraft.saveGoal).toHaveBeenCalled());
     expect(mockDraft.setStep).toHaveBeenCalledWith(3);
+  });
+
+  it('surfaces an upsell to the paywall when the active-goal quota is full', () => {
+    mockDraft.step = 2;
+    mockDraft.goalText = 'Quiero tener más disciplina.';
+    mockDraft.goalLimitReached = true;
+    const screen = render(<OnboardingSetupScreen />);
+
+    expect(screen.getByText('Alcanzaste el límite de objetivos activos')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall');
   });
 
   it('selects and saves the companion style', async () => {
