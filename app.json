@@ -44,7 +44,8 @@
         }
       ],
       "expo-localization",
-      "posthog-react-native/expo"
+      "posthog-react-native/expo",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true
