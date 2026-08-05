@@ -1,6 +1,6 @@
 import { ConvexError } from 'convex/values';
 
-import type { Id } from '../_generated/dataModel';
+import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 
 export type Plan = 'free' | 'pro' | 'max';
@@ -53,6 +53,40 @@ export const PLAN_LIMITS = {
     coinEarnings: { allowance: 1200, period: 'week', advanced: false },
   },
 } as const satisfies Record<Plan, PlanLimits>;
+
+/** Model IDs are exact strings from the claude-api skill — no date suffixes. */
+export const AI_MODEL_IDS = {
+  haiku: 'claude-haiku-4-5',
+  sonnet: 'claude-sonnet-5',
+} as const;
+
+/**
+ * Per-model USD rates per million tokens, kept next to the model mapping so both are
+ * updated together. Sonnet 5 has introductory pricing through 2026-08-31; these are the
+ * standard rates so cost doesn't silently understate once the intro window ends.
+ */
+export const AI_MODEL_RATES_USD_PER_MTOK: Record<string, { input: number; output: number }> = {
+  [AI_MODEL_IDS.haiku]: { input: 1, output: 5 },
+  [AI_MODEL_IDS.sonnet]: { input: 3, output: 15 },
+};
+
+export type AIModelActionType = Doc<'aiUsage'>['actionType'];
+
+/** Structured/high-value actions that get Sonnet 5 on Pro/Max. Everything else — including
+ * pet chat on every tier — stays on Haiku 4.5. */
+const SONNET_ELIGIBLE_ACTIONS = new Set<AIModelActionType>([
+  'plan_generation',
+  'plan_regeneration',
+  'morning_checkin',
+  'night_reflection',
+]);
+
+export function resolveAIModel(plan: Plan, actionType: AIModelActionType): string {
+  if ((plan === 'pro' || plan === 'max') && SONNET_ELIGIBLE_ACTIONS.has(actionType)) {
+    return AI_MODEL_IDS.sonnet;
+  }
+  return AI_MODEL_IDS.haiku;
+}
 
 type DatabaseContext = Pick<QueryCtx | MutationCtx, 'db'>;
 

@@ -1,5 +1,18 @@
 import 'react-native-gesture-handler/jestSetup';
 
+// expo-image@57.0.2 initializes ExpoObserve on import when `window` exists; Jest's
+// optional native-module stub is incomplete and throws. Use RN Image instead.
+jest.mock('expo-image', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Image } = require('react-native');
+  return {
+    __esModule: true,
+    Image,
+    ImageBackground: Image,
+    useImage: () => null,
+  };
+});
+
 jest.mock('react-native-reanimated', () => {
   // The package-provided mock imports native Worklets internals in Reanimated 4.5.
   // Home only needs an inert entering transition in Jest.
