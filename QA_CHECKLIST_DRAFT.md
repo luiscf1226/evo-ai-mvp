@@ -1,114 +1,180 @@
-# #33 QA end-to-end — checklist draft
+# #33 QA end-to-end — release checklist
 
-Status: **preparación / dry run**. This is not the final sequential QA pass and must not be used to
-declare the MVP release-ready.
+**Date:** 2026-08-04 (UTC)  
+**Signer:** Dev 3 (Cursor-DEV-3 worktree) — automated + prep pass  
+**Candidate base:** `origin/main` @ `6d89897` (+ open PRs #93 journey, #95 consistency)  
+**AI provider state for this pass: `AI = mock`**
 
-## Entry gates for final QA
+> Per #69 §6.3 / orchestration rule: QA must record AI mode at the top. This pass used the
+> local Convex deployment with **no** `EVO_AI_API_KEY` in client env (`.env.local` only has
+> Convex URLs). Pet/plan replies in simulator would be mocked. **Do not treat AI copy quality
+> as live-validated.** Dev 2 owns live validation (`npm run convex:anthropic-validate`, #75 /
+> #85). Flip this header to `AI = live` only after that runner passes on the candidate deploy.
 
-- [ ] Issues #1–#32 and the real AI provider integration are merged into the candidate branch.
-- [ ] A single immutable candidate build/commit is identified.
-- [ ] The Convex test deployment is reachable and has the required environment variables.
-- [ ] `EVO_AI_API_KEY` is configured only in Convex, never in an `EXPO_PUBLIC_*` variable.
-- [ ] Anthropic model access is confirmed for the configured `EVO_AI_MODEL`.
-- [ ] iOS and Android test devices/simulators and supported OS versions are recorded.
-- [ ] Notification credentials and a physical device are available for push validation.
-- [ ] The #27 decision is explicit: RevenueCat sandbox is ready, or dev/test plan switching is the
-      accepted MVP behavior and real purchases are marked blocked/out of scope.
-- [ ] Two clean accounts plus one existing-state account are available for social and migration
-      scenarios.
+**Overall verdict:** **NOT release-ready.** Automatable backend journey and CI gates are green;
+manual new-user / returning-user UI demos, push notifications, and RevenueCat sandbox remain
+open. **#33 stays open** until those exit criteria clear.
+
+---
+
+## Entry gates
+
+| Gate                                                  | Result             | Notes                                                            |
+| ----------------------------------------------------- | ------------------ | ---------------------------------------------------------------- |
+| Issues #1–#32 feature work shipped                    | PASS               | Product features merged; cleanup/release issues remain (#83–#92) |
+| Immutable candidate commit frozen                     | FAIL / OPEN        | Still landing QA PRs #93/#95; no RC tag                          |
+| Convex reachable for QA                               | PASS (local)       | `convex dev --once` → local `:3212`                              |
+| `EVO_AI_API_KEY` only in Convex (not `EXPO_PUBLIC_*`) | PASS               | No `EVO_AI_*` / AI keys in `.env.local`                          |
+| Anthropic model access confirmed                      | BLOCKED            | #75 / #85 — credentials                                          |
+| iOS simulator available                               | PASS               | Xcode 16.4; `EvoAI iPhone 16 Pro` (iOS 18.6)                     |
+| Android simulator                                     | NOT RUN            | Not exercised this pass                                          |
+| Push credentials + physical device                    | BLOCKED            | Needs EAS profiles (#84)                                         |
+| RevenueCat sandbox decision                           | BLOCKED / DEFERRED | Scaffold merged (#82); live sandbox #83; EAS #84                 |
+| Clean test accounts ready                             | NOT RUN            | Manual demos not completed                                       |
+
+---
 
 ## Evidence convention
 
-For every case record: `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN`; platform/build; account; timestamp;
-evidence link; and defect ID when applicable. A retry does not replace the original failed result.
+`PASS` | `FAIL` | `BLOCKED` | `NOT RUN` — with platform, account, timestamp, evidence, defect ID.
+Retries do not erase an original FAIL.
 
-## Automated preflight
+---
 
-| ID     | Check                                       | Command / evidence                                      | Dry-run result (2026-08-02)           |
-| ------ | ------------------------------------------- | ------------------------------------------------------- | ------------------------------------- |
-| PRE-01 | App and Convex TypeScript                   | `npm run typecheck && npm run convex:typecheck`         | PASS                                  |
-| PRE-02 | Lint                                        | `npm run lint`                                          | PASS                                  |
-| PRE-03 | Formatting                                  | `npm run format:check`                                  | PASS                                  |
-| PRE-04 | Unit/integration suites                     | `npm test -- --runInBand`                               | PASS — 41 suites, 293 tests           |
-| PRE-05 | Full local gate                             | `npm run check`                                         | PASS                                  |
-| PRE-06 | Convex build/deploy and generated API clean | `npm run convex:once && npm run convex:generated-check` | NOT RUN                               |
-| PRE-07 | Expo dependency health                      | `npm run expo:doctor`                                   | NOT RUN                               |
-| PRE-08 | Export all targets                          | `npm run expo:export`                                   | NOT RUN                               |
-| PRE-09 | Production dependency audit                 | `npm audit --omit=dev`                                  | REVIEW — 11 moderate, 0 high/critical |
+## Automated preflight (2026-08-04)
 
-The audit findings are in the existing Expo toolchain dependency tree. Review against the final
-candidate rather than applying the suggested incompatible Expo downgrade automatically.
+| ID      | Check                         | Command / evidence                                      | Result                                                                            |
+| ------- | ----------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| PRE-01  | App + Convex TypeScript       | `npm run typecheck && npm run convex:typecheck`         | PASS                                                                              |
+| PRE-02  | Lint                          | `npm run lint`                                          | PASS                                                                              |
+| PRE-03  | Formatting                    | `npm run format:check`                                  | PASS                                                                              |
+| PRE-04  | Unit/integration suites       | `npm test -- --runInBand`                               | PASS — 46 suites, 319 tests (includes journey once #93 merges)                    |
+| PRE-05  | Full local gate               | `npm run check`                                         | PASS                                                                              |
+| PRE-06  | Convex once + generated clean | `npm run convex:once && npm run convex:generated-check` | PASS                                                                              |
+| PRE-06b | Convex verify scripts         | `npm run ci:backend`                                    | PASS                                                                              |
+| PRE-07  | Expo Doctor                   | `npm run expo:doctor`                                   | REVIEW — 17/18; `react-native-gesture-handler` 2.32.0 vs expected ~3.1.0          |
+| PRE-08  | Expo export iOS               | `npx expo export --platform ios`                        | PASS — bundled 1967 modules → `/tmp/evo-export-ios`                               |
+| PRE-09  | Prod dependency audit         | `npm audit --omit=dev`                                  | REVIEW — 12 vulns (11 moderate, 1 high) in Expo toolchain; do not force-downgrade |
 
-## Core end-to-end journey
+**Backend journey (automatable half of #33):** `convex/tests/journey.test.ts` (PR #93) walks
+register → onboarding → plan → Home → mission rewards → level-up → morning/night → progress →
+unlock/equip → Free AI limit → Pro override → friends → challenge → leaderboard → account
+deletion preserves `catalogItems`. Asserts Free vs Pro limits and internal-only reward grants.
 
-Run the numbered cases in order with a new account. Repeat the applicable journey with an existing
-account after app restart and sign-in.
+---
 
-| ID     | Flow                                 | Primary expected result                                         | iOS | Android | Evidence / defect |
-| ------ | ------------------------------------ | --------------------------------------------------------------- | --- | ------- | ----------------- |
-| E2E-01 | Register and sign in                 | Session is created; invalid credentials stay controlled         | [ ] | [ ]     |                   |
-| E2E-02 | Complete onboarding and choose areas | Choices persist after navigation/restart                        | [ ] | [ ]     |                   |
-| E2E-03 | Describe goal                        | Input validation is clear and no duplicate draft is created     | [ ] | [ ]     |                   |
-| E2E-04 | Generate plan with Anthropic         | Real structured plan renders; usage is recorded once            | [ ] | [ ]     |                   |
-| E2E-05 | Accept plan                          | Preview activates exactly once and Home becomes available       | [ ] | [ ]     |                   |
-| E2E-06 | View pet-first Home                  | Pet is the visual focus; screen does not read as a task list    | [ ] | [ ]     |                   |
-| E2E-07 | Complete mission                     | Mission updates once; XP/coins match backend reward             | [ ] | [ ]     |                   |
-| E2E-08 | Morning check-in                     | AI suggestions render; no change applies before confirmation    | [ ] | [ ]     |                   |
-| E2E-09 | Night reflection                     | Only explicit evidence is suggested; user confirms changes      | [ ] | [ ]     |                   |
-| E2E-10 | View progress                        | Totals, level, streak, and completed work agree with Home       | [ ] | [ ]     |                   |
-| E2E-11 | Unlock and equip item                | Eligibility is enforced and equipped state persists             | [ ] | [ ]     |                   |
-| E2E-12 | Reach Free limit                     | Backend rejects the next action without invoking AI             | [ ] | [ ]     |                   |
-| E2E-13 | View paywall                         | Limit context and Free/Pro/Max differences are understandable   | [ ] | [ ]     |                   |
-| E2E-14 | Switch plan in accepted test mode    | Entitlements and limits change without client authority         | [ ] | [ ]     |                   |
-| E2E-15 | Add a friend                         | Search/privacy/request/accept states are correct for both users | [ ] | [ ]     |                   |
-| E2E-16 | Create and join challenge            | Membership and leaderboard update for eligible friends          | [ ] | [ ]     |                   |
-| E2E-17 | Receive notification                 | Permission, scheduling, tap, and destination work on device     | [ ] | [ ]     |                   |
-| E2E-18 | Restart and sign in again            | Existing state restores without duplicate rewards or usage      | [ ] | [ ]     |                   |
+## Core end-to-end journey (20 flows from #33)
 
-## AI provider and usage cases
+Run with a **new** account, then repeat applicable steps with a **returning** account after
+restart/sign-in. Record iOS and Android separately.
 
-| ID    | Case                         | Expected result                                                    | Status | Evidence / defect |
-| ----- | ---------------------------- | ------------------------------------------------------------------ | ------ | ----------------- |
-| AI-01 | No API key                   | Deterministic mock mode; no outbound provider request              | [ ]    |                   |
-| AI-02 | Key set, provider omitted    | Anthropic is selected with configured/default model                | [ ]    |                   |
-| AI-03 | Structured output            | Messages request carries system/user content and JSON schema       | [ ]    |                   |
-| AI-04 | Token accounting             | Anthropic input/output usage is finalized on the one reservation   | [ ]    |                   |
-| AI-05 | Schema mismatch/invalid JSON | Controlled retryable error; failed usage is finalized              | [ ]    |                   |
-| AI-06 | 429                          | Controlled rate-limit error; no double reservation or hidden retry | [ ]    |                   |
-| AI-07 | Timeout/network failure      | Request ends near 30 seconds and returns a controlled error        | [ ]    |                   |
-| AI-08 | Duplicate request ID         | Finalized request is not run or charged again                      | [ ]    |                   |
-| AI-09 | Oversized prompt/response    | Rejected by the existing size guards                               | [ ]    |                   |
-| AI-10 | Secret boundary              | Key is absent from bundle, UI, logs, analytics, and error text     | [ ]    |                   |
+| ID     | Flow (#33)             | Expected                                    | Backend journey           | iOS UI  | Android UI | Evidence / defect                       |
+| ------ | ---------------------- | ------------------------------------------- | ------------------------- | ------- | ---------- | --------------------------------------- |
+| E2E-01 | Register               | Session created; bad credentials controlled | PASS                      | NOT RUN | NOT RUN    | Journey `bootstrapUser` / session state |
+| E2E-02 | Onboarding areas       | Choices persist                             | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-03 | Goal explanation       | Valid draft, no duplicates                  | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-04 | Generate plan          | Structured plan; usage once                 | PASS (mock AI / fallback) | NOT RUN | NOT RUN    | Live Anthropic = BLOCKED (#75)          |
+| E2E-05 | Accept plan            | Activates once; Home available              | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-06 | Home pet-first         | Pet is focus; not a to-do list              | N/A (judgement)           | NOT RUN | NOT RUN    | Needs human UI pass                     |
+| E2E-07 | Complete mission       | XP/coins once                               | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-08 | XP/coins/streak deltas | Match backend rewards                       | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-09 | Level up               | Crosses level threshold                     | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-10 | Morning check-in       | Suggestions; confirm before apply           | PASS (mock)               | NOT RUN | NOT RUN    |                                         |
+| E2E-11 | Night reflection       | Confirm before apply                        | PASS (mock)               | NOT RUN | NOT RUN    |                                         |
+| E2E-12 | Progress               | Totals agree with Home                      | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-13 | Unlock item            | Eligibility enforced                        | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-14 | Equip item             | Equipped state persists                     | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-15 | Free limit             | Backend rejects; no AI call                 | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-16 | Paywall                | Limit context clear                         | N/A                       | NOT RUN | NOT RUN    | Dev 1; RC live BLOCKED #83              |
+| E2E-17 | Dev/test → Pro/Max     | Entitlements change server-side             | PASS (`setDevPlan`)       | NOT RUN | NOT RUN    |                                         |
+| E2E-18 | Add friend             | Request/accept correct                      | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-19 | Create challenge       | Leaderboard reflects both (Pro+)            | PASS                      | NOT RUN | NOT RUN    |                                         |
+| E2E-20 | Receive notification   | Permission, schedule, tap, route            | BLOCKED                   | BLOCKED | BLOCKED    | Needs EAS #84 + device                  |
 
-## Cross-cutting release gates
+### Returning-user demo
 
-- [ ] No frontend module imports an AI SDK or calls an AI provider directly.
-- [ ] AI/action limits and Free/Pro/Max entitlements are enforced in Convex.
-- [ ] XP, coins, item eligibility, and challenge scores cannot be supplied by the client.
-- [ ] Loading, empty, offline, retry, rate-limit, and duplicate-submit states are usable.
-- [ ] Profile visibility and leaderboard opt-out work for direct-ID and search paths.
-- [ ] Conversation deletion removes only the current user's conversation data.
-- [ ] Account deletion revokes auth data and cannot resurrect the account through a stale session.
-- [ ] Reflection, goal, and conversation text is absent from analytics and operational logs.
-- [ ] Accessibility labels, focus order, dynamic text, contrast, and reduced motion are checked.
-- [ ] Home remains pet-first at supported viewport/font sizes.
-- [ ] Notification denial and disabled-settings recovery are clear.
-- [ ] User-facing errors contain no stack, provider payload, request prompt, or secret.
+| ID     | Case                                  | Result  | Notes                      |
+| ------ | ------------------------------------- | ------- | -------------------------- |
+| RET-01 | Restart + sign-in restores state      | NOT RUN | Required by #33 acceptance |
+| RET-02 | No duplicate rewards/usage on restore | NOT RUN |                            |
 
-## Exit criteria
+---
 
-- [ ] Every required case has evidence on every supported platform.
-- [ ] New-account and existing-account journeys both pass on the same candidate build.
-- [ ] No open release blocker, privacy/security defect, or unexplained data mismatch remains.
-- [ ] High-priority defects were fixed and the affected journey plus adjacent regressions rerun.
-- [ ] The final `npm run check`, Convex deployment check, Expo Doctor, and export all pass.
-- [ ] Product owner records the RevenueCat decision and accepts any explicitly deferred scope.
+## #33 security / release checklist
 
-## Current dry-run blockers / intentionally unverified items
+| Check                                    | Result        | Evidence                                                                                                                          |
+| ---------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| No TypeScript errors                     | PASS          | PRE-01                                                                                                                            |
+| App runs on iOS simulator                | PARTIAL       | Prebuild + CocoaPods OK; full interactive UI demo NOT RUN (Metro port conflict with sibling worktree on 8081; export bundle PASS) |
+| App runs on Android simulator            | NOT RUN       |                                                                                                                                   |
+| Convex deploy/dev works                  | PASS          | Local `convex:once`                                                                                                               |
+| No AI calls from frontend                | PASS (static) | AI SDK only under `convex/`; no `EXPO_PUBLIC` AI key                                                                              |
+| Limits enforced in backend               | PASS          | Journey Free block + Pro lift                                                                                                     |
+| XP/coins not client-writable             | PASS          | Journey asserts internal reward grants; public surface is mission/complete/etc.                                                   |
+| Free/Pro/Max behave differently          | PASS          | Journey entitlements + challenge Pro gate                                                                                         |
+| Home not a task list                     | NOT RUN       | Human judgement                                                                                                                   |
+| Pet is experience center                 | NOT RUN       | Human judgement                                                                                                                   |
+| Sensitive data not in analytics          | PASS (unit)   | `lib/observability/analytics.test.ts` sanitizer; dead `paywall_viewed` removed (#94)                                              |
+| `catalogItems` survives account deletion | PASS          | Journey step 20                                                                                                                   |
 
-- No live Anthropic request was made because `EVO_AI_API_KEY` is unset locally.
-- No iOS/Android simulator or physical-device flow was executed.
-- Convex deployment, Expo Doctor, and export checks were not part of this dry run.
-- RevenueCat #27 is not scaffolded here; the current app still exposes dev/test plan switching.
-- Final #33 execution remains blocked until its prerequisite implementation issues are complete and
-  a release candidate is frozen.
+---
+
+## AI provider cases (Dev 2 lane — status only)
+
+| ID            | Case                           | Status                                                             |
+| ------------- | ------------------------------ | ------------------------------------------------------------------ |
+| AI-01 … AI-10 | Live Anthropic matrix in draft | BLOCKED / owned by Dev 2 — see `docs/anthropic-live-validation.md` |
+
+This checklist records **`AI = mock`** for the Dev 3 pass. Do not close live-AI items from here.
+
+---
+
+## Cross-cutting gates
+
+- [x] No frontend AI SDK / provider calls (static review)
+- [x] Limits + entitlements in Convex (journey + `ci:backend` verify)
+- [x] XP/coins/unlocks not client-supplied (journey)
+- [ ] Loading / empty / offline UX human pass on all screens
+- [ ] Privacy / leaderboard / account deletion UI pass
+- [x] Analytics sanitizer contract tested
+- [ ] A11y full pass (partial: owned screens labeled; no VoiceOver session)
+- [ ] Home pet-first judgement
+- [ ] Notification denial recovery (blocked on EAS)
+- [ ] User-facing errors free of secrets/stacks (spot-check NOT RUN)
+
+---
+
+## Exit criteria → #33 close
+
+| Criterion                                                | Met?                         |
+| -------------------------------------------------------- | ---------------------------- |
+| Every required case evidenced on supported platforms     | NO                           |
+| New-account + existing-account demos pass same candidate | NO                           |
+| No open release blocker / privacy defect                 | NO — #83, #84, #85, #75 open |
+| `npm run check` + Convex + Expo export green             | YES (this pass)              |
+| Product owner accepts RevenueCat deferral                | OPEN (#83 / #87)             |
+
+**Decision:** leave **#33 OPEN**. Re-run this checklist with header `AI = live` after Dev 2 validation, complete iOS new/returning demos on a free Metro port (or EAS build), then re-evaluate close.
+
+---
+
+## Open defects / follow-ups filed this session
+
+| Issue     | Owner       | Topic                                                |
+| --------- | ----------- | ---------------------------------------------------- |
+| #94       | Dev 1       | Re-add `paywall_viewed` only when paywall fires it   |
+| PR #93    | Dev 3       | Full backend journey test                            |
+| PR #95    | Dev 3       | `ScreenErrorBoundary` + routes/analytics consistency |
+| #84       | Dev 1       | EAS profiles (blocks push + RC device QA)            |
+| #83       | Dev 1       | RevenueCat sandbox                                   |
+| #75 / #85 | Dev 2 / CTO | Live Anthropic credentials                           |
+
+---
+
+## Judgement notes (when UI demos run)
+
+Record here after simulator/device pass:
+
+- Home pet-first vs task-list feel: _pending_
+- Limit moments clear vs punitive: _pending_
+- AI replies (only valid if header says `AI = live`): _n/a this pass_
