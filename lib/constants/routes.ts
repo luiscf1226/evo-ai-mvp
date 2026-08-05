@@ -29,6 +29,8 @@ export const ROUTES = {
     home: '/(tabs)',
     /** Pantalla 5 - Progreso, XP, coins y personalizacion. */
     progress: '/(tabs)/progress',
+    /** Vestidor de avatar y pet (desde Perfil / Progreso). */
+    customization: '/(tabs)/customization',
     /** Pantalla 6a - Amigos y retos. */
     friends: '/(tabs)/friends',
     /** Pantalla 6b - Perfil. */
