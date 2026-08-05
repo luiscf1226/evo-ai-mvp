@@ -28,6 +28,9 @@ export type AnalyticsEventMap = {
     moved_count: number;
     simplified_count: number;
   };
+  paywall_viewed: {
+    source: 'profile' | 'plan_item' | 'ai_limit' | 'checkin_limit' | 'friend_challenge';
+  };
   subscription_started: { plan: 'pro' | 'max' };
   friend_added: { source: 'request_accepted' };
   challenge_started: { source: 'created' | 'joined' };
@@ -102,6 +105,9 @@ const eventSchemas: { [K in AnalyticsEventName]: EventSchema } = {
     completed_count: boundedInteger(0, 20),
     moved_count: boundedInteger(0, 20),
     simplified_count: boundedInteger(0, 20),
+  },
+  paywall_viewed: {
+    source: stringEnum(['profile', 'plan_item', 'ai_limit', 'checkin_limit', 'friend_challenge']),
   },
   subscription_started: { plan: stringEnum(['pro', 'max']) },
   friend_added: { source: stringEnum(['request_accepted']) },

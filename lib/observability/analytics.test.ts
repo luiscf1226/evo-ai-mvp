@@ -44,6 +44,12 @@ describe('privacy-safe observability', () => {
     ).toBeNull();
   });
 
+  it('records limit-triggered paywall views with an allowlisted source', () => {
+    trackEvent('paywall_viewed', { source: 'checkin_limit' });
+
+    expect(capture).toHaveBeenCalledWith('paywall_viewed', { source: 'checkin_limit' });
+  });
+
   it('reports a generic operation error without the caught error or its message', () => {
     const privateError = new Error('Conversation text: I feel overwhelmed');
 

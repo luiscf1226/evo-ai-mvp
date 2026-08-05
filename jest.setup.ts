@@ -17,6 +17,20 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+jest.mock('expo-image', () => {
+  // Expo Image's SDK 57.0.2 observe integration expects a native API that is not
+  // provided by jest-expo. React Native's image components preserve the render
+  // contract needed by component tests without initializing native observers.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Image, ImageBackground } = require('react-native');
+
+  return {
+    Image,
+    ImageBackground,
+    useImage: jest.fn(() => null),
+  };
+});
+
 jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async () => undefined),
   getItemAsync: jest.fn(async () => null),
