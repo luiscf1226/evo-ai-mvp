@@ -1,52 +1,14 @@
-import { Component, type ErrorInfo, type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { ChallengeHub } from '@/components/social';
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
+import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
-
-type BoundaryProps = { children: (retryKey: number) => ReactNode };
-type BoundaryState = { error: boolean; retryKey: number };
-
-class FriendsErrorBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { error: false, retryKey: 0 };
-
-  static getDerivedStateFromError(): Partial<BoundaryState> {
-    return { error: true };
-  }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Convex reports the underlying error; the social screen keeps recovery copy private.
-  }
-
-  retry = () => {
-    this.setState(({ retryKey }) => ({ error: false, retryKey: retryKey + 1 }));
-  };
-
-  render() {
-    if (this.state.error) {
-      return (
-        <AppScreen tone="sky">
-          <View style={styles.centeredState}>
-            <AppText align="center" variant="h2">
-              La señal social se tomó una pausa
-            </AppText>
-            <AppText align="center" tone="muted">
-              No pudimos cargar tus amigos. Revisa tu conexión e inténtalo otra vez.
-            </AppText>
-            <AppButton label="Reintentar" onPress={this.retry} variant="navy" />
-          </View>
-        </AppScreen>
-      );
-    }
-
-    return this.props.children(this.state.retryKey);
-  }
-}
 
 function Avatar({ name, tone = 'sky' }: { name: string; tone?: 'coral' | 'mint' | 'sky' }) {
   const backgroundColor = {
@@ -394,7 +356,14 @@ function FriendsContent() {
 
 export default function FriendsTabScreen() {
   return (
-    <FriendsErrorBoundary>{(retryKey) => <FriendsContent key={retryKey} />}</FriendsErrorBoundary>
+    <ScreenErrorBoundary
+      message="No pudimos cargar tus amigos. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="friend_update"
+      title="La señal social se tomó una pausa"
+      tone="sky"
+    >
+      {(retryKey) => <FriendsContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 

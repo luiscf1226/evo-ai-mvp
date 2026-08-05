@@ -1,10 +1,10 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Image, type ImageSource } from 'expo-image';
 import { useQuery } from 'convex/react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
-import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
+import { AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
@@ -30,45 +30,6 @@ const rewardIcons = {
   effect: '💫',
   animation: '🎬',
 } as const;
-
-type BoundaryProps = { children: (retryKey: number) => ReactNode };
-type BoundaryState = { error: boolean; retryKey: number };
-
-class ProgressErrorBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { error: false, retryKey: 0 };
-
-  static getDerivedStateFromError(): Partial<BoundaryState> {
-    return { error: true };
-  }
-
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Convex reports the underlying query error. Progress keeps the recovery copy friendly.
-  }
-
-  retry = () => {
-    this.setState(({ retryKey }) => ({ error: false, retryKey: retryKey + 1 }));
-  };
-
-  render() {
-    if (this.state.error) {
-      return (
-        <AppScreen tone="lavender">
-          <View style={styles.centeredState}>
-            <AppText align="center" variant="h2">
-              Evo perdió la señal
-            </AppText>
-            <AppText align="center" tone="muted">
-              No pudimos cargar tu evolución. Revisa tu conexión e inténtalo otra vez.
-            </AppText>
-            <AppButton label="Reintentar" onPress={this.retry} variant="navy" />
-          </View>
-        </AppScreen>
-      );
-    }
-
-    return this.props.children(this.state.retryKey);
-  }
-}
 
 function ProgressLoading() {
   return (
@@ -300,9 +261,13 @@ function EquippedItemsRow({ emptyLabel, items }: EquippedItemsRowProps) {
 
 export default function ProgressTabScreen() {
   return (
-    <ProgressErrorBoundary>
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu evolución. Revisa tu conexión e inténtalo otra vez."
+      title="Evo perdió la señal"
+      tone="lavender"
+    >
       {(retryKey) => <ProgressContent key={retryKey} />}
-    </ProgressErrorBoundary>
+    </ScreenErrorBoundary>
   );
 }
 

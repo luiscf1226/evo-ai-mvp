@@ -68,6 +68,95 @@ Convex deployment secrets (never `EXPO_PUBLIC_*`):
 
 Read client env values through `lib/env.ts` instead of touching `process.env` directly.
 
+### EAS environments and native builds
+
+`eas.json` defines three build profiles. Each profile explicitly selects the EAS environment with
+the same name, so development, preview, and production never accidentally share a Convex
+deployment, PostHog project, or RevenueCat app:
+
+| Profile       | Artifact                                        | EAS environment |
+| ------------- | ----------------------------------------------- | --------------- |
+| `development` | Internal dev client for a registered device     | `development`   |
+| `preview`     | Internal iOS ad hoc build or installable APK    | `preview`       |
+| `production`  | Store-signed AAB/IPA for Google Play/TestFlight | `production`    |
+
+The CTO must first sign in to the Expo organization and link this checkout once. `eas init` writes
+the EAS project ID to `expo.extra.eas.projectId` in `app.json`; commit that generated ID rather
+than inventing one:
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init
+```
+
+For **each** EAS environment (`development`, `preview`, and `production`), create the public client
+variables below with that environment's real values. These are intentionally plaintext because
+Expo embeds every `EXPO_PUBLIC_*` value in the installed app:
+
+```bash
+npx eas-cli@latest env:set development --name EXPO_PUBLIC_CONVEX_URL --value https://YOUR-DEV.convex.cloud --visibility plaintext
+npx eas-cli@latest env:set development --name EXPO_PUBLIC_POSTHOG_API_KEY --value YOUR_DEV_POSTHOG_TOKEN --visibility plaintext
+npx eas-cli@latest env:set development --name EXPO_PUBLIC_POSTHOG_HOST --value https://us.i.posthog.com --visibility plaintext
+npx eas-cli@latest env:set development --name EXPO_PUBLIC_REVENUECAT_IOS_API_KEY --value YOUR_DEV_APPLE_PUBLIC_SDK_KEY --visibility plaintext
+npx eas-cli@latest env:set development --name EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY --value YOUR_DEV_GOOGLE_PUBLIC_SDK_KEY --visibility plaintext
+```
+
+Repeat those five commands with `preview` and `production` as the first argument and the matching
+deployment values. `EXPO_PUBLIC_APP_ENV` is already fixed per profile in `eas.json`; do not create a
+competing EAS value. Confirm the mapping without starting or paying for a build:
+
+```bash
+npx eas-cli@latest config --platform ios --profile development --non-interactive
+npx eas-cli@latest config --platform android --profile preview --non-interactive
+npx eas-cli@latest config --platform ios --profile production --non-interactive
+```
+
+Do not put `EVO_AI_API_KEY` or `REVENUECAT_WEBHOOK_AUTH` in EAS. Set them on the matching Convex
+deployment with `npx convex env set`; they must never enter a client bundle.
+
+#### Device build commands
+
+Register the test iPhone once, then produce its iOS development client:
+
+```bash
+npx eas-cli@latest device:create
+npx eas-cli@latest build --platform ios --profile development
+```
+
+After installing the client, start Metro with the development values in the local `.env`:
+
+```bash
+npx expo start --dev-client
+```
+
+Produce an Android internal APK that runs without Metro:
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+The `preview` iOS profile produces an ad hoc internal build. TestFlight uses the store-signed
+`production` profile instead:
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest submit --platform ios --profile production --latest
+```
+
+No paid build is needed to validate this configuration. Before the first real build/submission,
+the CTO must supply:
+
+| Credential                       | Needed for                                                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Apple Developer team ID          | Signing the `com.evoai.app` development, ad hoc, and App Store builds                                       |
+| App Store Connect numeric app ID | Submitting the existing `com.evoai.app` record to TestFlight (`ascAppId` when submission is automated)      |
+| App Store Connect API key        | Non-interactive iOS device registration, signing refresh, and submission                                    |
+| Google Play service-account JSON | Automated Play submission; store it in EAS credentials or a secure ignored path, never commit the JSON file |
+
+EAS may generate and manage the iOS certificates/provisioning profiles and Android keystore, but
+only an authorized Apple/Google account owner can grant that access. An iOS ad hoc build also
+requires every test device UDID to be registered before the build.
+
 ### Analytics and error tracking
 
 PostHog is the single provider for product analytics and basic handled-error reporting. The app
