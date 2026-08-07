@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 
 import { SignOutButton } from '@/components/auth';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
-import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { AppButton, AppScreen, AppText, GlassCard, NavRow, OptionCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
@@ -51,6 +51,12 @@ const intensityOptions: {
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const DEFAULT_LANGUAGE = 'es';
 
+/** Mirror the `updateProfile` validators in `convex/profiles.ts`. */
+const NAME_MAX_LENGTH = 80;
+const COUNTRY_MAX_LENGTH = 80;
+const TIMEZONE_MAX_LENGTH = 100;
+const TIME_MAX_LENGTH = 5;
+
 function ProfileLoading() {
   return (
     <AppScreen tone="lavender">
@@ -89,6 +95,7 @@ export default function ProfileTabScreen() {
   return (
     <ScreenErrorBoundary
       message="No pudimos cargar tu perfil. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="profile_render"
       title="Evo perdió la señal"
       tone="lavender"
     >
@@ -195,7 +202,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   };
 
   return (
-    <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
+    <AppScreen contentContainerStyle={styles.screen} keyboardAvoiding scroll tone="lavender">
       <View style={styles.header}>
         <View>
           <AppText tone="lavender" variant="overline">
@@ -224,37 +231,36 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
         </View>
       </GlassCard>
 
-      <AppButton
-        accessibilityLabel="Personalizar avatar y pet"
-        fullWidth
-        label="Personalizar avatar y pet"
-        onPress={() => router.push(ROUTES.tabs.customization)}
-        variant="secondary"
-      />
-
-      <AppButton
-        accessibilityLabel="Ver planes"
-        fullWidth
-        label="Ver planes"
-        onPress={() => router.push(paywallHref())}
-        variant="secondary"
-      />
-
-      <AppButton
-        accessibilityLabel="Recordatorios"
-        fullWidth
-        label="Recordatorios"
-        onPress={() => router.push(ROUTES.tabs.notificationSettings)}
-        variant="secondary"
-      />
-
-      <AppButton
-        accessibilityLabel="Privacidad y datos"
-        fullWidth
-        label="Privacidad y datos"
-        onPress={() => router.push(ROUTES.tabs.privacySettings)}
-        variant="secondary"
-      />
+      <View style={styles.navList}>
+        <NavRow
+          description="Vestidor de tu avatar y tu pet"
+          glyph="✦"
+          onPress={() => router.push(ROUTES.tabs.customization)}
+          title="Personalizar avatar y pet"
+          tone="lavender"
+        />
+        <NavRow
+          description="Compara Free, Pro y Max"
+          glyph="◈"
+          onPress={() => router.push(paywallHref())}
+          title="Ver planes"
+          tone="sky"
+        />
+        <NavRow
+          description="Horarios y tipos de aviso"
+          glyph="☀"
+          onPress={() => router.push(ROUTES.tabs.notificationSettings)}
+          title="Recordatorios"
+          tone="mint"
+        />
+        <NavRow
+          description="Visibilidad, historial y tu cuenta"
+          glyph="◎"
+          onPress={() => router.push(ROUTES.tabs.privacySettings)}
+          title="Privacidad y datos"
+          tone="coral"
+        />
+      </View>
 
       {entitlements ? (
         <GlassCard style={styles.entitlementCard} tone="sky">
@@ -340,6 +346,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           <TextInput
             accessibilityLabel="Nombre"
             autoCapitalize="words"
+            maxLength={NAME_MAX_LENGTH}
             onChangeText={(value) => {
               setName(value);
               setSavedAt(null);
@@ -358,6 +365,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           <TextInput
             accessibilityLabel="País"
             autoCapitalize="words"
+            maxLength={COUNTRY_MAX_LENGTH}
             onChangeText={(value) => {
               setCountry(value);
               setSavedAt(null);
@@ -374,6 +382,8 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           <TextInput
             accessibilityLabel="Zona horaria"
             autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={TIMEZONE_MAX_LENGTH}
             onChangeText={(value) => {
               setTimezone(value);
               setSavedAt(null);
@@ -430,7 +440,8 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <AppText variant="caption">Mañana</AppText>
             <TextInput
               accessibilityLabel="Horario de mañana"
-              inputMode="text"
+              keyboardType="numbers-and-punctuation"
+              maxLength={TIME_MAX_LENGTH}
               onChangeText={(value) => {
                 setMorningTime(value);
                 setSavedAt(null);
@@ -445,7 +456,8 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <AppText variant="caption">Noche</AppText>
             <TextInput
               accessibilityLabel="Horario de noche"
-              inputMode="text"
+              keyboardType="numbers-and-punctuation"
+              maxLength={TIME_MAX_LENGTH}
               onChangeText={(value) => {
                 setNightTime(value);
                 setSavedAt(null);
@@ -466,33 +478,20 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             Puedes cambiarla cuando tu semana cambie.
           </AppText>
         </View>
-        <View style={styles.intensityGrid}>
-          {intensityOptions.map((option) => {
-            const selected = intensity === option.value;
-            return (
-              <Pressable
-                accessibilityLabel={option.title}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                key={option.value}
-                onPress={() => {
-                  setIntensity(option.value);
-                  setSavedAt(null);
-                }}
-                style={styles.intensityPressable}
-              >
-                <GlassCard
-                  style={[styles.intensityCard, selected && styles.intensitySelected]}
-                  tone={option.tone}
-                >
-                  <AppText variant="bodyStrong">{option.title}</AppText>
-                  <AppText tone="muted" variant="caption">
-                    {option.description}
-                  </AppText>
-                </GlassCard>
-              </Pressable>
-            );
-          })}
+        <View style={styles.intensityList}>
+          {intensityOptions.map((option) => (
+            <OptionCard
+              accessibilityLabel={option.title}
+              description={option.description}
+              key={option.value}
+              onPress={() => {
+                setIntensity(option.value);
+                setSavedAt(null);
+              }}
+              selected={intensity === option.value}
+              title={option.title}
+            />
+          ))}
         </View>
       </View>
 
@@ -588,6 +587,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
+  navList: { gap: spacing.xs },
   section: { gap: spacing.lg },
   sectionStandalone: { gap: spacing.md },
   devPlanRow: {
@@ -652,20 +652,7 @@ const styles = StyleSheet.create({
     borderColor: colors.navy,
   },
   timeField: { flex: 1, gap: spacing.xs },
-  intensityGrid: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  intensityPressable: { flex: 1 },
-  intensityCard: {
-    minHeight: 106,
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-  },
-  intensitySelected: {
-    borderWidth: 2,
-    borderColor: colors.navy,
-  },
+  intensityList: { gap: spacing.xs },
   errorBox: {
     padding: spacing.sm,
     borderRadius: radius.sm,

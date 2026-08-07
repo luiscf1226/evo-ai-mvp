@@ -19,7 +19,11 @@ function Avatar({ name, tone = 'sky' }: { name: string; tone?: 'coral' | 'mint' 
   const textTone = tone === 'coral' ? 'coral' : tone;
 
   return (
-    <View accessibilityElementsHidden style={[styles.avatar, { backgroundColor }]}>
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.avatar, { backgroundColor }]}
+    >
       <AppText tone={textTone} variant="h3">
         {name.trim().charAt(0).toLocaleUpperCase('es') || 'E'}
       </AppText>
@@ -93,12 +97,7 @@ function FriendsContent() {
   }
 
   return (
-    <AppScreen
-      contentContainerStyle={styles.screen}
-      scroll
-      scrollProps={{ keyboardDismissMode: 'on-drag' }}
-      tone="sky"
-    >
+    <AppScreen contentContainerStyle={styles.screen} keyboardAvoiding scroll tone="sky">
       <View style={styles.hero}>
         <View style={styles.heroOrb}>
           <AppText align="center" variant="h1">

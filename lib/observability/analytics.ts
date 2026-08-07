@@ -47,7 +47,14 @@ export type ObservabilityOperation =
   | 'morning_checkin'
   | 'night_reflection'
   | 'friend_update'
-  | 'challenge_update';
+  | 'challenge_update'
+  | 'coach_render'
+  | 'progress_render'
+  | 'profile_render'
+  | 'customization_render'
+  | 'notification_settings_render'
+  | 'privacy_settings_render'
+  | 'paywall_render';
 
 export type AnalyticsTransport = {
   capture: (event: string, properties: Record<string, string | number | boolean>) => void;

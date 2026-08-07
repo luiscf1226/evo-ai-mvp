@@ -120,6 +120,7 @@ export default function NotificationSettingsScreen() {
   return (
     <ScreenErrorBoundary
       message="No pudimos cargar tus recordatorios. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="notification_settings_render"
       title="Evo perdió la señal"
       tone="sky"
     >
@@ -213,7 +214,7 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
   };
 
   return (
-    <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
+    <AppScreen contentContainerStyle={styles.screen} keyboardAvoiding scroll tone="sky">
       <View style={styles.header}>
         <AppButton label="Volver" onPress={() => router.back()} size="compact" variant="ghost" />
         <View style={styles.headerCopy}>

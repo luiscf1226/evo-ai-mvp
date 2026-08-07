@@ -3,6 +3,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PlanCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
@@ -52,7 +53,7 @@ function PaywallLoading() {
   );
 }
 
-export default function PaywallScreen() {
+function PaywallContent() {
   const router = useRouter();
   const params = useLocalSearchParams<{ reason?: string }>();
   const reason = params.reason && isPaywallReason(params.reason) ? params.reason : undefined;
@@ -254,6 +255,19 @@ export default function PaywallScreen() {
         </GlassCard>
       ) : null}
     </AppScreen>
+  );
+}
+
+export default function PaywallScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar los planes. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="paywall_render"
+      title="Evo perdió la señal"
+      tone="lavender"
+    >
+      {(retryKey) => <PaywallContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 

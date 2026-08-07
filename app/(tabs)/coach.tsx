@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
@@ -11,11 +12,14 @@ import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
 const quickReplies = ['Ayúdame a empezar', 'Hazlo más pequeño', 'Necesito ánimo'] as const;
 
+/** Mirrors the `normalizeContent` cap in `convex/conversations.ts`. */
+const MESSAGE_MAX_LENGTH = 1_000;
+
 function createCoachRequestId() {
   return `coach-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function CoachScreen() {
+function CoachContent() {
   const router = useRouter();
   const createConversation = useMutation(api.conversations.createConversation);
   const sendCoachMessage = useAction(api.conversations.sendCoachMessage);
@@ -26,6 +30,7 @@ export default function CoachScreen() {
   );
   const usage = useQuery(api.usageLimits.getUsageSummary, {});
   const started = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +43,14 @@ export default function CoachScreen() {
       .then((conversation) => setConversationId(conversation._id))
       .catch(() => setError('No pudimos abrir tu espacio con Evo. Inténtalo de nuevo.'));
   }, [createConversation]);
+
+  // Keep the newest turn in view: a chat that stays pinned to the top hides the
+  // reply the user just waited for.
+  useEffect(() => {
+    if (!messages?.length && !thinking) return;
+    const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(timer);
+  }, [messages?.length, thinking]);
 
   const remaining = usage
     ? Math.min(usage.credits.remaining, usage.actions.petMessages.remaining)
@@ -69,7 +82,13 @@ export default function CoachScreen() {
   };
 
   return (
-    <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
+    <AppScreen
+      contentContainerStyle={styles.screen}
+      keyboardAvoiding
+      scroll
+      scrollRef={scrollRef}
+      tone="sky"
+    >
       <View style={styles.header}>
         <AppButton label="Volver" onPress={() => router.back()} size="compact" variant="ghost" />
         <View style={styles.headerCopy}>
@@ -186,6 +205,7 @@ export default function CoachScreen() {
           <TextInput
             accessibilityLabel="Mensaje para Evo"
             editable={!thinking && Boolean(conversationId)}
+            maxLength={MESSAGE_MAX_LENGTH}
             multiline
             onChangeText={setInput}
             placeholder="Cuéntale a Evo qué necesitas…"
@@ -193,6 +213,9 @@ export default function CoachScreen() {
             style={styles.input}
             value={input}
           />
+          <AppText align="right" tone="subtle" variant="caption">
+            {input.length}/{MESSAGE_MAX_LENGTH}
+          </AppText>
           <AppButton
             disabled={!input.trim() || !conversationId}
             fullWidth
@@ -218,6 +241,19 @@ export default function CoachScreen() {
           : `${remaining} mensaje${remaining === 1 ? '' : 's'} disponible${remaining === 1 ? '' : 's'}`}
       </AppText>
     </AppScreen>
+  );
+}
+
+export default function CoachScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos abrir tu conversación. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="coach_render"
+      title="Evo perdió la señal"
+      tone="sky"
+    >
+      {(retryKey) => <CoachContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 

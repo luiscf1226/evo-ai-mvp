@@ -4,7 +4,14 @@ import { useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, StyleSheet, Switch, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
-import { AppButton, AppScreen, AppText, DeleteAccountModal, GlassCard } from '@/components/ui';
+import {
+  AppButton,
+  AppScreen,
+  AppText,
+  DeleteAccountModal,
+  GlassCard,
+  OptionCard,
+} from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { colors, radius, spacing } from '@/lib/theme';
 
@@ -64,6 +71,7 @@ export default function PrivacySettingsScreen() {
   return (
     <ScreenErrorBoundary
       message="No pudimos cargar tu privacidad. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="privacy_settings_render"
       title="Evo perdió la señal"
       tone="lavender"
     >
@@ -180,18 +188,17 @@ function PrivacySettingsForm({
       <GlassCard style={styles.section}>
         <AppText variant="h3">Visibilidad de tu perfil</AppText>
         <View style={styles.visibilityList}>
-          {visibilityOptions.map((option) => {
-            const selected = visibility === option.value;
-            return (
-              <AppButton
-                disabled={saving}
-                key={option.value}
-                label={`${option.title} — ${option.description}`}
-                onPress={() => selectVisibility(option.value)}
-                variant={selected ? 'navy' : 'secondary'}
-              />
-            );
-          })}
+          {visibilityOptions.map((option) => (
+            <OptionCard
+              accessibilityLabel={option.title}
+              description={option.description}
+              disabled={saving}
+              key={option.value}
+              onPress={() => selectVisibility(option.value)}
+              selected={visibility === option.value}
+              title={option.title}
+            />
+          ))}
         </View>
       </GlassCard>
 
