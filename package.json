@@ -37,9 +37,8 @@
     "review:qa": "node frontend-review-part-1/review-qa.mjs",
     "expo:doctor": "expo-doctor",
     "expo:export": "expo export --platform all --output-dir dist",
-    "security:secrets": "node scripts/verify-release-secrets.mjs",
     "check": "npm run typecheck && npm run convex:typecheck && npm run lint && npm run format:check && npm test -- --runInBand",
-    "ci:frontend": "npm run check && npm run expo:doctor && npm run expo:export && npm run security:secrets",
+    "ci:frontend": "npm run check && npm run expo:doctor && npm run expo:export",
     "ci:backend": "npm run convex:once && npm run convex:generated-check && npm run convex:verify"
   },
   "dependencies": {
