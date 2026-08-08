@@ -1,14 +1,7 @@
 import { useState } from 'react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { useRouter } from 'expo-router';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { isConvexConfigured } from '@/components/providers';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
@@ -19,6 +12,11 @@ import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 type AuthMode = 'signIn' | 'signUp';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Match the validation below so the field cannot exceed what `submit` accepts. */
+const NAME_MAX_LENGTH = 80;
+const EMAIL_MAX_LENGTH = 254;
+const PASSWORD_MAX_LENGTH = 128;
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
@@ -119,6 +117,7 @@ function ConfiguredAuthForm() {
             accessibilityLabel="Tu nombre"
             autoCapitalize="words"
             autoComplete="name"
+            maxLength={NAME_MAX_LENGTH}
             onChangeText={setName}
             placeholder="¿Cómo te llamamos?"
             placeholderTextColor={colors.textSubtle}
@@ -135,7 +134,9 @@ function ConfiguredAuthForm() {
           accessibilityLabel="Correo"
           autoCapitalize="none"
           autoComplete="email"
+          autoCorrect={false}
           inputMode="email"
+          maxLength={EMAIL_MAX_LENGTH}
           onChangeText={setEmail}
           placeholder="tu@correo.com"
           placeholderTextColor={colors.textSubtle}
@@ -152,7 +153,10 @@ function ConfiguredAuthForm() {
             accessibilityLabel="Contraseña"
             autoCapitalize="none"
             autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
+            maxLength={PASSWORD_MAX_LENGTH}
             onChangeText={setPassword}
+            onSubmitEditing={() => void submit()}
+            returnKeyType="go"
             placeholder={mode === 'signUp' ? '10+ caracteres, letras y números' : 'Tu contraseña'}
             placeholderTextColor={colors.textSubtle}
             secureTextEntry={!showPassword}
@@ -220,44 +224,38 @@ export default function SignInScreen() {
   const router = useRouter();
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.keyboardView}
-    >
-      <AppScreen contentContainerStyle={styles.screen} scroll tone="sky">
-        <Pressable accessibilityRole="button" onPress={() => router.replace(ROUTES.auth.welcome)}>
-          <AppText tone="muted">← Volver</AppText>
-        </Pressable>
+    <AppScreen contentContainerStyle={styles.screen} keyboardAvoiding scroll tone="sky">
+      <Pressable accessibilityRole="button" onPress={() => router.replace(ROUTES.auth.welcome)}>
+        <AppText tone="muted">← Volver</AppText>
+      </Pressable>
 
-        <View style={styles.heading}>
-          <View style={styles.miniPet}>
-            <View style={styles.miniPetFace} />
-          </View>
-          <AppText align="center" variant="display">
-            Tu evolución te espera
-          </AppText>
-          <AppText align="center" tone="muted">
-            Entra o crea tu cuenta. Orbit guardará cada pequeño avance.
-          </AppText>
+      <View style={styles.heading}>
+        <View style={styles.miniPet}>
+          <View style={styles.miniPetFace} />
         </View>
+        <AppText align="center" variant="display">
+          Tu evolución te espera
+        </AppText>
+        <AppText align="center" tone="muted">
+          Entra o crea tu cuenta. Orbit guardará cada pequeño avance.
+        </AppText>
+      </View>
 
-        {isConvexConfigured ? (
-          <ConfiguredAuthForm />
-        ) : (
-          <GlassCard tone="sky" style={styles.formCard}>
-            <AppText variant="h2">Backend local pendiente</AppText>
-            <AppText tone="muted">
-              Ejecuta `npm run convex:dev` y reinicia Expo para activar el acceso.
-            </AppText>
-          </GlassCard>
-        )}
-      </AppScreen>
-    </KeyboardAvoidingView>
+      {isConvexConfigured ? (
+        <ConfiguredAuthForm />
+      ) : (
+        <GlassCard tone="sky" style={styles.formCard}>
+          <AppText variant="h2">Backend local pendiente</AppText>
+          <AppText tone="muted">
+            Ejecuta `npm run convex:dev` y reinicia Expo para activar el acceso.
+          </AppText>
+        </GlassCard>
+      )}
+    </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardView: { flex: 1 },
   screen: {
     gap: spacing.xl,
     paddingTop: spacing.sm,

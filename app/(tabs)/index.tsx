@@ -201,6 +201,7 @@ function HomeContent() {
           progress={xpPercent}
           style={[styles.petStage, compact && styles.petStageCompact]}
           title={`${home.pet.name} está ${hasMissions ? 'listo' : 'orgulloso de ti'}`}
+          xpToNextLevel={home.progress.xpToNextLevel}
         >
           {visibleMissions.map((mission, index) => (
             <MissionBubble
@@ -380,13 +381,13 @@ function HomeContent() {
         <View style={styles.quickButtons}>
           <AppButton
             label="Ver progreso"
-            onPress={() => router.push('/progress')}
+            onPress={() => router.push(ROUTES.tabs.progress)}
             size="compact"
             variant="secondary"
           />
           <AppButton
             label="Ajustar perfil"
-            onPress={() => router.push('/profile')}
+            onPress={() => router.push(ROUTES.tabs.profile)}
             size="compact"
             variant="ghost"
           />

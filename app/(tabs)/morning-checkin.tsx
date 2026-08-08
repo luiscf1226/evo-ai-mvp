@@ -3,12 +3,17 @@ import { useAction, useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
+
+/** Mirror the server caps in `convex/checkIns.ts` so input never silently fails. */
+const PRIORITY_MAX_LENGTH = 160;
+const OBSTACLE_MAX_LENGTH = 240;
 
 type Adjustment = {
   action: 'keep' | 'reduce' | 'reorder' | 'move' | 'add';
@@ -57,7 +62,7 @@ function morningRequestId() {
   return `morning-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function MorningCheckInScreen() {
+function MorningCheckInContent() {
   const router = useRouter();
   const runCheckIn = useAction(api.checkIns.morningCheckIn);
   const applyAdjustments = useMutation(api.checkIns.applyMissionAdjustments);
@@ -142,8 +147,10 @@ export default function MorningCheckInScreen() {
     }
   };
 
+  const acceptedIndexes = () => [...selected].sort((left, right) => left - right);
+
   return (
-    <AppScreen contentContainerStyle={styles.screen} scroll tone="mint">
+    <AppScreen contentContainerStyle={styles.screen} keyboardAvoiding scroll tone="mint">
       <View style={styles.header}>
         <AppButton label="Volver" onPress={() => router.back()} size="compact" variant="ghost" />
         <View style={styles.headerCopy}>
@@ -244,7 +251,7 @@ export default function MorningCheckInScreen() {
                 : 'Aplicar ajustes seleccionados'
             }
             loading={applying}
-            onPress={() => void finalize([...selected].sort((left, right) => left - right))}
+            onPress={() => void finalize(acceptedIndexes())}
             variant="navy"
           />
           {result.suggestion.adjustments.length > 0 ? (
@@ -325,6 +332,7 @@ export default function MorningCheckInScreen() {
             <AppText variant="h3">¿Qué es lo más importante?</AppText>
             <TextInput
               accessibilityLabel="Prioridad de hoy"
+              maxLength={PRIORITY_MAX_LENGTH}
               onChangeText={setPriority}
               placeholder="Ej. preparar la presentación"
               placeholderTextColor={colors.textSubtle}
@@ -334,6 +342,7 @@ export default function MorningCheckInScreen() {
             <AppText variant="h3">¿Qué podría estorbar?</AppText>
             <TextInput
               accessibilityLabel="Obstáculo de hoy"
+              maxLength={OBSTACLE_MAX_LENGTH}
               multiline
               onChangeText={setObstacle}
               placeholder="Opcional: cansancio, reuniones, distracciones…"
@@ -362,7 +371,7 @@ export default function MorningCheckInScreen() {
           {error.retryable && !reward ? (
             <AppButton
               label="Intentar de nuevo"
-              onPress={() => (result ? void finalize([...selected]) : void submit())}
+              onPress={() => (result ? void finalize(acceptedIndexes()) : void submit())}
               size="compact"
               variant="secondary"
             />
@@ -376,6 +385,19 @@ export default function MorningCheckInScreen() {
           : `${remaining} check-in${remaining === 1 ? '' : 's'} con IA disponible${remaining === 1 ? '' : 's'}`}
       </AppText>
     </AppScreen>
+  );
+}
+
+export default function MorningCheckInScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu check-in. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="morning_checkin"
+      title="Evo perdió la señal"
+      tone="mint"
+    >
+      {(retryKey) => <MorningCheckInContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 

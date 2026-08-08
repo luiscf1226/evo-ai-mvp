@@ -5,6 +5,8 @@ export * from './buttons';
 export * from './delete-account-modal';
 export * from './glass-card';
 export * from './limit-reached-modal';
+export * from './nav-row';
+export * from './option-card';
 export * from './plan-card';
 export * from './progress-bar';
 export * from './prompt-chip';

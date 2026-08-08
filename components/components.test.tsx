@@ -257,10 +257,25 @@ describe('gamification and mission components', () => {
     );
 
     expect(screen.getByText('Orbit está listo')).toBeTruthy();
-    expect(screen.getByText('Nivel 3 · 0 XP para avanzar')).toBeTruthy();
+    // `progress` is a percentage, so without a real XP remainder the copy stays in percent.
+    expect(screen.getByText('Nivel 3 · 0% para avanzar')).toBeTruthy();
     expect(screen.getByText('¡Vamos por una misión!')).toBeTruthy();
     expect(screen.getByText('Misión flotante')).toBeTruthy();
     expect(screen.getByLabelText('EvoPet')).toBeTruthy();
     expect(screen.getByLabelText('Progreso al nivel 4')).toBeTruthy();
+  });
+
+  it('reports the real XP remainder instead of the percentage when it is supplied', () => {
+    const screen = render(
+      <PetStage
+        imageSource={{ uri: 'https://example.test/pet.png' }}
+        level={3}
+        progress={40}
+        xpToNextLevel={320}
+      />,
+    );
+
+    expect(screen.getByText('Nivel 3 · 320 XP para avanzar')).toBeTruthy();
+    expect(screen.queryByText('Nivel 3 · 60 XP para avanzar')).toBeNull();
   });
 });

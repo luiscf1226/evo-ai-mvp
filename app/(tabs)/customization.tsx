@@ -283,6 +283,7 @@ export default function CustomizationScreen() {
   return (
     <ScreenErrorBoundary
       message="No pudimos cargar tu vestidor. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="customization_render"
       title="Evo perdió la señal"
       tone="lavender"
     >

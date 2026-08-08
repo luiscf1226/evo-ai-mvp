@@ -257,7 +257,7 @@ describe('HomeTabScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Ver progreso' }));
     fireEvent.press(screen.getByRole('button', { name: 'Ajustar perfil' }));
 
-    expect(mockPush).toHaveBeenNthCalledWith(1, '/progress');
-    expect(mockPush).toHaveBeenNthCalledWith(2, '/profile');
+    expect(mockPush).toHaveBeenNthCalledWith(1, '/(tabs)/progress');
+    expect(mockPush).toHaveBeenNthCalledWith(2, '/(tabs)/profile');
   });
 });

@@ -58,7 +58,7 @@ describe('PrivacySettingsScreen', () => {
   it('saves visibility and leaderboard changes immediately', async () => {
     const screen = render(<PrivacySettingsScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: /Solo amigos/ }));
+    fireEvent.press(screen.getByRole('radio', { name: 'Solo amigos' }));
     await waitFor(() =>
       expect(mockUpdatePrivacySettings).toHaveBeenCalledWith({
         profileVisibility: 'friends',
@@ -79,7 +79,7 @@ describe('PrivacySettingsScreen', () => {
     mockUpdatePrivacySettings.mockRejectedValueOnce(new Error('offline'));
     const screen = render(<PrivacySettingsScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: /Privado/ }));
+    fireEvent.press(screen.getByRole('radio', { name: 'Privado' }));
     await waitFor(() => expect(screen.getByText(/No pudimos guardar tu privacidad/)).toBeTruthy());
   });
 

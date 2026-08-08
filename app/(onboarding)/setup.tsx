@@ -118,6 +118,8 @@ type StepShellProps = {
   children: ReactNode;
   continueDisabled?: boolean;
   continueLabel: string;
+  /** Steps that host a `TextInput` need the content lifted above the keyboard. */
+  keyboardAvoiding?: boolean;
   onContinue: () => void | Promise<void>;
   step: number;
 };
@@ -126,13 +128,19 @@ function StepShell({
   children,
   continueDisabled = false,
   continueLabel,
+  keyboardAvoiding = false,
   onContinue,
   step,
 }: StepShellProps) {
   const { clearSaveError, isSaving, saveError, setStep } = useOnboardingDraft();
 
   return (
-    <AppScreen contentContainerStyle={styles.screen} scroll tone="mint">
+    <AppScreen
+      contentContainerStyle={styles.screen}
+      keyboardAvoiding={keyboardAvoiding}
+      scroll
+      tone="mint"
+    >
       <View style={styles.topBar}>
         {step > 0 ? (
           <Pressable
@@ -319,6 +327,7 @@ function GoalStep() {
     <StepShell
       continueDisabled={goalText.trim().length < 12}
       continueLabel="Esto es lo que quiero"
+      keyboardAvoiding
       onContinue={async () => {
         if (await saveGoal()) {
           trackEvent('goal_submitted', { area_count: selectedAreas.length });

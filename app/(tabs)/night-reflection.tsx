@@ -3,12 +3,16 @@ import { useAction, useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
+
+/** Mirrors the `normalizeText` cap in `convex/reflections.ts`. */
+const REFLECTION_MAX_LENGTH = 2_000;
 
 type ReflectionMission = {
   missionId: string;
@@ -77,7 +81,7 @@ function SelectableMission({
   );
 }
 
-export default function NightReflectionScreen() {
+function NightReflectionContent() {
   const router = useRouter();
   const runReflection = useAction(api.reflections.nightReflection);
   const applySuggestions = useMutation(api.reflections.applyReflectionSuggestions);
@@ -183,7 +187,7 @@ export default function NightReflectionScreen() {
     : 0;
 
   return (
-    <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
+    <AppScreen contentContainerStyle={styles.screen} keyboardAvoiding scroll tone="lavender">
       <View style={styles.header}>
         <AppButton label="Volver" onPress={() => router.back()} size="compact" variant="ghost" />
         <View style={styles.headerCopy}>
@@ -321,6 +325,7 @@ export default function NightReflectionScreen() {
             </AppText>
             <TextInput
               accessibilityLabel="Reflexión del día"
+              maxLength={REFLECTION_MAX_LENGTH}
               multiline
               onChangeText={setReflection}
               placeholder="Hoy avancé en… Quedó pendiente… Se me hizo difícil…"
@@ -329,7 +334,7 @@ export default function NightReflectionScreen() {
               value={reflection}
             />
             <AppText align="right" tone="subtle" variant="caption">
-              {reflection.length}/2000
+              {reflection.length}/{REFLECTION_MAX_LENGTH}
             </AppText>
           </GlassCard>
           <AppButton
@@ -365,6 +370,19 @@ export default function NightReflectionScreen() {
           : `${remaining} reflexión${remaining === 1 ? '' : 'es'} con IA disponible${remaining === 1 ? '' : 's'}`}
       </AppText>
     </AppScreen>
+  );
+}
+
+export default function NightReflectionScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar tu reflexión. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="night_reflection"
+      title="Evo perdió la señal"
+      tone="lavender"
+    >
+      {(retryKey) => <NightReflectionContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 

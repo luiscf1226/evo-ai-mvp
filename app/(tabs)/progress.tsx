@@ -263,6 +263,7 @@ export default function ProgressTabScreen() {
   return (
     <ScreenErrorBoundary
       message="No pudimos cargar tu evolución. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="progress_render"
       title="Evo perdió la señal"
       tone="lavender"
     >

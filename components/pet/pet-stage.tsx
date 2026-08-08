@@ -16,6 +16,8 @@ type PetStageProps = {
   progress?: number;
   style?: StyleProp<ViewStyle>;
   title?: string;
+  /** Real XP left in the current level. Falls back to percent copy when omitted. */
+  xpToNextLevel?: number;
 };
 
 /**
@@ -31,7 +33,15 @@ export function PetStage({
   progress = 0,
   style,
   title = 'Evo está contigo',
+  xpToNextLevel,
 }: PetStageProps) {
+  // `progress` is a percentage, so it can only describe how far the bar has
+  // filled — never an XP amount. Screens that know the real remainder pass it in.
+  const progressCopy =
+    xpToNextLevel === undefined
+      ? `${Math.max(100 - progress, 0)}% para avanzar`
+      : `${xpToNextLevel} XP para avanzar`;
+
   return (
     <View style={[styles.container, style]}>
       <View style={styles.header}>
@@ -43,7 +53,7 @@ export function PetStage({
         <View style={styles.headerCopy}>
           <AppText variant="bodyStrong">{title}</AppText>
           <AppText variant="caption" tone="muted">
-            Nivel {level} · {Math.max(100 - progress, 0)} XP para avanzar
+            Nivel {level} · {progressCopy}
           </AppText>
         </View>
       </View>
