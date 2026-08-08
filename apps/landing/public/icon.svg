@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Evo AI">
+  <defs>
+    <linearGradient id="a" x1="60" y1="42" x2="452" y2="470" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4FD6B5"/>
+      <stop offset=".52" stop-color="#4DA3FF"/>
+      <stop offset="1" stop-color="#9B6CFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#a)"/>
+  <path d="M256 86c17 100 70 153 170 170-100 17-153 70-170 170-17-100-70-153-170-170 100-17 153-70 170-170Z" fill="#fff"/>
+  <circle cx="256" cy="256" r="44" fill="#E4F9F3"/>
+</svg>

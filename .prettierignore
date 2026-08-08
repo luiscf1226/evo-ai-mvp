@@ -1,5 +1,6 @@
 .convex/
 convex/_generated/
+apps/landing/next-env.d.ts
 
 # Product specifications are source material, not formatter-owned docs.
 especificacion_tecnica_funcional_mvp_app_crecimiento_ia.md

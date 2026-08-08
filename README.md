@@ -2,6 +2,10 @@
 
 Evo AI is a pet-first personal growth app concept.
 
+The repository also contains the Spanish launch landing in `apps/landing`. It
+collects early-access signups in Convex and can be deployed independently on
+Vercel.
+
 The product helps users turn personal goals into daily missions with AI, XP, coins, streaks, rewards, a companion pet, and a non-human evolving avatar.
 
 ## Product Direction
@@ -195,6 +199,10 @@ provider-specific code out of product services.
 | `npm run ios`                | Build and run the native iOS app on a simulator                  |
 | `npm run android`            | Build and run the native Android app                             |
 | `npm run web`                | Run the app in a browser                                         |
+| `npm run landing:dev`        | Run the launch landing at `http://localhost:3000`                |
+| `npm run landing:build`      | Create a production build of the launch landing                  |
+| `npm run landing:typecheck`  | Typecheck the Next.js launch landing                             |
+| `npm run landing:lint`       | Lint the Next.js launch landing                                  |
 | `npm run convex:dev`         | Start Convex, push changes, and watch backend files              |
 | `npm run convex:once`        | Push Convex once and exit                                        |
 | `npm run convex:codegen`     | Regenerate `convex/_generated/`                                  |

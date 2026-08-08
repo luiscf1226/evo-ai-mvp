@@ -3,11 +3,18 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "private": true,
+  "workspaces": [
+    "apps/landing"
+  ],
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
     "web": "expo start --web",
+    "landing:dev": "npm run dev --workspace @evo-ai/landing",
+    "landing:build": "npm run build --workspace @evo-ai/landing",
+    "landing:typecheck": "npm run typecheck --workspace @evo-ai/landing",
+    "landing:lint": "npm run lint --workspace @evo-ai/landing",
     "convex:dev": "convex dev",
     "convex:once": "convex dev --once",
     "convex:codegen": "convex codegen",

@@ -6,6 +6,7 @@ node_modules/
 dist/
 build/
 web-build/
+apps/landing/.next/
 expo-env.d.ts
 .metro-health-check*
 

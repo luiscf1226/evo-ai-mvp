@@ -14,6 +14,7 @@ module.exports = defineConfig([
       'convex/_generated/*',
       'scripts/**/*.mjs',
       'frontend-review-part-1/**/*.mjs',
+      'apps/landing/**',
     ],
   },
 ]);
