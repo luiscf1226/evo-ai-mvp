@@ -39,6 +39,55 @@ const ACTION_ENTITLEMENTS: Partial<Record<AIActionType, EntitlementKey>> = {
 
 const countedStatuses = new Set<Doc<'aiUsage'>['status']>(['reserved', 'succeeded']);
 
+const DEFAULT_BURST_LIMIT_PER_MINUTE = 20;
+const NEW_ACCOUNT_BURST_LIMIT_PER_MINUTE = 5;
+const NEW_ACCOUNT_AGE_MS = 24 * 60 * 60 * 1000;
+const BURST_WINDOW_MS = 60_000;
+
+function readPositiveEnv(name: string, fallback: number) {
+  const raw = (
+    globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } }
+  ).process?.env?.[name];
+  const parsed = raw ? Number(raw) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export function getAIBurstLimitPerMinute(isNewAccount: boolean) {
+  const establishedLimit = readPositiveEnv(
+    'AI_BURST_LIMIT_PER_MINUTE',
+    DEFAULT_BURST_LIMIT_PER_MINUTE,
+  );
+  if (!isNewAccount) return establishedLimit;
+  return readPositiveEnv(
+    'AI_BURST_LIMIT_NEW_ACCOUNT_PER_MINUTE',
+    NEW_ACCOUNT_BURST_LIMIT_PER_MINUTE,
+  );
+}
+
+async function countRecentAIRequests(ctx: ReadContext, userId: Id<'users'>, since: number) {
+  const usage = await ctx.db
+    .query('aiUsage')
+    .withIndex('by_userId_and_createdAt', (queryBuilder) =>
+      queryBuilder.eq('userId', userId).gte('createdAt', since),
+    )
+    .collect();
+  return usage.filter((entry) => countedStatuses.has(entry.status)).length;
+}
+
+async function assertAIRequestRateLimit(ctx: ReadContext, userId: Id<'users'>, now: number) {
+  const user = await ctx.db.get(userId);
+  const isNewAccount = user ? now - user.createdAt < NEW_ACCOUNT_AGE_MS : true;
+  const limit = getAIBurstLimitPerMinute(isNewAccount);
+  const used = await countRecentAIRequests(ctx, userId, now - BURST_WINDOW_MS);
+  if (used >= limit) {
+    throw new ConvexError({
+      code: 'AI_RATE_LIMIT_EXCEEDED',
+      limit,
+      windowSeconds: BURST_WINDOW_MS / 1000,
+    });
+  }
+}
+
 export function getAIActionCreditCost(actionType: AIActionType, durationSeconds?: number) {
   if (actionType !== 'speech_to_text') {
     return AI_ACTION_CREDIT_COSTS[actionType];
@@ -444,7 +493,9 @@ export async function assertCanUseAI(
   actionType: AIActionType,
   options: CanUseAIOptions = {},
 ) {
-  const result = await canUseAI(ctx, userId, actionType, options);
+  const now = options.now ?? Date.now();
+  await assertAIRequestRateLimit(ctx, userId, now);
+  const result = await canUseAI(ctx, userId, actionType, { ...options, now });
   if (!result.allowed) {
     throw new ConvexError({
       code: result.reason,

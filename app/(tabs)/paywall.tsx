@@ -160,7 +160,7 @@ function PaywallContent() {
       setNotice(
         result.plan === 'free'
           ? 'Compra completada, pero no hay un entitlement Pro/Max activo todavía.'
-          : `Tu plan ${planTitles[result.plan]} ya está activo.`,
+          : `Compra recibida. Tu plan ${planTitles[result.plan]} se activará en cuanto RevenueCat confirme el pago.`,
       );
     } catch {
       setNotice('No se pudo completar la compra.');
@@ -189,7 +189,7 @@ function PaywallContent() {
       setNotice(
         result.plan === 'free'
           ? 'No encontramos una suscripción activa para restaurar.'
-          : `Restauramos tu plan ${planTitles[result.plan]}.`,
+          : `Restauración recibida. Tu plan ${planTitles[result.plan]} se activará en cuanto RevenueCat confirme el estado.`,
       );
     } catch {
       setNotice('No se pudo restaurar la compra.');
@@ -264,8 +264,8 @@ function PaywallContent() {
         <GlassCard style={styles.noticeCard} tone="default">
           <AppText tone="muted" variant="caption">
             Modo scaffold: la UI de compra/restore está cableada, pero este build no tiene
-            RevenueCat sandbox listo (API keys públicas, offerings `pro_monthly`/`max_monthly`, y
-            webhook `REVENUECAT_WEBHOOK_AUTH`).
+            RevenueCat sandbox listo (API keys públicas, offerings `pro_monthly`/`max_monthly`, y el
+            webhook de Convex configurado en el deployment).
           </AppText>
         </GlassCard>
       ) : null}

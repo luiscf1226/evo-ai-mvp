@@ -177,6 +177,7 @@ export const syncFromRevenueCat = mutation({
       purchasedAtMs: args.purchasedAtMs,
       store: args.store,
       eventType: 'INITIAL_PURCHASE',
+      source: 'client',
     });
     return { plan: result.plan, status: result.status };
   },
@@ -217,6 +218,7 @@ export const applyRevenueCatWebhook = internalMutation({
       eventType: event.type,
       eventId: event.id,
       eventTimestampMs: event.event_timestamp_ms,
+      source: 'webhook',
     });
 
     return {

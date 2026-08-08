@@ -165,7 +165,7 @@ describe('Convex backend: core', () => {
     });
   });
 
-  it('syncs a RevenueCat entitlement snapshot into the subscriptions table', async () => {
+  it('syncs RevenueCat metadata from the client but only webhooks may elevate plan tier', async () => {
     const t = convexTest(schema, modules);
     const { authenticated, userId } = await bootstrapUser(t);
 
@@ -177,7 +177,26 @@ describe('Convex backend: core', () => {
         purchasedAtMs: 1_000,
         expirationAtMs: 2_000,
       }),
-    ).resolves.toEqual({ plan: 'pro', status: 'active' });
+    ).resolves.toEqual({ plan: 'free', status: 'active' });
+
+    await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
+      plan: 'free',
+    });
+
+    await expect(
+      t.mutation(internal.subscriptions.applyRevenueCatWebhook, {
+        payload: {
+          event: {
+            id: 'evt_pro',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: userId,
+            entitlement_ids: ['pro'],
+            product_id: 'evo_pro_monthly',
+            event_timestamp_ms: 1_500,
+          },
+        },
+      }),
+    ).resolves.toMatchObject({ applied: true, plan: 'pro', status: 'active' });
 
     await expect(authenticated.query(api.subscriptions.getEntitlements)).resolves.toMatchObject({
       plan: 'pro',
@@ -187,10 +206,12 @@ describe('Convex backend: core', () => {
       t.mutation(internal.subscriptions.applyRevenueCatWebhook, {
         payload: {
           event: {
+            id: 'evt_expire',
             type: 'EXPIRATION',
             app_user_id: userId,
             entitlement_ids: ['pro'],
             product_id: 'evo_pro_monthly',
+            event_timestamp_ms: 2_500,
           },
         },
       }),
