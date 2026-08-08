@@ -23,17 +23,26 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://evo-ai.app';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Evo AI — Convierte tus metas en una aventura',
+    default: 'Evo AI — Mejora cada día. Supera tus límites.',
     template: '%s · Evo AI',
   },
   description:
-    'Un companion de IA que convierte tus metas en pequeñas misiones y hace visible tu progreso cada día.',
+    'Un companion de IA que te ayuda a mejorar, superar tus límites y convertir tus metas en progreso real cada día.',
   applicationName: 'Evo AI',
   icons: { icon: '/icon.svg' },
-  keywords: ['crecimiento personal', 'metas', 'hábitos', 'IA', 'misiones', 'Evo AI'],
+  keywords: [
+    'mejorar',
+    'superarse',
+    'crecimiento personal',
+    'metas',
+    'hábitos',
+    'IA',
+    'misiones',
+    'Evo AI',
+  ],
   openGraph: {
-    title: 'Tu evolución ya está en movimiento',
-    description: 'Metas claras, misiones pequeñas y un companion que avanza contigo.',
+    title: 'Sé más de lo que eres hoy',
+    description: 'Mejora cada día, supera tus límites y haz visible tu evolución con Evo AI.',
     type: 'website',
     locale: 'es_419',
     siteName: 'Evo AI',
@@ -48,8 +57,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Evo AI — Tu evolución ya está en movimiento',
-    description: 'Metas claras, misiones pequeñas y un companion que avanza contigo.',
+    title: 'Evo AI — Mejora. Supera. Evoluciona.',
+    description: 'Mejora cada día, supera tus límites y haz visible tu evolución con Evo AI.',
     images: [homeHero.src],
   },
 };

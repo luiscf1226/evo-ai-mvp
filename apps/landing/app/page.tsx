@@ -11,20 +11,20 @@ import { WaitlistForm } from '@/components/waitlist-form';
 const steps = [
   {
     number: '01',
-    title: 'Cuéntale qué quieres cambiar',
-    copy: 'Una meta real, en tus palabras. Sin plantillas eternas ni configuraciones complicadas.',
+    title: 'Define lo que quieres superar',
+    copy: 'Una meta ambiciosa, en tus palabras. El punto de partida de tu siguiente nivel.',
     accent: 'mint',
   },
   {
     number: '02',
-    title: 'Recibe misiones que sí caben en tu día',
-    copy: 'Evo AI convierte lo grande en pasos pequeños, claros y ajustados a tu ritmo.',
+    title: 'Recibe misiones hechas para avanzar',
+    copy: 'Evo AI convierte lo grande en retos diarios claros, alcanzables y diseñados para que superes tu versión de ayer.',
     accent: 'lavender',
   },
   {
     number: '03',
-    title: 'Mira cómo evoluciona tu progreso',
-    copy: 'Gana XP, crea rachas y desbloquea recompensas mientras avanzas de verdad.',
+    title: 'Mide cómo te estás superando',
+    copy: 'Gana XP, construye rachas y desbloquea recompensas mientras tu progreso deja de ser invisible.',
     accent: 'coral',
   },
 ];
@@ -35,7 +35,8 @@ const structuredData = {
   name: 'Evo AI',
   applicationCategory: 'LifestyleApplication',
   operatingSystem: 'iOS, Android',
-  description: 'Un companion de IA que convierte metas personales en pequeñas misiones diarias.',
+  description:
+    'Un companion de IA que te ayuda a mejorar cada día, superar tus límites y convertir tus metas en progreso real.',
   inLanguage: 'es',
 };
 
@@ -84,7 +85,7 @@ export default async function HomePage() {
             <i /> Próximamente
           </span>
           <a className="header-cta" href="#lista-de-espera">
-            Únete a la beta
+            Quiero mejorar
           </a>
         </div>
       </header>
@@ -92,14 +93,14 @@ export default async function HomePage() {
       <section className="hero shell" id="inicio">
         <div className="hero-copy">
           <div className="eyebrow">
-            <span>✦</span> Tu companion de crecimiento
+            <span>✦</span> Mejora. Supera. Evoluciona.
           </div>
           <h1>
-            Haz que tus metas <em>se muevan.</em>
+            Sé más de lo que <em>eres hoy.</em>
           </h1>
           <p className="hero-lead">
-            Evo AI transforma eso que quieres lograr en pequeñas misiones diarias y te acompaña para
-            que cada paso se sienta visible.
+            Evo AI convierte tus ambiciones en misiones diarias para que mejores un poco cada día,
+            superes tus límites y veas tu evolución en movimiento.
           </p>
           <div id="lista-de-espera">
             <ReleaseAction />
@@ -125,26 +126,29 @@ export default async function HomePage() {
 
       <section aria-label="Principios de Evo AI" className="signal-strip">
         <div className="signal-track">
-          <span>Metas reales</span>
+          <span>Mejora constante</span>
           <i>✦</i>
-          <span>Pasos pequeños</span>
+          <span>Retos diarios</span>
           <i>✦</i>
-          <span>Progreso visible</span>
+          <span>Progreso que se ve</span>
           <i>✦</i>
-          <span>Un companion contigo</span>
+          <span>Supera tu mejor versión</span>
           <i>✦</i>
         </div>
       </section>
 
       <section className="how shell section" id="como-funciona">
         <Reveal className="section-heading">
-          <p className="kicker">Así se siente avanzar</p>
+          <p className="kicker">El sistema para subir de nivel</p>
           <h2>
-            Menos presión.
+            Menos estancarte.
             <br />
-            <em>Más movimiento.</em>
+            <em>Más superarte.</em>
           </h2>
-          <p>No necesitas cambiar toda tu vida hoy. Solo saber cuál es tu siguiente paso.</p>
+          <p>
+            No necesitas reinventarte de un día para otro. Necesitas un sistema que te empuje a
+            mejorar, un paso a la vez.
+          </p>
         </Reveal>
 
         <div className="steps-grid">
@@ -172,7 +176,7 @@ export default async function HomePage() {
                 src={petCelebration}
               />
               <span className="pet-caption">
-                Misión completada <b>+20 XP</b>
+                Nivel superado <b>+20 XP</b>
               </span>
             </div>
             <div className="pet-card pet-card--small pet-card--one">
@@ -184,25 +188,25 @@ export default async function HomePage() {
           </Reveal>
 
           <Reveal className="companion-copy">
-            <p className="kicker kicker--light">No es otra lista de tareas</p>
+            <p className="kicker kicker--light">Tu aliado para mejorar</p>
             <h2>
               Conoce a Orbit.
               <br />
-              <em>Tu progreso tiene compañía.</em>
+              <em>El companion que te empuja a más.</em>
             </h2>
             <p>
-              Orbit te ayuda a empezar, celebra cuando avanzas y ajusta el camino cuando la vida
-              cambia. No te juzga. No te abruma. Se mueve contigo.
+              Orbit te reta a empezar, celebra cada avance y ajusta el ritmo cuando la vida se
+              complica. No te juzga. Te empuja a ser mejor — a tu ritmo, sin frenarte.
             </p>
             <ul>
               <li>
-                <span>01</span> Misiones adaptadas a tu energía y tiempo
+                <span>01</span> Misiones que elevan tu nivel según tu energía
               </li>
               <li>
-                <span>02</span> Conversaciones para desbloquear el siguiente paso
+                <span>02</span> Conversaciones para romper bloqueos y seguir
               </li>
               <li>
-                <span>03</span> Celebraciones que hacen tangible tu constancia
+                <span>03</span> Celebraciones que hacen visible tu evolución
               </li>
             </ul>
           </Reveal>
@@ -211,15 +215,15 @@ export default async function HomePage() {
 
       <section className="progress-section shell section">
         <Reveal className="progress-copy">
-          <p className="kicker">Tu evolución, a la vista</p>
+          <p className="kicker">Prueba de que estás mejorando</p>
           <h2>
-            Lo pequeño también
+            Cada día un poco
             <br />
-            <em>cuenta.</em>
+            <em>más lejos.</em>
           </h2>
           <p>
-            Cada misión suma. Evo AI convierte tu constancia en una historia que puedes ver,
-            celebrar y seguir construyendo.
+            Cada misión te acerca a tu mejor versión. Evo AI convierte tu constancia en niveles,
+            rachas y victorias que puedes ver — y en ganas de seguir superándote.
           </p>
         </Reveal>
 
@@ -227,10 +231,10 @@ export default async function HomePage() {
           <div className="level-card">
             <span>Tu nivel</span>
             <strong>07</strong>
-            <small>Explorador</small>
+            <small>En ascenso</small>
           </div>
           <div className="streak-card">
-            <span>Racha actual</span>
+            <span>Racha de mejora</span>
             <strong>🔥 12 días</strong>
             <div className="week-dots" aria-label="Cinco de siete días completados">
               <i />
@@ -250,7 +254,7 @@ export default async function HomePage() {
             <div className="xp-track">
               <i />
             </div>
-            <small>Una misión más y estás más cerca.</small>
+            <small>Una misión más y subes de nivel.</small>
           </div>
           <div className="reward-orb" aria-hidden="true">
             ✦
@@ -263,13 +267,16 @@ export default async function HomePage() {
         <div className="final-cta__orb final-cta__orb--two" />
         <Reveal className="final-cta__content shell">
           <span className="final-star">✦</span>
-          <p className="kicker">Sé de las primeras personas</p>
+          <p className="kicker">Empieza a superarte antes que nadie</p>
           <h2>
-            Tu siguiente versión
+            Tu mejor versión
             <br />
-            ya quiere conocerte.
+            no se construye sola.
           </h2>
-          <p>Únete a la lista y recibe una invitación cuando abramos el acceso anticipado.</p>
+          <p>
+            Únete a la lista y sé de los primeros en usar Evo AI para mejorar más rápido, con más
+            claridad y sin perder el impulso.
+          </p>
           <ReleaseAction compact />
         </Reveal>
       </section>
@@ -278,7 +285,7 @@ export default async function HomePage() {
         <a aria-label="Evo AI, inicio" className="brand brand--footer" href="#inicio">
           <Image alt="Evo AI" src={logo} />
         </a>
-        <p>Pequeños pasos. Evolución real.</p>
+        <p>Mejora cada día. Supera tus límites.</p>
         <nav aria-label="Legal">
           <a href="/privacidad">Privacidad</a>
           <a href="#acceso-anticipado">Acceso anticipado</a>
