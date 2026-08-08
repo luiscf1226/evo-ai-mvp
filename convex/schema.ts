@@ -406,6 +406,9 @@ export default defineSchema({
     currentPeriodStart: v.optional(v.number()),
     currentPeriodEnd: v.optional(v.number()),
     updatedAt: v.number(),
+    /** RevenueCat event id/timestamp last applied — guards webhook idempotency and ordering. */
+    lastRevenueCatEventId: v.optional(v.string()),
+    lastRevenueCatEventTimestampMs: v.optional(v.number()),
   })
     .index('by_userId', ['userId'])
     .index('by_userId_and_status', ['userId', 'status'])

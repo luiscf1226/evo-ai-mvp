@@ -9,6 +9,7 @@ import {
   type PetStyle,
   useOnboardingDraft,
 } from '@/components/onboarding';
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar, PromptChip } from '@/components/ui';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { trackEvent } from '@/lib/observability';
@@ -592,7 +593,7 @@ function LoadingStep() {
   );
 }
 
-export default function OnboardingSetupScreen() {
+function OnboardingSetupContent() {
   const { step } = useOnboardingDraft();
 
   useEffect(() => {
@@ -607,6 +608,19 @@ export default function OnboardingSetupScreen() {
   if (step === 3) return <PetStep />;
   if (step === 4) return <AvatarStep />;
   return <LoadingStep />;
+}
+
+export default function OnboardingSetupScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar la configuración inicial. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="onboarding_save"
+      title="La configuración se tomó una pausa"
+      tone="mint"
+    >
+      {(retryKey) => <OnboardingSetupContent key={retryKey} />}
+    </ScreenErrorBoundary>
+  );
 }
 
 const styles = StyleSheet.create({
