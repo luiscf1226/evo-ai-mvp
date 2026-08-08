@@ -94,6 +94,7 @@
         display: grid;
         place-items: center;
         background: var(--mint);
+        object-fit: contain;
       }
       .edition {
         color: var(--muted);
@@ -214,6 +215,51 @@
       }
       .flow-node:nth-child(7) {
         border-top: 5px solid var(--coral);
+      }
+
+      .asset-kit {
+        padding: 62px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .asset-grid {
+        margin-top: 30px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .asset-card {
+        min-height: 190px;
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .asset-preview {
+        min-height: 112px;
+        display: grid;
+        place-items: center;
+        padding: 14px;
+        background: linear-gradient(135deg, #f8fffb, #edf5ff);
+        border: 1px solid rgba(16, 26, 47, 0.08);
+      }
+      .asset-preview.dark {
+        background: #101a2f;
+      }
+      .asset-preview img {
+        max-width: 100%;
+        max-height: 108px;
+        object-fit: contain;
+      }
+      .asset-meta strong {
+        display: block;
+        font-size: 14px;
+      }
+      .asset-meta span {
+        color: var(--muted);
+        font-size: 12px;
       }
 
       .gallery {
@@ -485,6 +531,9 @@
         .board.compact {
           grid-template-columns: repeat(4, 1fr);
         }
+        .asset-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
       @media (max-width: 760px) {
         .shell {
@@ -545,6 +594,9 @@
         .board.compact {
           grid-template-columns: 1fr;
         }
+        .asset-grid {
+          grid-template-columns: 1fr;
+        }
         .shot-wrap {
           width: min(100%, 340px);
           margin: 0 auto;
@@ -555,7 +607,9 @@
   <body>
     <header class="masthead shell">
       <div class="topline">
-        <div class="brand"><span class="brand-mark">e</span> Evo AI</div>
+        <div class="brand">
+          <img class="brand-mark" src="../assets/evo-ai-logo-mark.png" alt="" /> Evo AI
+        </div>
         <div class="edition">Front End Review · Part 1<br />Local evidence · 08 Aug 2026</div>
       </div>
       <div>
@@ -611,6 +665,79 @@
           <span class="eyebrow">07</span><strong>Account</strong>
           <p>Profile, reminders, privacy, data controls and plan gates.</p>
         </div>
+      </div>
+    </section>
+
+    <section class="asset-kit shell" aria-labelledby="asset-title">
+      <div class="section-head">
+        <h2 id="asset-title" class="gallery-title">Brand + Orbit states</h2>
+        <span class="counter">Latest local asset inventory</span>
+      </div>
+      <div class="asset-grid">
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/evo-ai-logo-horizontal.png" alt="Evo AI horizontal logo" />
+          </div>
+          <div class="asset-meta">
+            <strong>Horizontal wordmark</strong><span>Welcome header</span>
+          </div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/evo-ai-logo-mark.png" alt="Evo AI logo mark" />
+          </div>
+          <div class="asset-meta"><strong>Logo mark</strong><span>Compact navigation</span></div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview dark">
+            <img src="../assets/evo-ai-logo-mark-white.png" alt="White Evo AI logo mark" />
+          </div>
+          <div class="asset-meta"><strong>White mark</strong><span>Dark surfaces</span></div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/mvp/pet-idle.png" alt="Orbit idle state" />
+          </div>
+          <div class="asset-meta"><strong>Orbit · idle</strong><span>Default home state</span></div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/mvp/pet-greeting.png" alt="Orbit greeting state" />
+          </div>
+          <div class="asset-meta">
+            <strong>Orbit · greeting</strong><span>Welcome / morning check-in</span>
+          </div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/mvp/pet-thinking.png" alt="Orbit thinking state" />
+          </div>
+          <div class="asset-meta">
+            <strong>Orbit · thinking</strong><span>Coach / plan generation</span>
+          </div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/mvp/pet-celebration.png" alt="Orbit celebration state" />
+          </div>
+          <div class="asset-meta">
+            <strong>Orbit · celebration</strong><span>Mission complete</span>
+          </div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/mvp/pet-encouragement.png" alt="Orbit encouragement state" />
+          </div>
+          <div class="asset-meta">
+            <strong>Orbit · encouragement</strong><span>Gentle nudge / low energy</span>
+          </div>
+        </article>
+        <article class="asset-card">
+          <div class="asset-preview">
+            <img src="../assets/mvp/pet-sleepy.png" alt="Orbit sleepy state" />
+          </div>
+          <div class="asset-meta"><strong>Orbit · sleepy</strong><span>Night reflection</span></div>
+        </article>
       </div>
     </section>
 
