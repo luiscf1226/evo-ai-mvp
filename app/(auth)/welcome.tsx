@@ -6,7 +6,8 @@ import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { ROUTES } from '@/lib/constants/routes';
 import { colors, radius, spacing } from '@/lib/theme';
 
-const petImage = require('@/assets/mvp/evo-ai-pet-final-reference.png');
+import { OrbitPetImage } from '@/components/pet';
+
 const logoImage = require('@/assets/evo-ai-logo-horizontal.png');
 
 export default function WelcomeScreen() {
@@ -40,10 +41,10 @@ export default function WelcomeScreen() {
       <GlassCard padded={false} style={styles.hero}>
         <View style={styles.auraMint} />
         <View style={styles.auraLavender} />
-        <Image
+        <OrbitPetImage
           accessibilityLabel="Orbit, tu compañero de crecimiento"
           contentFit="contain"
-          source={petImage}
+          mood="greeting"
           style={styles.pet}
         />
         <View style={styles.message}>

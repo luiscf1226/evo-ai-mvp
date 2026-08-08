@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
@@ -200,9 +201,7 @@ function NightReflectionContent() {
 
       <GlassCard style={styles.petCard} tone="lavender">
         <View style={styles.petMark}>
-          <AppText tone="inverse" variant="h2">
-            e
-          </AppText>
+          <OrbitPetImage mood="sleepy" size={48} />
         </View>
         <View style={styles.petCopy}>
           <AppText variant="bodyStrong">Cuéntame qué avanzó y qué se hizo pesado.</AppText>
@@ -394,7 +393,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.round,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.lavenderSoft,
   },
   petCopy: { flex: 1, gap: spacing.xxs },
   form: { gap: spacing.md },

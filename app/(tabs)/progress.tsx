@@ -3,13 +3,14 @@ import { useQuery } from 'convex/react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
+import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { mapBackendMoodToOrbitMood, type BackendPetMood } from '@/lib/pet/orbit-mood';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 const avatarArtwork: ImageSource = require('../../assets/mvp/evo-ai-non-human-avatar-options.png');
-const petArtwork: ImageSource = require('../../assets/mvp/evo-ai-pet-final-reference.png');
 
 const rewardRequirementLabels = {
   challenge: 'Desafío',
@@ -56,6 +57,7 @@ function ProgressContent() {
   const message = `Te faltan ${progress.xpToNextLevel} XP para subir de nivel${
     nextReward ? ` y desbloquear ${nextReward.item.name}` : ''
   }.`;
+  const orbitMood = mapBackendMoodToOrbitMood(pet.mood as BackendPetMood);
 
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="lavender">
@@ -130,10 +132,9 @@ function ProgressContent() {
           <AppText tone="mint" variant="overline">
             PET
           </AppText>
-          <Image
+          <OrbitPetImage
             accessibilityLabel={`${pet.name}, tu pet companion`}
-            contentFit="contain"
-            source={petArtwork}
+            mood={orbitMood}
             style={styles.evolutionImage}
           />
           <AppText variant="bodyStrong">{pet.name}</AppText>

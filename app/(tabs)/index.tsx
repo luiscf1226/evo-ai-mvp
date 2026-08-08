@@ -12,9 +12,8 @@ import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/compone
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
+import { getOrbitMoodAsset, resolveHomeOrbitMood, type BackendPetMood } from '@/lib/pet/orbit-mood';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
-
-const petArtwork = require('../../assets/mvp/evo-ai-home-hero.png');
 
 const missionTones = ['mint', 'lavender', 'coral'] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -94,6 +93,13 @@ function HomeContent() {
   const xpPercent =
     xpLevelTotal > 0 ? Math.round((home.progress.xpIntoLevel / xpLevelTotal) * 100) : 100;
   const hasMissions = visibleMissions.length > 0;
+  const celebrating = feedback?.message.includes('celebra') ?? false;
+  const orbitMood = resolveHomeOrbitMood({
+    backendMood: home.pet.mood as BackendPetMood,
+    celebrating,
+    hasMissions,
+  });
+  const petArtwork = getOrbitMoodAsset(orbitMood);
 
   const runMissionAction = async (action: MissionAction) => {
     if (!selectedMission || pendingAction) return;

@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { isConvexConfigured } from '@/components/providers';
+import { OrbitPetImage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
@@ -230,9 +231,7 @@ export default function SignInScreen() {
       </Pressable>
 
       <View style={styles.heading}>
-        <View style={styles.miniPet}>
-          <View style={styles.miniPetFace} />
-        </View>
+        <OrbitPetImage mood="greeting" size={76} style={styles.miniPet} />
         <AppText align="center" variant="display">
           Tu evolución te espera
         </AppText>
@@ -265,22 +264,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   miniPet: {
-    width: 76,
-    height: 76,
-    alignItems: 'center',
-    justifyContent: 'center',
     borderRadius: 38,
     backgroundColor: colors.lavenderSoft,
     borderWidth: 2,
     borderColor: colors.mint,
-  },
-  miniPetFace: {
-    width: 44,
-    height: 34,
-    borderRadius: 18,
-    backgroundColor: colors.white,
-    borderWidth: 5,
-    borderColor: colors.sky,
   },
   formCard: {
     gap: spacing.md,

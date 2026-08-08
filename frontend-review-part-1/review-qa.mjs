@@ -11,7 +11,9 @@ page.on('console', (message) => {
   if (message.type() === 'error') errors.push(message.text());
 });
 
-await page.goto('http://localhost:8090/index.html', { waitUntil: 'networkidle' });
+await page.goto('http://localhost:8090/frontend-review-part-1/index.html', {
+  waitUntil: 'networkidle',
+});
 const allCards = await page.locator('.card').count();
 if (allCards !== 51) throw new Error(`Expected 51 cards, found ${allCards}`);
 

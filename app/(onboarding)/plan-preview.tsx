@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useOnboardingDraft } from '@/components/onboarding';
+import { EvoLogoMark } from '@/components/brand';
+import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, LimitReachedModal } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
-
-const homeHero = require('@/assets/mvp/evo-ai-home-hero.png');
 
 const difficultyLabels = {
   easy: 'Fácil',
@@ -28,7 +27,7 @@ function GenerationLoading() {
     <AppScreen tone="lavender">
       <View style={styles.loadingScreen}>
         <View style={styles.loadingOrbit}>
-          <Image contentFit="cover" source={homeHero} style={styles.loadingImage} />
+          <OrbitPetImage contentFit="cover" mood="thinking" style={styles.loadingImage} />
         </View>
         <ActivityIndicator color={colors.navy} />
         <AppText align="center" variant="h1">
@@ -214,9 +213,7 @@ function PlanPreviewContent() {
             PLAN {preview.generationNumber} · LISTO
           </AppText>
         </View>
-        <View style={styles.brandMark}>
-          <AppText variant="bodyStrong">e</AppText>
-        </View>
+        <EvoLogoMark size={40} style={styles.brandMark} />
       </View>
 
       <View style={styles.heading}>
@@ -229,11 +226,10 @@ function PlanPreviewContent() {
       </View>
 
       <GlassCard padded={false} style={styles.orbitCard}>
-        <Image
+        <OrbitPetImage
           accessibilityLabel="Orbit presentando tu primer plan"
           contentFit="cover"
-          contentPosition="center"
-          source={homeHero}
+          mood="greeting"
           style={styles.orbitImage}
         />
         <View style={styles.orbitMessage}>
@@ -437,12 +433,7 @@ const styles = StyleSheet.create({
   },
   readyDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.lavender },
   brandMark: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: colors.mint,
+    overflow: 'hidden',
   },
   heading: { alignItems: 'center', gap: spacing.sm },
   orbitCard: { minHeight: 310, backgroundColor: colors.surface },
