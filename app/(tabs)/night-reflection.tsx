@@ -309,10 +309,7 @@ function NightReflectionContent() {
           <AppButton label="Volver a Home" onPress={() => router.back()} variant="navy" />
           <AppButton
             label="Ver planes"
-            onPress={() => {
-              trackEvent('paywall_viewed', { source: 'checkin_limit' });
-              router.push(paywallHref('checkin-limit'));
-            }}
+            onPress={() => router.push(paywallHref('checkin-limit'))}
             variant="secondary"
           />
         </GlassCard>

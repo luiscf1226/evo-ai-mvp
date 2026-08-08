@@ -215,10 +215,13 @@ export const applyRevenueCatWebhook = internalMutation({
       purchasedAtMs: event.purchased_at_ms,
       store: event.store,
       eventType: event.type,
+      eventId: event.id,
+      eventTimestampMs: event.event_timestamp_ms,
     });
 
     return {
-      applied: true,
+      applied: result.applied,
+      reason: result.applied ? undefined : result.reason,
       plan: result.plan,
       status: result.status,
     };

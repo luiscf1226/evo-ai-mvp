@@ -3,6 +3,7 @@ import { httpRouter } from 'convex/server';
 import { internal } from './_generated/api';
 import { httpAction } from './_generated/server';
 import { auth } from './auth';
+import { timingSafeEqual } from './lib/timingSafeEqual';
 
 const http = httpRouter();
 
@@ -21,8 +22,8 @@ http.route({
       return new Response('RevenueCat webhook is not configured', { status: 503 });
     }
 
-    const authorization = request.headers.get('Authorization');
-    if (authorization !== secret) {
+    const authorization = request.headers.get('Authorization') ?? '';
+    if (!timingSafeEqual(authorization, secret)) {
       return new Response('Unauthorized', { status: 401 });
     }
 

@@ -43,6 +43,13 @@ export const modules = {
   './goals.ts': async () => goalsModule,
   './health.ts': async () => healthModule,
   './home.ts': async () => homeModule,
+  // Lazy `require` (not static-imported like the rest, and not `import()` — Jest's CJS
+  // transform needs --experimental-vm-modules for real dynamic import) — http.ts pulls in
+  // auth.ts's full provider chain (lucia et al.), which is expensive to load. A static
+  // import here would pay that cost in every test file that imports this harness, not just
+  // the ones calling `t.fetch`.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  './http.ts': async () => require('../../convex/http'),
   './missions.ts': async () => missionsModule,
   './onboarding.ts': async () => onboardingModule,
   './notifications.ts': async () => notificationsModule,

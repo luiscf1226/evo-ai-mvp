@@ -42,6 +42,17 @@ function isPaywallReason(value: string): value is PaywallReason {
   return Object.hasOwn(reasonCopy, value);
 }
 
+/** Maps the route's hyphenated `reason` to the analytics event's underscored `source`. */
+const reasonToSource: Record<
+  PaywallReason,
+  'plan_item' | 'ai_limit' | 'checkin_limit' | 'friend_challenge'
+> = {
+  'plan-item': 'plan_item',
+  'ai-limit': 'ai_limit',
+  'checkin-limit': 'checkin_limit',
+  'friend-challenge': 'friend_challenge',
+};
+
 function PaywallLoading() {
   return (
     <AppScreen tone="lavender">
@@ -83,6 +94,10 @@ function PaywallContent() {
       cancelled = true;
     };
   }, [appUserId]);
+
+  useEffect(() => {
+    trackEvent('paywall_viewed', { source: reason ? reasonToSource[reason] : 'profile' });
+  }, [reason]);
 
   const resetCopy = useMemo(() => {
     if (!needsResetDate || !usageSummary) return null;

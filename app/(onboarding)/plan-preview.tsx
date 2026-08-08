@@ -5,6 +5,7 @@ import { useAction, useMutation, useQuery } from 'convex/react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useOnboardingDraft } from '@/components/onboarding';
+import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, LimitReachedModal } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
@@ -41,7 +42,7 @@ function GenerationLoading() {
   );
 }
 
-export default function PlanPreviewScreen() {
+function PlanPreviewContent() {
   const router = useRouter();
   const { draftGoalId, setStep } = useOnboardingDraft();
   const preview = useQuery(api.planPreviewStore.getLatestPreview);
@@ -381,13 +382,25 @@ export default function PlanPreviewScreen() {
         onClose={() => setShowLimitModal(false)}
         onUpgrade={() => {
           setShowLimitModal(false);
-          trackEvent('paywall_viewed', { source: 'ai_limit' });
           router.push(paywallHref('ai-limit'));
         }}
         title="Ya usaste tu regeneración disponible"
         visible={showLimitModal}
       />
     </AppScreen>
+  );
+}
+
+export default function PlanPreviewScreen() {
+  return (
+    <ScreenErrorBoundary
+      message="No pudimos cargar la vista previa del plan. Revisa tu conexión e inténtalo otra vez."
+      reportOperation="plan_activation"
+      title="El plan se tomó una pausa"
+      tone="lavender"
+    >
+      {(retryKey) => <PlanPreviewContent key={retryKey} />}
+    </ScreenErrorBoundary>
   );
 }
 

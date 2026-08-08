@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import PaywallScreen from '../../../app/(tabs)/paywall';
+import { trackEvent as mockTrackEvent } from '@/lib/observability/analytics';
 
 const mockBack = jest.fn();
 const mockUseQuery = jest.fn();
@@ -208,6 +209,28 @@ describe('PaywallScreen', () => {
     await flushOfferings();
     expect(screen.queryByText('Alcanzaste tu límite de mensajes con Evo.')).toBeNull();
     expect(screen.queryByText('Ese artículo pertenece a un plan superior.')).toBeNull();
+  });
+
+  it('fires paywall_viewed with source "profile" when there is no reason param', async () => {
+    render(<PaywallScreen />);
+    await flushOfferings();
+    expect(mockTrackEvent).toHaveBeenCalledWith('paywall_viewed', { source: 'profile' });
+  });
+
+  it.each([
+    ['ai-limit', 'ai_limit'],
+    ['checkin-limit', 'checkin_limit'],
+    ['plan-item', 'plan_item'],
+    ['friend-challenge', 'friend_challenge'],
+  ] as const)('fires paywall_viewed with source "%s" -> "%s"', async (reason, source) => {
+    mockSearchParams = { reason };
+    mockUseQuery.mockReset().mockImplementation(() => {
+      const values = [catalog, entitlements, session, undefined];
+      return values[mockQueryCall++ % values.length];
+    });
+    render(<PaywallScreen />);
+    await flushOfferings();
+    expect(mockTrackEvent).toHaveBeenCalledWith('paywall_viewed', { source });
   });
 
   it('navigates back when Volver is pressed', async () => {
