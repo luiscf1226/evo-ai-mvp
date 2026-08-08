@@ -22,7 +22,10 @@ export async function joinWaitlist(
   const honeypot = formData.get('website');
 
   if (typeof honeypot === 'string' && honeypot.length > 0) {
-    return { status: 'success', message: '¡Listo! Te avisaremos cuando Evo AI esté disponible.' };
+    return {
+      status: 'success',
+      message: '¡Listo! Pronto darás el siguiente salto con Evo AI.',
+    };
   }
 
   if (typeof emailValue !== 'string' || emailValue.length > 254 || !consent) {
@@ -43,7 +46,10 @@ export async function joinWaitlist(
   try {
     const convex = new ConvexHttpClient(convexUrl);
     await convex.mutation(api.waitlist.join, { email, consent: true });
-    return { status: 'success', message: '¡Estás dentro! Te avisaremos antes del lanzamiento.' };
+    return {
+      status: 'success',
+      message: '¡Estás dentro! Prepárate para mejorar y superar tu siguiente nivel.',
+    };
   } catch {
     console.error('waitlist_signup_failed');
     return { status: 'error', message: 'No pudimos registrarte ahora. Inténtalo de nuevo.' };
