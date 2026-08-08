@@ -8,6 +8,8 @@ import {
   assertUsageWithinLimit,
   getCurrentPlan,
   getPlanLimits,
+  isPlanUpgrade,
+  planRank,
   requireEntitlement,
   resolveAIModel,
 } from './entitlements';
@@ -39,6 +41,14 @@ function expectCode(callback: () => unknown, code: string) {
 }
 
 describe('entitlements', () => {
+  it('orders plan tiers for upgrade checks', () => {
+    expect(planRank('free')).toBeLessThan(planRank('pro'));
+    expect(planRank('pro')).toBeLessThan(planRank('max'));
+    expect(isPlanUpgrade('free', 'pro')).toBe(true);
+    expect(isPlanUpgrade('pro', 'free')).toBe(false);
+    expect(isPlanUpgrade('max', 'max')).toBe(false);
+  });
+
   it('returns the complete quota matrix for each plan', () => {
     expect(getPlanLimits('free')).toBe(PLAN_LIMITS.free);
     expect(getPlanLimits('pro').aiActions).toMatchObject({ allowance: 120, period: 'month' });

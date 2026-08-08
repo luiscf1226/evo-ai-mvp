@@ -1,6 +1,6 @@
 import type { Id } from '../_generated/dataModel';
 import type { MutationCtx } from '../_generated/server';
-import type { Plan } from '../lib/entitlements';
+import { isPlanUpgrade, type Plan } from '../lib/entitlements';
 
 export const REVENUECAT_ENTITLEMENTS = {
   pro: 'pro',
@@ -21,6 +21,8 @@ export type SubscriptionSyncInput = {
   eventId?: string;
   eventTimestampMs?: number;
   now?: number;
+  /** Webhook events may elevate plan; client snapshots may only refresh or downgrade. */
+  source?: 'webhook' | 'client';
 };
 
 /** Existing per-user webhook watermark, read before applying a new event. */
@@ -95,7 +97,8 @@ export function resolveSyncedSubscription(input: SubscriptionSyncInput) {
   };
 }
 
-export type RevenueCatSkipReason = 'duplicate_event' | 'stale_event' | 'unknown_entitlement';
+export type RevenueCatSkipReason =
+  'duplicate_event' | 'stale_event' | 'unknown_entitlement' | 'client_upgrade_blocked';
 
 export type RevenueCatSyncDecision =
   | { apply: true; patch: ReturnType<typeof resolveSyncedSubscription> }
@@ -134,6 +137,20 @@ export async function applySubscriptionSync(ctx: MutationCtx, input: Subscriptio
     .query('subscriptions')
     .withIndex('by_userId', (queryBuilder) => queryBuilder.eq('userId', input.userId))
     .unique();
+
+  if (input.source === 'client') {
+    const currentPlan = existing?.plan ?? ('free' as const);
+    const incomingPlan = planFromEntitlementIds(input.entitlementIds);
+    if (isPlanUpgrade(currentPlan, incomingPlan)) {
+      return {
+        subscriptionId: existing?._id,
+        plan: currentPlan,
+        status: existing?.status ?? ('active' as const),
+        applied: false as const,
+        reason: 'client_upgrade_blocked' as const,
+      };
+    }
+  }
 
   const decision = evaluateRevenueCatSync(input, existing);
 

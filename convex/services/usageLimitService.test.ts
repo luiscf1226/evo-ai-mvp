@@ -7,6 +7,7 @@ import {
   canEarnCoins,
   canRegeneratePlan,
   canUseAI,
+  getAIBurstLimitPerMinute,
   getAIActionCreditCost,
   getUsageSummaryForUser,
 } from './usageLimitService';
@@ -20,6 +21,13 @@ type Row = Record<string, unknown>;
 function context(tables: Record<string, Row[]> = {}) {
   return {
     db: {
+      get: async (id: unknown) => {
+        for (const rows of Object.values(tables)) {
+          const match = rows.find((row) => row._id === id);
+          if (match) return match;
+        }
+        return { _id: userId, createdAt: now - 48 * 60 * 60 * 1000 };
+      },
       query: (table: string) => ({
         withIndex: (_index: string, buildRange: (range: unknown) => unknown) => {
           const predicates: ((row: Row) => boolean)[] = [];
@@ -317,5 +325,22 @@ describe('coin and summary limits', () => {
       aiRemaining: 1,
       period: 'month',
     });
+  });
+});
+
+describe('AI burst rate limits', () => {
+  const originalBurst = process.env.AI_BURST_LIMIT_PER_MINUTE;
+  const originalNewBurst = process.env.AI_BURST_LIMIT_NEW_ACCOUNT_PER_MINUTE;
+
+  afterEach(() => {
+    if (originalBurst === undefined) delete process.env.AI_BURST_LIMIT_PER_MINUTE;
+    else process.env.AI_BURST_LIMIT_PER_MINUTE = originalBurst;
+    if (originalNewBurst === undefined) delete process.env.AI_BURST_LIMIT_NEW_ACCOUNT_PER_MINUTE;
+    else process.env.AI_BURST_LIMIT_NEW_ACCOUNT_PER_MINUTE = originalNewBurst;
+  });
+
+  it('uses a stricter default burst limit for young accounts', () => {
+    expect(getAIBurstLimitPerMinute(false)).toBe(20);
+    expect(getAIBurstLimitPerMinute(true)).toBe(5);
   });
 });

@@ -4,6 +4,20 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 
 export type Plan = 'free' | 'pro' | 'max';
+
+const PLAN_RANK: Record<Plan, number> = {
+  free: 0,
+  pro: 1,
+  max: 2,
+};
+
+export function planRank(plan: Plan): number {
+  return PLAN_RANK[plan];
+}
+
+export function isPlanUpgrade(from: Plan, to: Plan): boolean {
+  return planRank(to) > planRank(from);
+}
 export type EntitlementPeriod = 'concurrent' | 'day' | 'week' | 'month' | 'goal';
 
 export type EntitlementQuota = {

@@ -407,6 +407,7 @@ function extractConvexCode(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   for (const code of [
     'AI_CREDIT_LIMIT_REACHED',
+    'AI_RATE_LIMIT_EXCEEDED',
     'ACTION_LIMIT_REACHED',
     'GOAL_ID_REQUIRED',
     'INVALID_REQUEST_ID',
@@ -429,7 +430,10 @@ function controlledFailure(
   }
 
   const code = extractConvexCode(error);
-  const limitReached = code === 'AI_CREDIT_LIMIT_REACHED' || code === 'ACTION_LIMIT_REACHED';
+  const limitReached =
+    code === 'AI_CREDIT_LIMIT_REACHED' ||
+    code === 'AI_RATE_LIMIT_EXCEEDED' ||
+    code === 'ACTION_LIMIT_REACHED';
   return {
     ok: false,
     error: {
