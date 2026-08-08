@@ -1,9 +1,14 @@
+import { execFile } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
-const root = path.resolve('frontend-review-part-1');
-const captures = JSON.parse(await readFile(path.join(root, 'captures.json'), 'utf8'));
+const execFileAsync = promisify(execFile);
+const repoRoot = path.resolve('.');
+const root = path.join(repoRoot, 'frontend-review-part-1');
+const capturesPath = path.join(root, 'captures.json');
 const htmlPath = path.join(root, 'index.html');
+const captures = JSON.parse(await readFile(capturesPath, 'utf8'));
 const html = await readFile(htmlPath, 'utf8');
 
 const screensArray = captures
@@ -20,6 +25,8 @@ if (!pattern.test(html)) {
   throw new Error('Could not locate screens array in index.html');
 }
 
-const updated = html.replace(pattern, replacement);
-await writeFile(htmlPath, updated);
-console.log(`Synced ${captures.length} screens into index.html`);
+await writeFile(htmlPath, html.replace(pattern, replacement));
+await execFileAsync('npx', ['prettier', '--write', capturesPath, htmlPath], {
+  cwd: repoRoot,
+});
+console.log(`Synced ${captures.length} screens into index.html and formatted review artifacts`);

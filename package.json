@@ -33,6 +33,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "review:capture": "node frontend-review-part-1/capture.mjs && node frontend-review-part-1/sync-html.mjs",
+    "review:qa": "node frontend-review-part-1/review-qa.mjs",
     "expo:doctor": "expo-doctor",
     "expo:export": "expo export --platform all --output-dir dist",
     "security:secrets": "node scripts/verify-release-secrets.mjs",

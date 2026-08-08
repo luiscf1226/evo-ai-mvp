@@ -478,7 +478,7 @@ try {
     'Mensaje contextual desde un reto social bloqueado.',
   );
 
-  await writeFile(path.join(root, 'captures.json'), JSON.stringify(captures, null, 2));
+  await writeFile(path.join(root, 'captures.json'), `${JSON.stringify(captures, null, 2)}\n`);
   console.log(`complete: ${captures.length} screenshots`);
 } finally {
   await browser.close();
