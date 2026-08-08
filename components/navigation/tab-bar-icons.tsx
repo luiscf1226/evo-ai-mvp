@@ -13,7 +13,7 @@ type TabBarIconProps = {
 
 const SIZE = 24;
 
-function strokeWidth(focused: boolean) {
+function strokeWidth(focused?: boolean) {
   return focused ? 2.25 : 1.85;
 }
 

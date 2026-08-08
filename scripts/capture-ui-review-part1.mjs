@@ -41,14 +41,6 @@ async function clickTab(page, name) {
   await page.getByRole('tab', { name }).click();
 }
 
-async function openProfileNav(page, title) {
-  await page.getByRole('tab', { name: 'Perfil' }).click();
-  await waitForText(page, 'Guardar preferencias', 15000);
-  const row = page.getByRole('button', { name: title });
-  await row.scrollIntoViewIfNeeded();
-  await row.click();
-}
-
 async function goto(page, pathSuffix) {
   await page.goto(`${BASE_URL}${pathSuffix}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);

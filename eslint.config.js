@@ -7,6 +7,13 @@ module.exports = defineConfig([
   expoConfig,
   prettierConfig,
   {
-    ignores: ['dist/*', '.expo/*', 'node_modules/*', 'convex/_generated/*'],
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      'node_modules/*',
+      'convex/_generated/*',
+      'scripts/**/*.mjs',
+      'frontend-review-part-1/**/*.mjs',
+    ],
   },
 ]);

@@ -1,559 +1,972 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Evo AI MVP — UI/UX Review Part 1</title>
-  <style>
-    :root {
-      --bg: #f4f7fb;
-      --surface: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #1e3a5f;
-      --mint: #d7f5ea;
-      --border: #e2e8f0;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-    header.hero {
-      background: linear-gradient(135deg, #d7f5ea 0%, #e8e4ff 50%, #dbeafe 100%);
-      padding: 2.5rem 1.5rem;
-      border-bottom: 1px solid var(--border);
-    }
-    header.hero h1 { margin: 0 0 0.5rem; font-size: 1.75rem; }
-    header.hero p { margin: 0.25rem 0; color: var(--muted); max-width: 70ch; }
-    .meta { font-size: 0.875rem; }
-    .layout {
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 0;
-      align-items: start;
-    }
-    nav.toc {
-      position: sticky;
-      top: 0;
-      max-height: 100vh;
-      overflow: auto;
-      padding: 1.25rem;
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-    }
-    nav.toc h2 { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-    nav.toc ul { list-style: none; padding: 0; margin: 0; }
-    nav.toc li { margin: 0.35rem 0; font-size: 0.8125rem; }
-    nav.toc a { color: var(--accent); text-decoration: none; }
-    nav.toc a:hover { text-decoration: underline; }
-    .toc-flow { color: var(--muted); }
-    main { padding: 1.5rem; }
-    .flow-section { margin-bottom: 2.5rem; }
-    .flow-section > h2 {
-      font-size: 1.25rem;
-      margin: 0 0 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid var(--mint);
-    }
-    .screen-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 1.25rem;
-    }
-    .screen-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
-    }
-    .screen-card header {
-      padding: 0.875rem 1rem;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      gap: 0.75rem;
-      align-items: baseline;
-    }
-    .screen-num {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .screen-card h3 { margin: 0; font-size: 1rem; }
-    figure { margin: 0; }
-    figure img {
-      display: block;
-      width: 100%;
-      height: auto;
-      background: #111;
-    }
-    figcaption {
-      padding: 0.875rem 1rem;
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-      nav.toc { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
-    }
-  </style>
-</head>
-<body>
-  <header class="hero">
-    <h1>Evo AI MVP — Front End Review Part 1</h1>
-    <p>Complete walkthrough of every screen and user flow captured locally on an iPhone 12 Pro viewport (390×844). No invented screens — only what exists in the running app.</p>
-    <p class="meta">Generated: 2026-08-08T17:55:11.850Z · Base URL: http://127.0.0.1:8081 · Test account: ui-review-1786211543488@evo-ai.test</p>
-    <p class="meta">35 screens · 5 flows</p>
-  </header>
-  <div class="layout">
-    <nav class="toc">
-      <h2>Table of contents</h2>
-      <ul><li><a href="#auth-welcome"><span class="toc-flow">1. Authentication</span> — Welcome / Bienvenida</a></li>
-<li><a href="#auth-signin"><span class="toc-flow">1. Authentication</span> — Sign In — Ingresar</a></li>
-<li><a href="#auth-forgot-password-info"><span class="toc-flow">1. Authentication</span> — Sign In — Forgot password info</a></li>
-<li><a href="#auth-signup"><span class="toc-flow">1. Authentication</span> — Sign Up — Crear cuenta</a></li>
-<li><a href="#onboarding-step1-welcome"><span class="toc-flow">2. Onboarding</span> — Onboarding Step 1 — Orbit welcome</a></li>
-<li><a href="#onboarding-step2-areas"><span class="toc-flow">2. Onboarding</span> — Onboarding Step 2 — Growth areas</a></li>
-<li><a href="#onboarding-step3-goal"><span class="toc-flow">2. Onboarding</span> — Onboarding Step 3 — Goal capture</a></li>
-<li><a href="#onboarding-step3-voice-info"><span class="toc-flow">2. Onboarding</span> — Onboarding Step 3 — Voice placeholder info</a></li>
-<li><a href="#onboarding-step4-pet"><span class="toc-flow">2. Onboarding</span> — Onboarding Step 4 — Pet selection</a></li>
-<li><a href="#onboarding-step5-avatar"><span class="toc-flow">2. Onboarding</span> — Onboarding Step 5 — Avatar selection</a></li>
-<li><a href="#onboarding-generating"><span class="toc-flow">2. Onboarding</span> — Onboarding — Plan generating</a></li>
-<li><a href="#onboarding-plan-preview"><span class="toc-flow">2. Onboarding</span> — Onboarding — Plan preview</a></li>
-<li><a href="#onboarding-plan-regenerated"><span class="toc-flow">2. Onboarding</span> — Onboarding — Plan regenerated</a></li>
-<li><a href="#tab-home"><span class="toc-flow">3. Main Tabs</span> — Home — Pet Mission Hub</a></li>
-<li><a href="#tab-home-mission-selected"><span class="toc-flow">3. Main Tabs</span> — Home — Mission selected</a></li>
-<li><a href="#tab-home-mission-completed"><span class="toc-flow">3. Main Tabs</span> — Home — Mission completed feedback</a></li>
-<li><a href="#tab-progress"><span class="toc-flow">3. Main Tabs</span> — Progress — Tu evolución</a></li>
-<li><a href="#tab-friends-search"><span class="toc-flow">3. Main Tabs</span> — Friends — Search active</a></li>
-<li><a href="#tab-friends"><span class="toc-flow">3. Main Tabs</span> — Friends — Amigos y retos</a></li>
-<li><a href="#friends-challenge-pro-modal"><span class="toc-flow">3. Main Tabs</span> — Friends — Pro challenge modal</a></li>
-<li><a href="#tab-profile"><span class="toc-flow">3. Main Tabs</span> — Profile — Perfil y preferencias</a></li>
-<li><a href="#tab-profile-dev-tools"><span class="toc-flow">3. Main Tabs</span> — Profile — Dev tools (development)</a></li>
-<li><a href="#sub-customization"><span class="toc-flow">4. Sub-screens</span> — Customization — Avatar & Pet</a></li>
-<li><a href="#sub-notification-settings"><span class="toc-flow">4. Sub-screens</span> — Notification Settings</a></li>
-<li><a href="#sub-privacy-settings"><span class="toc-flow">4. Sub-screens</span> — Privacy Settings</a></li>
-<li><a href="#sub-privacy-delete-modal"><span class="toc-flow">4. Sub-screens</span> — Privacy — Delete account modal</a></li>
-<li><a href="#sub-paywall-default"><span class="toc-flow">4. Sub-screens</span> — Paywall — Plans comparison</a></li>
-<li><a href="#sub-paywall-ai-limit"><span class="toc-flow">4. Sub-screens</span> — Paywall — AI limit reached</a></li>
-<li><a href="#sub-paywall-checkin-limit"><span class="toc-flow">4. Sub-screens</span> — Paywall — Check-in limit reached</a></li>
-<li><a href="#sub-paywall-plan-item"><span class="toc-flow">4. Sub-screens</span> — Paywall — Plan item locked</a></li>
-<li><a href="#sub-paywall-friend-challenge"><span class="toc-flow">4. Sub-screens</span> — Paywall — Friend challenge locked</a></li>
-<li><a href="#sub-coach"><span class="toc-flow">4. Sub-screens</span> — Coach — Hablar con Evo</a></li>
-<li><a href="#sub-morning-checkin"><span class="toc-flow">4. Sub-screens</span> — Morning Check-in</a></li>
-<li><a href="#sub-night-reflection"><span class="toc-flow">4. Sub-screens</span> — Night Reflection</a></li>
-<li><a href="#system-404"><span class="toc-flow">5. System</span> — 404 — Route not found</a></li></ul>
-    </nav>
-    <main>
-      <section class="flow-section">
-        <h2>1. Authentication</h2>
-        <div class="screen-grid">
-        <article class="screen-card" id="auth-welcome">
-          <header>
-            <span class="screen-num">01-auth-welcome</span>
-            <h3>Welcome / Bienvenida</h3>
-          </header>
-          <figure>
-            <img src="screenshots/01-auth-welcome.png" alt="Welcome / Bienvenida" loading="lazy" />
-            <figcaption>Landing screen with Evo AI branding, pet hero, and primary CTA “Comenzar mi evolución”.</figcaption>
-          </figure>
-        </article>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Evo AI MVP — UI/UX Review Part 1</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #1e3a5f;
+        --mint: #d7f5ea;
+        --border: #e2e8f0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      header.hero {
+        background: linear-gradient(135deg, #d7f5ea 0%, #e8e4ff 50%, #dbeafe 100%);
+        padding: 2.5rem 1.5rem;
+        border-bottom: 1px solid var(--border);
+      }
+      header.hero h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.75rem;
+      }
+      header.hero p {
+        margin: 0.25rem 0;
+        color: var(--muted);
+        max-width: 70ch;
+      }
+      .meta {
+        font-size: 0.875rem;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 0;
+        align-items: start;
+      }
+      nav.toc {
+        position: sticky;
+        top: 0;
+        max-height: 100vh;
+        overflow: auto;
+        padding: 1.25rem;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+      }
+      nav.toc h2 {
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+      }
+      nav.toc ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      nav.toc li {
+        margin: 0.35rem 0;
+        font-size: 0.8125rem;
+      }
+      nav.toc a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      nav.toc a:hover {
+        text-decoration: underline;
+      }
+      .toc-flow {
+        color: var(--muted);
+      }
+      main {
+        padding: 1.5rem;
+      }
+      .flow-section {
+        margin-bottom: 2.5rem;
+      }
+      .flow-section > h2 {
+        font-size: 1.25rem;
+        margin: 0 0 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--mint);
+      }
+      .screen-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 1.25rem;
+      }
+      .screen-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      }
+      .screen-card header {
+        padding: 0.875rem 1rem;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 0.75rem;
+        align-items: baseline;
+      }
+      .screen-num {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .screen-card h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+      figure {
+        margin: 0;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #111;
+      }
+      figcaption {
+        padding: 0.875rem 1rem;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        nav.toc {
+          position: static;
+          max-height: none;
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <h1>Evo AI MVP — Front End Review Part 1</h1>
+      <p>
+        Complete walkthrough of every screen and user flow captured locally on an iPhone 12 Pro
+        viewport (390×844). No invented screens — only what exists in the running app.
+      </p>
+      <p class="meta">
+        Generated: 2026-08-08T17:55:11.850Z · Base URL: http://127.0.0.1:8081 · Test account:
+        ui-review-1786211543488@evo-ai.test
+      </p>
+      <p class="meta">35 screens · 5 flows</p>
+    </header>
+    <div class="layout">
+      <nav class="toc">
+        <h2>Table of contents</h2>
+        <ul>
+          <li>
+            <a href="#auth-welcome"
+              ><span class="toc-flow">1. Authentication</span> — Welcome / Bienvenida</a
+            >
+          </li>
+          <li>
+            <a href="#auth-signin"
+              ><span class="toc-flow">1. Authentication</span> — Sign In — Ingresar</a
+            >
+          </li>
+          <li>
+            <a href="#auth-forgot-password-info"
+              ><span class="toc-flow">1. Authentication</span> — Sign In — Forgot password info</a
+            >
+          </li>
+          <li>
+            <a href="#auth-signup"
+              ><span class="toc-flow">1. Authentication</span> — Sign Up — Crear cuenta</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-step1-welcome"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding Step 1 — Orbit welcome</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-step2-areas"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding Step 2 — Growth areas</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-step3-goal"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding Step 3 — Goal capture</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-step3-voice-info"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding Step 3 — Voice placeholder
+              info</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-step4-pet"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding Step 4 — Pet selection</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-step5-avatar"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding Step 5 — Avatar selection</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-generating"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding — Plan generating</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-plan-preview"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding — Plan preview</a
+            >
+          </li>
+          <li>
+            <a href="#onboarding-plan-regenerated"
+              ><span class="toc-flow">2. Onboarding</span> — Onboarding — Plan regenerated</a
+            >
+          </li>
+          <li>
+            <a href="#tab-home"
+              ><span class="toc-flow">3. Main Tabs</span> — Home — Pet Mission Hub</a
+            >
+          </li>
+          <li>
+            <a href="#tab-home-mission-selected"
+              ><span class="toc-flow">3. Main Tabs</span> — Home — Mission selected</a
+            >
+          </li>
+          <li>
+            <a href="#tab-home-mission-completed"
+              ><span class="toc-flow">3. Main Tabs</span> — Home — Mission completed feedback</a
+            >
+          </li>
+          <li>
+            <a href="#tab-progress"
+              ><span class="toc-flow">3. Main Tabs</span> — Progress — Tu evolución</a
+            >
+          </li>
+          <li>
+            <a href="#tab-friends-search"
+              ><span class="toc-flow">3. Main Tabs</span> — Friends — Search active</a
+            >
+          </li>
+          <li>
+            <a href="#tab-friends"
+              ><span class="toc-flow">3. Main Tabs</span> — Friends — Amigos y retos</a
+            >
+          </li>
+          <li>
+            <a href="#friends-challenge-pro-modal"
+              ><span class="toc-flow">3. Main Tabs</span> — Friends — Pro challenge modal</a
+            >
+          </li>
+          <li>
+            <a href="#tab-profile"
+              ><span class="toc-flow">3. Main Tabs</span> — Profile — Perfil y preferencias</a
+            >
+          </li>
+          <li>
+            <a href="#tab-profile-dev-tools"
+              ><span class="toc-flow">3. Main Tabs</span> — Profile — Dev tools (development)</a
+            >
+          </li>
+          <li>
+            <a href="#sub-customization"
+              ><span class="toc-flow">4. Sub-screens</span> — Customization — Avatar & Pet</a
+            >
+          </li>
+          <li>
+            <a href="#sub-notification-settings"
+              ><span class="toc-flow">4. Sub-screens</span> — Notification Settings</a
+            >
+          </li>
+          <li>
+            <a href="#sub-privacy-settings"
+              ><span class="toc-flow">4. Sub-screens</span> — Privacy Settings</a
+            >
+          </li>
+          <li>
+            <a href="#sub-privacy-delete-modal"
+              ><span class="toc-flow">4. Sub-screens</span> — Privacy — Delete account modal</a
+            >
+          </li>
+          <li>
+            <a href="#sub-paywall-default"
+              ><span class="toc-flow">4. Sub-screens</span> — Paywall — Plans comparison</a
+            >
+          </li>
+          <li>
+            <a href="#sub-paywall-ai-limit"
+              ><span class="toc-flow">4. Sub-screens</span> — Paywall — AI limit reached</a
+            >
+          </li>
+          <li>
+            <a href="#sub-paywall-checkin-limit"
+              ><span class="toc-flow">4. Sub-screens</span> — Paywall — Check-in limit reached</a
+            >
+          </li>
+          <li>
+            <a href="#sub-paywall-plan-item"
+              ><span class="toc-flow">4. Sub-screens</span> — Paywall — Plan item locked</a
+            >
+          </li>
+          <li>
+            <a href="#sub-paywall-friend-challenge"
+              ><span class="toc-flow">4. Sub-screens</span> — Paywall — Friend challenge locked</a
+            >
+          </li>
+          <li>
+            <a href="#sub-coach"
+              ><span class="toc-flow">4. Sub-screens</span> — Coach — Hablar con Evo</a
+            >
+          </li>
+          <li>
+            <a href="#sub-morning-checkin"
+              ><span class="toc-flow">4. Sub-screens</span> — Morning Check-in</a
+            >
+          </li>
+          <li>
+            <a href="#sub-night-reflection"
+              ><span class="toc-flow">4. Sub-screens</span> — Night Reflection</a
+            >
+          </li>
+          <li>
+            <a href="#system-404"
+              ><span class="toc-flow">5. System</span> — 404 — Route not found</a
+            >
+          </li>
+        </ul>
+      </nav>
+      <main>
+        <section class="flow-section">
+          <h2>1. Authentication</h2>
+          <div class="screen-grid">
+            <article class="screen-card" id="auth-welcome">
+              <header>
+                <span class="screen-num">01-auth-welcome</span>
+                <h3>Welcome / Bienvenida</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/01-auth-welcome.png"
+                  alt="Welcome / Bienvenida"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Landing screen with Evo AI branding, pet hero, and primary CTA “Comenzar mi
+                  evolución”.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="auth-signin">
-          <header>
-            <span class="screen-num">02-auth-signin</span>
-            <h3>Sign In — Ingresar</h3>
-          </header>
-          <figure>
-            <img src="screenshots/02-auth-signin.png" alt="Sign In — Ingresar" loading="lazy" />
-            <figcaption>Password auth with segmented control on “Ingresar” tab: email, password, forgot-password link.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="auth-signin">
+              <header>
+                <span class="screen-num">02-auth-signin</span>
+                <h3>Sign In — Ingresar</h3>
+              </header>
+              <figure>
+                <img src="screenshots/02-auth-signin.png" alt="Sign In — Ingresar" loading="lazy" />
+                <figcaption>
+                  Password auth with segmented control on “Ingresar” tab: email, password,
+                  forgot-password link.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="auth-forgot-password-info">
-          <header>
-            <span class="screen-num">03-auth-forgot-password-info</span>
-            <h3>Sign In — Forgot password info</h3>
-          </header>
-          <figure>
-            <img src="screenshots/03-auth-forgot-password-info.png" alt="Sign In — Forgot password info" loading="lazy" />
-            <figcaption>Informational state when tapping “¿Olvidaste tu contraseña?” — recovery not yet enabled.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="auth-forgot-password-info">
+              <header>
+                <span class="screen-num">03-auth-forgot-password-info</span>
+                <h3>Sign In — Forgot password info</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/03-auth-forgot-password-info.png"
+                  alt="Sign In — Forgot password info"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Informational state when tapping “¿Olvidaste tu contraseña?” — recovery not yet
+                  enabled.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="auth-signup">
-          <header>
-            <span class="screen-num">04-auth-signup</span>
-            <h3>Sign Up — Crear cuenta</h3>
-          </header>
-          <figure>
-            <img src="screenshots/04-auth-signup.png" alt="Sign Up — Crear cuenta" loading="lazy" />
-            <figcaption>Account creation form with name, email, password fields and “Crear mi cuenta Free” CTA.</figcaption>
-          </figure>
-        </article></div>
-      </section>
+            <article class="screen-card" id="auth-signup">
+              <header>
+                <span class="screen-num">04-auth-signup</span>
+                <h3>Sign Up — Crear cuenta</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/04-auth-signup.png"
+                  alt="Sign Up — Crear cuenta"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Account creation form with name, email, password fields and “Crear mi cuenta Free”
+                  CTA.
+                </figcaption>
+              </figure>
+            </article>
+          </div>
+        </section>
 
-      <section class="flow-section">
-        <h2>2. Onboarding</h2>
-        <div class="screen-grid">
-        <article class="screen-card" id="onboarding-step1-welcome">
-          <header>
-            <span class="screen-num">05-onboarding-step1-welcome</span>
-            <h3>Onboarding Step 1 — Orbit welcome</h3>
-          </header>
-          <figure>
-            <img src="screenshots/05-onboarding-step1-welcome.png" alt="Onboarding Step 1 — Orbit welcome" loading="lazy" />
-            <figcaption>First onboarding step: Orbit introduces the journey (“Vamos a construir algo que sí puedas empezar”).</figcaption>
-          </figure>
-        </article>
+        <section class="flow-section">
+          <h2>2. Onboarding</h2>
+          <div class="screen-grid">
+            <article class="screen-card" id="onboarding-step1-welcome">
+              <header>
+                <span class="screen-num">05-onboarding-step1-welcome</span>
+                <h3>Onboarding Step 1 — Orbit welcome</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/05-onboarding-step1-welcome.png"
+                  alt="Onboarding Step 1 — Orbit welcome"
+                  loading="lazy"
+                />
+                <figcaption>
+                  First onboarding step: Orbit introduces the journey (“Vamos a construir algo que
+                  sí puedas empezar”).
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-step2-areas">
-          <header>
-            <span class="screen-num">06-onboarding-step2-areas</span>
-            <h3>Onboarding Step 2 — Growth areas</h3>
-          </header>
-          <figure>
-            <img src="screenshots/06-onboarding-step2-areas.png" alt="Onboarding Step 2 — Growth areas" loading="lazy" />
-            <figcaption>Select one or more growth areas: Salud, Carrera, Relaciones, Crecimiento personal.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-step2-areas">
+              <header>
+                <span class="screen-num">06-onboarding-step2-areas</span>
+                <h3>Onboarding Step 2 — Growth areas</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/06-onboarding-step2-areas.png"
+                  alt="Onboarding Step 2 — Growth areas"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Select one or more growth areas: Salud, Carrera, Relaciones, Crecimiento personal.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-step3-goal">
-          <header>
-            <span class="screen-num">07-onboarding-step3-goal</span>
-            <h3>Onboarding Step 3 — Goal capture</h3>
-          </header>
-          <figure>
-            <img src="screenshots/07-onboarding-step3-goal.png" alt="Onboarding Step 3 — Goal capture" loading="lazy" />
-            <figcaption>Free-text goal with quick prompts and voice placeholder (“Usar voz, próximamente”).</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-step3-goal">
+              <header>
+                <span class="screen-num">07-onboarding-step3-goal</span>
+                <h3>Onboarding Step 3 — Goal capture</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/07-onboarding-step3-goal.png"
+                  alt="Onboarding Step 3 — Goal capture"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Free-text goal with quick prompts and voice placeholder (“Usar voz,
+                  próximamente”).
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-step3-voice-info">
-          <header>
-            <span class="screen-num">08-onboarding-step3-voice-info</span>
-            <h3>Onboarding Step 3 — Voice placeholder info</h3>
-          </header>
-          <figure>
-            <img src="screenshots/08-onboarding-step3-voice-info.png" alt="Onboarding Step 3 — Voice placeholder info" loading="lazy" />
-            <figcaption>Informational state when tapping the voice input placeholder (not yet enabled).</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-step3-voice-info">
+              <header>
+                <span class="screen-num">08-onboarding-step3-voice-info</span>
+                <h3>Onboarding Step 3 — Voice placeholder info</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/08-onboarding-step3-voice-info.png"
+                  alt="Onboarding Step 3 — Voice placeholder info"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Informational state when tapping the voice input placeholder (not yet enabled).
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-step4-pet">
-          <header>
-            <span class="screen-num">09-onboarding-step4-pet</span>
-            <h3>Onboarding Step 4 — Pet selection</h3>
-          </header>
-          <figure>
-            <img src="screenshots/09-onboarding-step4-pet.png" alt="Onboarding Step 4 — Pet selection" loading="lazy" />
-            <figcaption>Choose Orbit variant: Calma, Enfoque, or Impulso.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-step4-pet">
+              <header>
+                <span class="screen-num">09-onboarding-step4-pet</span>
+                <h3>Onboarding Step 4 — Pet selection</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/09-onboarding-step4-pet.png"
+                  alt="Onboarding Step 4 — Pet selection"
+                  loading="lazy"
+                />
+                <figcaption>Choose Orbit variant: Calma, Enfoque, or Impulso.</figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-step5-avatar">
-          <header>
-            <span class="screen-num">10-onboarding-step5-avatar</span>
-            <h3>Onboarding Step 5 — Avatar selection</h3>
-          </header>
-          <figure>
-            <img src="screenshots/10-onboarding-step5-avatar.png" alt="Onboarding Step 5 — Avatar selection" loading="lazy" />
-            <figcaption>Choose non-human Evo avatar form: Menta, Azure, Cosmos, etc.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-step5-avatar">
+              <header>
+                <span class="screen-num">10-onboarding-step5-avatar</span>
+                <h3>Onboarding Step 5 — Avatar selection</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/10-onboarding-step5-avatar.png"
+                  alt="Onboarding Step 5 — Avatar selection"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Choose non-human Evo avatar form: Menta, Azure, Cosmos, etc.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-generating">
-          <header>
-            <span class="screen-num">11-onboarding-generating</span>
-            <h3>Onboarding — Plan generating</h3>
-          </header>
-          <figure>
-            <img src="screenshots/11-onboarding-generating.png" alt="Onboarding — Plan generating" loading="lazy" />
-            <figcaption>Loading state while AI generates the first plan.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-generating">
+              <header>
+                <span class="screen-num">11-onboarding-generating</span>
+                <h3>Onboarding — Plan generating</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/11-onboarding-generating.png"
+                  alt="Onboarding — Plan generating"
+                  loading="lazy"
+                />
+                <figcaption>Loading state while AI generates the first plan.</figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-plan-preview">
-          <header>
-            <span class="screen-num">12-onboarding-plan-preview</span>
-            <h3>Onboarding — Plan preview</h3>
-          </header>
-          <figure>
-            <img src="screenshots/12-onboarding-plan-preview.png" alt="Onboarding — Plan preview" loading="lazy" />
-            <figcaption>AI-generated plan with 3 missions, XP/coins, difficulty tags, and activate/regenerate actions.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="onboarding-plan-preview">
+              <header>
+                <span class="screen-num">12-onboarding-plan-preview</span>
+                <h3>Onboarding — Plan preview</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/12-onboarding-plan-preview.png"
+                  alt="Onboarding — Plan preview"
+                  loading="lazy"
+                />
+                <figcaption>
+                  AI-generated plan with 3 missions, XP/coins, difficulty tags, and
+                  activate/regenerate actions.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="onboarding-plan-regenerated">
-          <header>
-            <span class="screen-num">13-onboarding-plan-regenerated</span>
-            <h3>Onboarding — Plan regenerated</h3>
-          </header>
-          <figure>
-            <img src="screenshots/13-onboarding-plan-regenerated.png" alt="Onboarding — Plan regenerated" loading="lazy" />
-            <figcaption>Second AI plan option after tapping “Generar otra opción”.</figcaption>
-          </figure>
-        </article></div>
-      </section>
+            <article class="screen-card" id="onboarding-plan-regenerated">
+              <header>
+                <span class="screen-num">13-onboarding-plan-regenerated</span>
+                <h3>Onboarding — Plan regenerated</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/13-onboarding-plan-regenerated.png"
+                  alt="Onboarding — Plan regenerated"
+                  loading="lazy"
+                />
+                <figcaption>Second AI plan option after tapping “Generar otra opción”.</figcaption>
+              </figure>
+            </article>
+          </div>
+        </section>
 
-      <section class="flow-section">
-        <h2>3. Main Tabs</h2>
-        <div class="screen-grid">
-        <article class="screen-card" id="tab-home">
-          <header>
-            <span class="screen-num">14-tab-home</span>
-            <h3>Home — Pet Mission Hub</h3>
-          </header>
-          <figure>
-            <img src="screenshots/14-tab-home.png" alt="Home — Pet Mission Hub" loading="lazy" />
-            <figcaption>Central hub: pet, XP ring, missions, streak, goal progress, quick actions (Hablar con Evo, Check-in, Reflexión).</figcaption>
-          </figure>
-        </article>
+        <section class="flow-section">
+          <h2>3. Main Tabs</h2>
+          <div class="screen-grid">
+            <article class="screen-card" id="tab-home">
+              <header>
+                <span class="screen-num">14-tab-home</span>
+                <h3>Home — Pet Mission Hub</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/14-tab-home.png"
+                  alt="Home — Pet Mission Hub"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Central hub: pet, XP ring, missions, streak, goal progress, quick actions (Hablar
+                  con Evo, Check-in, Reflexión).
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-home-mission-selected">
-          <header>
-            <span class="screen-num">15-tab-home-mission-selected</span>
-            <h3>Home — Mission selected</h3>
-          </header>
-          <figure>
-            <img src="screenshots/15-tab-home-mission-selected.png" alt="Home — Mission selected" loading="lazy" />
-            <figcaption>Mission selected with action buttons: Completar misión, Mover a mañana, Eliminar.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="tab-home-mission-selected">
+              <header>
+                <span class="screen-num">15-tab-home-mission-selected</span>
+                <h3>Home — Mission selected</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/15-tab-home-mission-selected.png"
+                  alt="Home — Mission selected"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Mission selected with action buttons: Completar misión, Mover a mañana, Eliminar.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-home-mission-completed">
-          <header>
-            <span class="screen-num">16-tab-home-mission-completed</span>
-            <h3>Home — Mission completed feedback</h3>
-          </header>
-          <figure>
-            <img src="screenshots/16-tab-home-mission-completed.png" alt="Home — Mission completed feedback" loading="lazy" />
-            <figcaption>Celebration feedback after completing a mission: XP/coins earned and pet reaction.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="tab-home-mission-completed">
+              <header>
+                <span class="screen-num">16-tab-home-mission-completed</span>
+                <h3>Home — Mission completed feedback</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/16-tab-home-mission-completed.png"
+                  alt="Home — Mission completed feedback"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Celebration feedback after completing a mission: XP/coins earned and pet reaction.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-progress">
-          <header>
-            <span class="screen-num">17-tab-progress</span>
-            <h3>Progress — Tu evolución</h3>
-          </header>
-          <figure>
-            <img src="screenshots/17-tab-progress.png" alt="Progress — Tu evolución" loading="lazy" />
-            <figcaption>XP, level, coins, streak, badges, avatar/pet inventory, goal progress, unlockables.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="tab-progress">
+              <header>
+                <span class="screen-num">17-tab-progress</span>
+                <h3>Progress — Tu evolución</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/17-tab-progress.png"
+                  alt="Progress — Tu evolución"
+                  loading="lazy"
+                />
+                <figcaption>
+                  XP, level, coins, streak, badges, avatar/pet inventory, goal progress,
+                  unlockables.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-friends-search">
-          <header>
-            <span class="screen-num">18-tab-friends-search</span>
-            <h3>Friends — Search active</h3>
-          </header>
-          <figure>
-            <img src="screenshots/18-tab-friends-search.png" alt="Friends — Search active" loading="lazy" />
-            <figcaption>Friend search with active query (minimum 2 characters to search).</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="tab-friends-search">
+              <header>
+                <span class="screen-num">18-tab-friends-search</span>
+                <h3>Friends — Search active</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/18-tab-friends-search.png"
+                  alt="Friends — Search active"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Friend search with active query (minimum 2 characters to search).
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-friends">
-          <header>
-            <span class="screen-num">19-tab-friends</span>
-            <h3>Friends — Amigos y retos</h3>
-          </header>
-          <figure>
-            <img src="screenshots/19-tab-friends.png" alt="Friends — Amigos y retos" loading="lazy" />
-            <figcaption>Social tab: friends list, incoming requests, weekly leaderboard, invite/challenge actions.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="tab-friends">
+              <header>
+                <span class="screen-num">19-tab-friends</span>
+                <h3>Friends — Amigos y retos</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/19-tab-friends.png"
+                  alt="Friends — Amigos y retos"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Social tab: friends list, incoming requests, weekly leaderboard, invite/challenge
+                  actions.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="friends-challenge-pro-modal">
-          <header>
-            <span class="screen-num">20-friends-challenge-pro-modal</span>
-            <h3>Friends — Pro challenge modal</h3>
-          </header>
-          <figure>
-            <img src="screenshots/20-friends-challenge-pro-modal.png" alt="Friends — Pro challenge modal" loading="lazy" />
-            <figcaption>Upsell modal when Free users attempt to create a friend challenge.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="friends-challenge-pro-modal">
+              <header>
+                <span class="screen-num">20-friends-challenge-pro-modal</span>
+                <h3>Friends — Pro challenge modal</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/20-friends-challenge-pro-modal.png"
+                  alt="Friends — Pro challenge modal"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Upsell modal when Free users attempt to create a friend challenge.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-profile">
-          <header>
-            <span class="screen-num">21-tab-profile</span>
-            <h3>Profile — Perfil y preferencias</h3>
-          </header>
-          <figure>
-            <img src="screenshots/21-tab-profile.png" alt="Profile — Perfil y preferencias" loading="lazy" />
-            <figcaption>User profile: name, plan, usage quotas, intensity, schedule, navigation to sub-screens.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="tab-profile">
+              <header>
+                <span class="screen-num">21-tab-profile</span>
+                <h3>Profile — Perfil y preferencias</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/21-tab-profile.png"
+                  alt="Profile — Perfil y preferencias"
+                  loading="lazy"
+                />
+                <figcaption>
+                  User profile: name, plan, usage quotas, intensity, schedule, navigation to
+                  sub-screens.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="tab-profile-dev-tools">
-          <header>
-            <span class="screen-num">22-tab-profile-dev-tools</span>
-            <h3>Profile — Dev tools (development)</h3>
-          </header>
-          <figure>
-            <img src="screenshots/22-tab-profile-dev-tools.png" alt="Profile — Dev tools (development)" loading="lazy" />
-            <figcaption>Development-only plan override controls visible in __DEV__ builds.</figcaption>
-          </figure>
-        </article></div>
-      </section>
+            <article class="screen-card" id="tab-profile-dev-tools">
+              <header>
+                <span class="screen-num">22-tab-profile-dev-tools</span>
+                <h3>Profile — Dev tools (development)</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/22-tab-profile-dev-tools.png"
+                  alt="Profile — Dev tools (development)"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Development-only plan override controls visible in __DEV__ builds.
+                </figcaption>
+              </figure>
+            </article>
+          </div>
+        </section>
 
-      <section class="flow-section">
-        <h2>4. Sub-screens</h2>
-        <div class="screen-grid">
-        <article class="screen-card" id="sub-customization">
-          <header>
-            <span class="screen-num">23-sub-customization</span>
-            <h3>Customization — Avatar & Pet</h3>
-          </header>
-          <figure>
-            <img src="screenshots/23-sub-customization.png" alt="Customization — Avatar & Pet" loading="lazy" />
-            <figcaption>Avatar and pet wardrobe: equip items, preview, locked items with unlock requirements.</figcaption>
-          </figure>
-        </article>
+        <section class="flow-section">
+          <h2>4. Sub-screens</h2>
+          <div class="screen-grid">
+            <article class="screen-card" id="sub-customization">
+              <header>
+                <span class="screen-num">23-sub-customization</span>
+                <h3>Customization — Avatar & Pet</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/23-sub-customization.png"
+                  alt="Customization — Avatar & Pet"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Avatar and pet wardrobe: equip items, preview, locked items with unlock
+                  requirements.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-notification-settings">
-          <header>
-            <span class="screen-num">24-sub-notification-settings</span>
-            <h3>Notification Settings</h3>
-          </header>
-          <figure>
-            <img src="screenshots/24-sub-notification-settings.png" alt="Notification Settings" loading="lazy" />
-            <figcaption>Morning/night reminder toggles and notification preferences.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-notification-settings">
+              <header>
+                <span class="screen-num">24-sub-notification-settings</span>
+                <h3>Notification Settings</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/24-sub-notification-settings.png"
+                  alt="Notification Settings"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Morning/night reminder toggles and notification preferences.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-privacy-settings">
-          <header>
-            <span class="screen-num">25-sub-privacy-settings</span>
-            <h3>Privacy Settings</h3>
-          </header>
-          <figure>
-            <img src="screenshots/25-sub-privacy-settings.png" alt="Privacy Settings" loading="lazy" />
-            <figcaption>Profile visibility, leaderboard opt-in, data deletion, account deletion.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-privacy-settings">
+              <header>
+                <span class="screen-num">25-sub-privacy-settings</span>
+                <h3>Privacy Settings</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/25-sub-privacy-settings.png"
+                  alt="Privacy Settings"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Profile visibility, leaderboard opt-in, data deletion, account deletion.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-privacy-delete-modal">
-          <header>
-            <span class="screen-num">26-sub-privacy-delete-modal</span>
-            <h3>Privacy — Delete account modal</h3>
-          </header>
-          <figure>
-            <img src="screenshots/26-sub-privacy-delete-modal.png" alt="Privacy — Delete account modal" loading="lazy" />
-            <figcaption>Confirmation modal before permanent account deletion.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-privacy-delete-modal">
+              <header>
+                <span class="screen-num">26-sub-privacy-delete-modal</span>
+                <h3>Privacy — Delete account modal</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/26-sub-privacy-delete-modal.png"
+                  alt="Privacy — Delete account modal"
+                  loading="lazy"
+                />
+                <figcaption>Confirmation modal before permanent account deletion.</figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-paywall-default">
-          <header>
-            <span class="screen-num">27-sub-paywall-default</span>
-            <h3>Paywall — Plans comparison</h3>
-          </header>
-          <figure>
-            <img src="screenshots/27-sub-paywall-default.png" alt="Paywall — Plans comparison" loading="lazy" />
-            <figcaption>Free / Pro / Max plan comparison with feature limits and upgrade CTAs.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-paywall-default">
+              <header>
+                <span class="screen-num">27-sub-paywall-default</span>
+                <h3>Paywall — Plans comparison</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/27-sub-paywall-default.png"
+                  alt="Paywall — Plans comparison"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Free / Pro / Max plan comparison with feature limits and upgrade CTAs.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-paywall-ai-limit">
-          <header>
-            <span class="screen-num">28-sub-paywall-ai-limit</span>
-            <h3>Paywall — AI limit reached</h3>
-          </header>
-          <figure>
-            <img src="screenshots/28-sub-paywall-ai-limit.png" alt="Paywall — AI limit reached" loading="lazy" />
-            <figcaption>Contextual paywall opened with reason=ai-limit query param.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-paywall-ai-limit">
+              <header>
+                <span class="screen-num">28-sub-paywall-ai-limit</span>
+                <h3>Paywall — AI limit reached</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/28-sub-paywall-ai-limit.png"
+                  alt="Paywall — AI limit reached"
+                  loading="lazy"
+                />
+                <figcaption>Contextual paywall opened with reason=ai-limit query param.</figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-paywall-checkin-limit">
-          <header>
-            <span class="screen-num">29-sub-paywall-checkin-limit</span>
-            <h3>Paywall — Check-in limit reached</h3>
-          </header>
-          <figure>
-            <img src="screenshots/29-sub-paywall-checkin-limit.png" alt="Paywall — Check-in limit reached" loading="lazy" />
-            <figcaption>Contextual paywall opened with reason=checkin-limit query param.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-paywall-checkin-limit">
+              <header>
+                <span class="screen-num">29-sub-paywall-checkin-limit</span>
+                <h3>Paywall — Check-in limit reached</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/29-sub-paywall-checkin-limit.png"
+                  alt="Paywall — Check-in limit reached"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Contextual paywall opened with reason=checkin-limit query param.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-paywall-plan-item">
-          <header>
-            <span class="screen-num">30-sub-paywall-plan-item</span>
-            <h3>Paywall — Plan item locked</h3>
-          </header>
-          <figure>
-            <img src="screenshots/30-sub-paywall-plan-item.png" alt="Paywall — Plan item locked" loading="lazy" />
-            <figcaption>Contextual paywall opened with reason=plan-item query param.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-paywall-plan-item">
+              <header>
+                <span class="screen-num">30-sub-paywall-plan-item</span>
+                <h3>Paywall — Plan item locked</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/30-sub-paywall-plan-item.png"
+                  alt="Paywall — Plan item locked"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Contextual paywall opened with reason=plan-item query param.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-paywall-friend-challenge">
-          <header>
-            <span class="screen-num">31-sub-paywall-friend-challenge</span>
-            <h3>Paywall — Friend challenge locked</h3>
-          </header>
-          <figure>
-            <img src="screenshots/31-sub-paywall-friend-challenge.png" alt="Paywall — Friend challenge locked" loading="lazy" />
-            <figcaption>Contextual paywall opened with reason=friend-challenge query param.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-paywall-friend-challenge">
+              <header>
+                <span class="screen-num">31-sub-paywall-friend-challenge</span>
+                <h3>Paywall — Friend challenge locked</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/31-sub-paywall-friend-challenge.png"
+                  alt="Paywall — Friend challenge locked"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Contextual paywall opened with reason=friend-challenge query param.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-coach">
-          <header>
-            <span class="screen-num">32-sub-coach</span>
-            <h3>Coach — Hablar con Evo</h3>
-          </header>
-          <figure>
-            <img src="screenshots/32-sub-coach.png" alt="Coach — Hablar con Evo" loading="lazy" />
-            <figcaption>AI coach conversation screen with message input and usage limits.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-coach">
+              <header>
+                <span class="screen-num">32-sub-coach</span>
+                <h3>Coach — Hablar con Evo</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/32-sub-coach.png"
+                  alt="Coach — Hablar con Evo"
+                  loading="lazy"
+                />
+                <figcaption>
+                  AI coach conversation screen with message input and usage limits.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-morning-checkin">
-          <header>
-            <span class="screen-num">33-sub-morning-checkin</span>
-            <h3>Morning Check-in</h3>
-          </header>
-          <figure>
-            <img src="screenshots/33-sub-morning-checkin.png" alt="Morning Check-in" loading="lazy" />
-            <figcaption>Guided morning check-in to adjust the day’s plan and energy.</figcaption>
-          </figure>
-        </article>
+            <article class="screen-card" id="sub-morning-checkin">
+              <header>
+                <span class="screen-num">33-sub-morning-checkin</span>
+                <h3>Morning Check-in</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/33-sub-morning-checkin.png"
+                  alt="Morning Check-in"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Guided morning check-in to adjust the day’s plan and energy.
+                </figcaption>
+              </figure>
+            </article>
 
-        <article class="screen-card" id="sub-night-reflection">
-          <header>
-            <span class="screen-num">34-sub-night-reflection</span>
-            <h3>Night Reflection</h3>
-          </header>
-          <figure>
-            <img src="screenshots/34-sub-night-reflection.png" alt="Night Reflection" loading="lazy" />
-            <figcaption>Private end-of-day reflection with mood and gratitude prompts.</figcaption>
-          </figure>
-        </article></div>
-      </section>
+            <article class="screen-card" id="sub-night-reflection">
+              <header>
+                <span class="screen-num">34-sub-night-reflection</span>
+                <h3>Night Reflection</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/34-sub-night-reflection.png"
+                  alt="Night Reflection"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Private end-of-day reflection with mood and gratitude prompts.
+                </figcaption>
+              </figure>
+            </article>
+          </div>
+        </section>
 
-      <section class="flow-section">
-        <h2>5. System</h2>
-        <div class="screen-grid">
-        <article class="screen-card" id="system-404">
-          <header>
-            <span class="screen-num">35-system-404</span>
-            <h3>404 — Route not found</h3>
-          </header>
-          <figure>
-            <img src="screenshots/35-system-404.png" alt="404 — Route not found" loading="lazy" />
-            <figcaption>Fallback screen for unknown routes with link back to home.</figcaption>
-          </figure>
-        </article></div>
-      </section></main>
-  </div>
-</body>
+        <section class="flow-section">
+          <h2>5. System</h2>
+          <div class="screen-grid">
+            <article class="screen-card" id="system-404">
+              <header>
+                <span class="screen-num">35-system-404</span>
+                <h3>404 — Route not found</h3>
+              </header>
+              <figure>
+                <img
+                  src="screenshots/35-system-404.png"
+                  alt="404 — Route not found"
+                  loading="lazy"
+                />
+                <figcaption>Fallback screen for unknown routes with link back to home.</figcaption>
+              </figure>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
 </html>
