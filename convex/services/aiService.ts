@@ -358,6 +358,14 @@ function toAnthropicSchema(schema: AIJsonSchema): Record<string, unknown> {
     );
   }
   if (schema.items) normalized.items = toAnthropicSchema(schema.items);
+  // Anthropic's structured-output json_schema rejects `maxItems` outright and only
+  // accepts `minItems` of 0 or 1. The real min/max is still enforced app-side by
+  // assertResponseSchema against the actual response, so it's safe to omit both
+  // constraints from the wire schema when they'd be rejected.
+  if (schema.type === 'array') {
+    if (schema.minItems !== undefined && schema.minItems > 1) delete normalized.minItems;
+    if (schema.maxItems !== undefined) delete normalized.maxItems;
+  }
   return normalized;
 }
 
