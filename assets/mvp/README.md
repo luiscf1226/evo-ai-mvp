@@ -91,6 +91,30 @@ Uso recomendado:
 - Progreso.
 - Validar si el usuario prefiere avatar no humano.
 
+## 7. Orbit mood cutouts
+
+The six transparent PNGs below are split from `evo-ai-pet-states-sheet.png` and
+keep the same framing, materials, chest ring and lighting as the source sheet:
+
+- `pet-idle.png`
+- `pet-greeting.png`
+- `pet-thinking.png`
+- `pet-celebration.png`
+- `pet-encouragement.png`
+- `pet-sleepy.png`
+
+Use them for Home, Welcome, plan generation, mission completion, gentle nudges
+and night reflection respectively.
+
+## 8. Brand logo exports
+
+The following transparent exports are derived from `evo-ai-logo-concept-03.png`:
+
+- `../evo-ai-logo-horizontal.png` — 800×200 Welcome/header wordmark.
+- `../evo-ai-logo-mark.png` — 512×512 full-color mark.
+- `../evo-ai-logo-mark-dark.png` — dark monochrome mark.
+- `../evo-ai-logo-mark-white.png` — white monochrome mark.
+
 ## Recomendacion para MVP
 
 Para el primer prototipo no hace falta tener animaciones reales. Se puede simular con:

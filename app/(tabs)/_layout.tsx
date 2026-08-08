@@ -1,12 +1,8 @@
 import { Tabs } from 'expo-router';
-import { type ColorValue, StyleSheet, Text } from 'react-native';
 
-import { colors, fontFamily, shadows, spacing } from '@/lib/theme';
 import { AuthRouteGate } from '@/components/auth';
-
-function TabIcon({ glyph, color }: { glyph: string; color: ColorValue }) {
-  return <Text style={[styles.icon, { color }]}>{glyph}</Text>;
-}
+import { TabBarIcon } from '@/components/navigation/tab-bar-icons';
+import { colors, fontFamily, shadows, spacing } from '@/lib/theme';
 
 /**
  * Main app tab group.
@@ -43,28 +39,36 @@ export default function TabsLayout() {
           name="index"
           options={{
             title: 'Home',
-            tabBarIcon: ({ color }) => <TabIcon glyph="◉" color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabBarIcon color={color} focused={focused} name="home" />
+            ),
           }}
         />
         <Tabs.Screen
           name="progress"
           options={{
             title: 'Progreso',
-            tabBarIcon: ({ color }) => <TabIcon glyph="▲" color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabBarIcon color={color} focused={focused} name="progress" />
+            ),
           }}
         />
         <Tabs.Screen
           name="friends"
           options={{
             title: 'Amigos',
-            tabBarIcon: ({ color }) => <TabIcon glyph="◈" color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabBarIcon color={color} focused={focused} name="friends" />
+            ),
           }}
         />
         <Tabs.Screen
           name="profile"
           options={{
             title: 'Perfil',
-            tabBarIcon: ({ color }) => <TabIcon glyph="●" color={color} />,
+            tabBarIcon: ({ color, focused }) => (
+              <TabBarIcon color={color} focused={focused} name="profile" />
+            ),
           }}
         />
         <Tabs.Screen
@@ -99,10 +103,3 @@ export default function TabsLayout() {
     </AuthRouteGate>
   );
 }
-
-const styles = StyleSheet.create({
-  icon: {
-    fontSize: 18,
-    lineHeight: 22,
-  },
-});
