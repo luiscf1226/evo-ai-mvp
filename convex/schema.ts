@@ -55,6 +55,15 @@ export default defineSchema({
     .index('phone', ['phone'])
     .index('by_externalAuthId', ['externalAuthId']),
 
+  waitlistSignups: defineTable({
+    normalizedEmail: v.string(),
+    consentedAt: v.number(),
+    source: v.literal('launch_landing'),
+    locale: v.literal('es'),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index('by_normalizedEmail', ['normalizedEmail']),
+
   profiles: defineTable({
     userId: v.id('users'),
     country: v.string(),

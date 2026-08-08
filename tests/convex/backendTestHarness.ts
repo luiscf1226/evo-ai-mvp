@@ -29,6 +29,7 @@ import * as seedModule from '../../convex/seed';
 import * as subscriptionsModule from '../../convex/subscriptions';
 import * as usageLimitsModule from '../../convex/usageLimits';
 import * as usersModule from '../../convex/users';
+import * as waitlistModule from '../../convex/waitlist';
 
 export const modules = {
   './_generated/api.js': async () => generatedApiModule,
@@ -64,6 +65,7 @@ export const modules = {
   './subscriptions.ts': async () => subscriptionsModule,
   './usageLimits.ts': async () => usageLimitsModule,
   './users.ts': async () => usersModule,
+  './waitlist.ts': async () => waitlistModule,
 };
 
 export async function insertUser(t: ReturnType<typeof convexTest>, name = 'Ada') {
