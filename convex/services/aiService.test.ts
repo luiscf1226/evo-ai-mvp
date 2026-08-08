@@ -343,6 +343,58 @@ describe('callAIService', () => {
     expect(result).toMatchObject({ ok: true, model: 'claude-haiku-4-5' });
   });
 
+  it('strips minItems > 1 and maxItems from array schemas sent to Anthropic', async () => {
+    // Anthropic's structured-output json_schema rejects `maxItems` outright and only
+    // accepts `minItems` of 0 or 1 — regression test for a live-provider 400 found
+    // during #75 validation. The real bounds stay enforced app-side via
+    // assertResponseSchema against the actual response, unaffected by this change.
+    process.env.EVO_AI_API_KEY = 'anthropic-server-secret';
+    process.env.EVO_AI_MODEL = 'claude-test-model';
+    const ctx = actionContext(
+      { usageId, creditCost: 3, reused: false, status: 'reserved' },
+      {
+        ok: true,
+        output: JSON.stringify({ missions: [{ title: 'A' }, { title: 'B' }, { title: 'C' }] }),
+        inputTokens: 12,
+        outputTokens: 5,
+      },
+    );
+    const responseSchema = {
+      type: 'object' as const,
+      required: ['missions'],
+      properties: {
+        missions: {
+          type: 'array' as const,
+          minItems: 3,
+          maxItems: 3,
+          items: {
+            type: 'object' as const,
+            required: ['title'],
+            properties: { title: { type: 'string' as const } },
+          },
+        },
+      },
+    };
+
+    await callAIService(ctx as never, input({ systemPrompt: 'Responde en JSON.', responseSchema }));
+
+    expect(ctx.runAction).toHaveBeenCalledWith(
+      internal.anthropic.callMessages,
+      expect.objectContaining({
+        responseSchema: expect.objectContaining({
+          properties: expect.objectContaining({
+            missions: expect.not.objectContaining({ maxItems: expect.anything() }),
+          }),
+        }),
+      }),
+    );
+    const [, sentArgs] = ctx.runAction.mock.calls[0] as [unknown, { responseSchema: never }];
+    const missionsSchema = (sentArgs.responseSchema as { properties: { missions: unknown } })
+      .properties.missions as { minItems?: number; maxItems?: number };
+    expect(missionsSchema.minItems).toBeUndefined();
+    expect(missionsSchema.maxItems).toBeUndefined();
+  });
+
   it.each([
     ['AI_PROVIDER_RATE_LIMITED', true],
     ['AI_PROVIDER_ERROR', false],
