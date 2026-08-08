@@ -1,0 +1,410 @@
+[
+  {
+    "id": "welcome",
+    "title": "Bienvenida",
+    "phase": "Acceso",
+    "description": "Primera impresión, propuesta de valor y CTA principal.",
+    "filename": "01-welcome.png",
+    "url": "/welcome"
+  },
+  {
+    "id": "sign-in",
+    "title": "Ingresar",
+    "phase": "Acceso",
+    "description": "Formulario de acceso para una cuenta existente.",
+    "filename": "02-sign-in.png",
+    "url": "/sign-in"
+  },
+  {
+    "id": "sign-up",
+    "title": "Crear cuenta",
+    "phase": "Acceso",
+    "description": "Alta Free con nombre, correo y contraseña.",
+    "filename": "03-sign-up.png",
+    "url": "/sign-in"
+  },
+  {
+    "id": "sign-up-validation",
+    "title": "Validación de alta",
+    "phase": "Acceso",
+    "description": "Estado de error con validación local y recuperación inmediata.",
+    "filename": "04-sign-up-validation.png",
+    "url": "/sign-in"
+  },
+  {
+    "id": "onboarding-intro",
+    "title": "Onboarding · Introducción",
+    "phase": "Onboarding",
+    "description": "Orbit explica el proceso de configuración inicial.",
+    "filename": "05-onboarding-intro.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-areas-empty",
+    "title": "Onboarding · Áreas",
+    "phase": "Onboarding",
+    "description": "Selección múltiple de áreas; continuar permanece inactivo sin elección.",
+    "filename": "06-onboarding-areas-empty.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-areas-selected",
+    "title": "Onboarding · Áreas seleccionadas",
+    "phase": "Onboarding",
+    "description": "Dos áreas activas y confirmación visual de selección.",
+    "filename": "07-onboarding-areas-selected.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-goal-empty",
+    "title": "Onboarding · Objetivo",
+    "phase": "Onboarding",
+    "description": "Entrada abierta para expresar intención, motivación y contexto.",
+    "filename": "08-onboarding-goal-empty.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-goal-voice",
+    "title": "Onboarding · Voz próximamente",
+    "phase": "Onboarding",
+    "description": "Divulgación del estado futuro de entrada por voz.",
+    "filename": "09-onboarding-goal-voice.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-goal-filled",
+    "title": "Onboarding · Objetivo completado",
+    "phase": "Onboarding",
+    "description": "Prompt rápido aplicado al campo y CTA habilitado.",
+    "filename": "10-onboarding-goal-filled.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-pet",
+    "title": "Onboarding · Compañero",
+    "phase": "Onboarding",
+    "description": "Elección del tono de acompañamiento de Orbit.",
+    "filename": "11-onboarding-pet.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-pet-selected",
+    "title": "Onboarding · Compañero seleccionado",
+    "phase": "Onboarding",
+    "description": "Estado seleccionado para la personalidad energética.",
+    "filename": "12-onboarding-pet-selected.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-avatar",
+    "title": "Onboarding · Avatar",
+    "phase": "Onboarding",
+    "description": "Elección de la forma Evo inicial.",
+    "filename": "13-onboarding-avatar.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-avatar-selected",
+    "title": "Onboarding · Avatar seleccionado",
+    "phase": "Onboarding",
+    "description": "Estado seleccionado para Evo Cosmos.",
+    "filename": "14-onboarding-avatar-selected.png",
+    "url": "/setup"
+  },
+  {
+    "id": "onboarding-preparing",
+    "title": "Onboarding · Preparando",
+    "phase": "Onboarding",
+    "description": "Transición entre preferencias guardadas y generación del plan.",
+    "filename": "15-onboarding-preparing.png",
+    "url": "/setup"
+  },
+  {
+    "id": "plan-preview",
+    "title": "Vista previa del plan",
+    "phase": "Onboarding",
+    "description": "Meta, hitos, tres misiones, recompensas y acciones de aceptación/ajuste.",
+    "filename": "16-plan-preview.png",
+    "url": "/plan-preview"
+  },
+  {
+    "id": "plan-preview-actions",
+    "title": "Vista previa del plan · Acciones",
+    "phase": "Onboarding",
+    "description": "Cierre del plan con recompensa total, regeneración, ajuste y activación.",
+    "filename": "17-plan-preview-actions.png",
+    "url": "/plan-preview"
+  },
+  {
+    "id": "home",
+    "title": "Home · Pet Mission Hub",
+    "phase": "Día a día",
+    "description": "Centro diario con nivel, racha, coins, mascota, misiones y accesos rápidos.",
+    "filename": "18-home.png",
+    "url": "/"
+  },
+  {
+    "id": "home-lower",
+    "title": "Home · Objetivo y recompensas",
+    "phase": "Día a día",
+    "description": "Sección inferior con objetivo principal, próxima recompensa y accesos rápidos.",
+    "filename": "19-home-lower.png",
+    "url": "/"
+  },
+  {
+    "id": "home-mission-complete",
+    "title": "Home · Misión completada",
+    "phase": "Día a día",
+    "description": "Feedback de recompensa y retiro de la misión completada.",
+    "filename": "20-home-mission-complete.png",
+    "url": "/"
+  },
+  {
+    "id": "morning-checkin",
+    "title": "Check-in de mañana",
+    "phase": "Día a día",
+    "description": "Estado inicial: ánimo, energía, tiempo, prioridad y obstáculo.",
+    "filename": "21-morning-checkin.png",
+    "url": "/morning-checkin"
+  },
+  {
+    "id": "morning-checkin-filled",
+    "title": "Check-in de mañana · Completado",
+    "phase": "Día a día",
+    "description": "Formulario completo antes de pedir una reorganización a Evo.",
+    "filename": "22-morning-checkin-filled.png",
+    "url": "/morning-checkin"
+  },
+  {
+    "id": "morning-checkin-result",
+    "title": "Check-in de mañana · Resultado",
+    "phase": "Día a día",
+    "description": "Sugerencia generada o estado real de límite/error devuelto por el backend.",
+    "filename": "23-morning-checkin-result.png",
+    "url": "/morning-checkin"
+  },
+  {
+    "id": "night-reflection",
+    "title": "Reflexión nocturna",
+    "phase": "Día a día",
+    "description": "Entrada privada de cierre del día y contexto del acompañamiento.",
+    "filename": "24-night-reflection.png",
+    "url": "/night-reflection"
+  },
+  {
+    "id": "night-reflection-filled",
+    "title": "Reflexión nocturna · Completada",
+    "phase": "Día a día",
+    "description": "Texto listo para revisión asistida.",
+    "filename": "25-night-reflection-filled.png",
+    "url": "/night-reflection"
+  },
+  {
+    "id": "night-reflection-result",
+    "title": "Reflexión nocturna · Resultado",
+    "phase": "Día a día",
+    "description": "Sugerencia generada o estado real de límite/error devuelto por el backend.",
+    "filename": "26-night-reflection-result.png",
+    "url": "/night-reflection"
+  },
+  {
+    "id": "coach",
+    "title": "Hablar con Evo",
+    "phase": "Coaching",
+    "description": "Conversación breve con contador de uso y respuestas rápidas.",
+    "filename": "27-coach.png",
+    "url": "/coach"
+  },
+  {
+    "id": "coach-composed",
+    "title": "Hablar con Evo · Mensaje preparado",
+    "phase": "Coaching",
+    "description": "Respuesta rápida trasladada al campo de composición.",
+    "filename": "28-coach-composed.png",
+    "url": "/coach"
+  },
+  {
+    "id": "coach-response",
+    "title": "Hablar con Evo · Respuesta",
+    "phase": "Coaching",
+    "description": "Conversación actualizada o estado real de límite/error.",
+    "filename": "29-coach-response.png",
+    "url": "/coach"
+  },
+  {
+    "id": "progress",
+    "title": "Progreso",
+    "phase": "Progreso",
+    "description": "Nivel, XP, coins, racha, meta, avatar, pet y recompensas.",
+    "filename": "30-progress.png",
+    "url": "/progress"
+  },
+  {
+    "id": "progress-rewards",
+    "title": "Progreso · Recompensas",
+    "phase": "Progreso",
+    "description": "Sección inferior con historial y recompensas bloqueadas/desbloqueadas.",
+    "filename": "31-progress-rewards.png",
+    "url": "/progress"
+  },
+  {
+    "id": "customization-avatar",
+    "title": "Vestidor · Avatar",
+    "phase": "Progreso",
+    "description": "Catálogo real de elementos equipados, desbloqueables y bloqueados.",
+    "filename": "32-customization-avatar.png",
+    "url": "/customization"
+  },
+  {
+    "id": "customization-avatar-lower",
+    "title": "Vestidor · Avatar inferior",
+    "phase": "Progreso",
+    "description": "Resto del catálogo de avatar y requisitos de desbloqueo.",
+    "filename": "33-customization-avatar-lower.png",
+    "url": "/customization"
+  },
+  {
+    "id": "customization-pet",
+    "title": "Vestidor · Pet",
+    "phase": "Progreso",
+    "description": "Cambio de categoría dentro del mismo vestidor.",
+    "filename": "34-customization-pet.png",
+    "url": "/customization"
+  },
+  {
+    "id": "customization-pet-lower",
+    "title": "Vestidor · Pet inferior",
+    "phase": "Progreso",
+    "description": "Resto del catálogo de pet y requisitos de desbloqueo.",
+    "filename": "35-customization-pet-lower.png",
+    "url": "/customization"
+  },
+  {
+    "id": "customization-plan-lock",
+    "title": "Vestidor · Ítem por plan",
+    "phase": "Progreso",
+    "description": "Modal contextual para un artículo que requiere un plan superior.",
+    "filename": "36-customization-plan-lock.png",
+    "url": "/customization"
+  },
+  {
+    "id": "friends",
+    "title": "Amigos",
+    "phase": "Social",
+    "description": "Búsqueda, solicitudes, círculo cercano y estado social vacío/actual.",
+    "filename": "37-friends.png",
+    "url": "/friends"
+  },
+  {
+    "id": "friends-lower",
+    "title": "Amigos · Círculo",
+    "phase": "Social",
+    "description": "Solicitudes, equipo cercano y privacidad social en la parte inferior.",
+    "filename": "38-friends-lower.png",
+    "url": "/friends"
+  },
+  {
+    "id": "friends-challenge-gate",
+    "title": "Reto con amigos · Gate Pro",
+    "phase": "Social",
+    "description": "Límite contextual para crear retos desde un plan Free.",
+    "filename": "39-friends-challenge-gate.png",
+    "url": "/friends"
+  },
+  {
+    "id": "profile",
+    "title": "Perfil",
+    "phase": "Cuenta",
+    "description": "Resumen de cuenta, plan, límites, navegación y preferencias personales.",
+    "filename": "40-profile.png",
+    "url": "/profile"
+  },
+  {
+    "id": "profile-preferences",
+    "title": "Perfil · Preferencias",
+    "phase": "Cuenta",
+    "description": "Días activos, horarios, intensidad y guardado de preferencias.",
+    "filename": "41-profile-preferences.png",
+    "url": "/profile"
+  },
+  {
+    "id": "notifications",
+    "title": "Recordatorios",
+    "phase": "Cuenta",
+    "description": "Permisos, tipos de aviso y dos horarios configurables.",
+    "filename": "42-notifications.png",
+    "url": "/notification-settings"
+  },
+  {
+    "id": "notifications-times",
+    "title": "Recordatorios · Horarios",
+    "phase": "Cuenta",
+    "description": "Horarios de mañana/noche y acción de guardado.",
+    "filename": "43-notifications-times.png",
+    "url": "/notification-settings"
+  },
+  {
+    "id": "privacy",
+    "title": "Privacidad y datos",
+    "phase": "Cuenta",
+    "description": "Visibilidad, leaderboard, historial y acciones destructivas.",
+    "filename": "44-privacy.png",
+    "url": "/privacy-settings"
+  },
+  {
+    "id": "privacy-data-actions",
+    "title": "Privacidad · Acciones de datos",
+    "phase": "Cuenta",
+    "description": "Eliminación de historial y zona de eliminación de cuenta.",
+    "filename": "45-privacy-data-actions.png",
+    "url": "/privacy-settings"
+  },
+  {
+    "id": "delete-account-modal",
+    "title": "Eliminar cuenta · Confirmación",
+    "phase": "Cuenta",
+    "description": "Confirmación final con consecuencias explicadas.",
+    "filename": "46-delete-account-modal.png",
+    "url": "/privacy-settings"
+  },
+  {
+    "id": "paywall",
+    "title": "Planes",
+    "phase": "Monetización",
+    "description": "Comparativa Free, Pro y Max más restauración de compras.",
+    "filename": "47-paywall.png",
+    "url": "/paywall"
+  },
+  {
+    "id": "paywall-lower",
+    "title": "Planes · Comparativa inferior",
+    "phase": "Monetización",
+    "description": "Final de la comparativa y restauración de compras.",
+    "filename": "48-paywall-lower.png",
+    "url": "/paywall"
+  },
+  {
+    "id": "paywall-ai-limit",
+    "title": "Planes · Límite de IA",
+    "phase": "Monetización",
+    "description": "Mensaje contextual cuando se agotan acciones con IA.",
+    "filename": "49-paywall-ai-limit.png",
+    "url": "/paywall?reason=ai-limit"
+  },
+  {
+    "id": "paywall-checkin-limit",
+    "title": "Planes · Límite de check-in",
+    "phase": "Monetización",
+    "description": "Mensaje contextual desde check-in o reflexión.",
+    "filename": "50-paywall-checkin-limit.png",
+    "url": "/paywall?reason=checkin-limit"
+  },
+  {
+    "id": "paywall-friend-challenge",
+    "title": "Planes · Reto con amigos",
+    "phase": "Monetización",
+    "description": "Mensaje contextual desde un reto social bloqueado.",
+    "filename": "51-paywall-friend-challenge.png",
+    "url": "/paywall?reason=friend-challenge"
+  }
+]

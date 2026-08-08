@@ -7,6 +7,7 @@ import { ROUTES } from '@/lib/constants/routes';
 import { colors, radius, spacing } from '@/lib/theme';
 
 const petImage = require('@/assets/mvp/evo-ai-pet-final-reference.png');
+const logoImage = require('@/assets/evo-ai-logo-horizontal.png');
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -14,10 +15,12 @@ export default function WelcomeScreen() {
   return (
     <AppScreen contentContainerStyle={styles.screen} scroll tone="mint">
       <View style={styles.brandRow}>
-        <View style={styles.mark}>
-          <AppText variant="bodyStrong">e</AppText>
-        </View>
-        <AppText variant="bodyStrong">Evo AI</AppText>
+        <Image
+          accessibilityLabel="Evo AI"
+          contentFit="contain"
+          source={logoImage}
+          style={styles.logo}
+        />
         <View style={styles.betaBadge}>
           <AppText tone="lavender" variant="caption">
             BETA
@@ -76,13 +79,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs,
   },
-  mark: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 17,
-    backgroundColor: colors.mint,
+  logo: {
+    width: 156,
+    height: 39,
   },
   betaBadge: {
     paddingHorizontal: spacing.xs,

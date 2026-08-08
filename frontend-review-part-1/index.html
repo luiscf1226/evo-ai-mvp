@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2248%22 fill=%22%234fd6b5%22/><text x=%2250%22 y=%2268%22 text-anchor=%22middle%22 font-size=%2260%22>e</text></svg>"
+    />
+    <title>Evo AI — Front End Review · Part 1</title>
+    <style>
+      :root {
+        --ink: #101a2f;
+        --paper: #f3f0e8;
+        --surface: #fffdf7;
+        --muted: #6f756f;
+        --line: rgba(16, 26, 47, 0.16);
+        --mint: #4fd6b5;
+        --blue: #4da3ff;
+        --violet: #9b6cff;
+        --coral: #ff6f87;
+        --shadow: 0 22px 60px rgba(16, 26, 47, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          linear-gradient(rgba(16, 26, 47, 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(16, 26, 47, 0.035) 1px, transparent 1px), var(--paper);
+        background-size: 28px 28px;
+        font-family: 'Avenir Next', 'Trebuchet MS', sans-serif;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+      button {
+        color: inherit;
+      }
+
+      .shell {
+        width: min(1560px, calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      .masthead {
+        min-height: 76vh;
+        display: grid;
+        align-content: space-between;
+        padding: 26px 0 46px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .topline,
+      .hero-footer,
+      .toolbar,
+      .section-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .eyebrow,
+      .route,
+      .phase,
+      .counter,
+      .kicker {
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+      }
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: var(--mint);
+      }
+      .edition {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      h1 {
+        max-width: 1050px;
+        margin: 72px 0 28px;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: clamp(64px, 9.4vw, 154px);
+        font-weight: 400;
+        line-height: 0.84;
+        letter-spacing: -0.065em;
+      }
+      h1 em {
+        color: var(--violet);
+        font-weight: 400;
+      }
+      .dek {
+        max-width: 720px;
+        margin: 0;
+        color: var(--muted);
+        font-size: clamp(18px, 2vw, 27px);
+        line-height: 1.38;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(110px, 1fr));
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+      }
+      .stat {
+        background: var(--surface);
+        padding: 18px 20px;
+      }
+      .stat strong {
+        display: block;
+        font:
+          400 34px/1 Georgia,
+          serif;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .flow {
+        padding: 62px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .flow h2,
+      .gallery-title {
+        margin: 0;
+        font:
+          400 clamp(36px, 5vw, 72px)/1 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+      }
+      .flow-grid {
+        margin-top: 32px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 10px;
+        align-items: stretch;
+      }
+      .flow-node {
+        position: relative;
+        min-height: 132px;
+        padding: 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+      }
+      .flow-node::after {
+        content: '→';
+        position: absolute;
+        right: -11px;
+        top: 50%;
+        z-index: 2;
+        transform: translateY(-50%);
+        color: var(--muted);
+      }
+      .flow-node:last-child::after {
+        display: none;
+      }
+      .flow-node strong {
+        display: block;
+        margin: 8px 0 7px;
+        font:
+          400 20px/1.1 Georgia,
+          serif;
+      }
+      .flow-node p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .flow-node:nth-child(1) {
+        border-top: 5px solid var(--blue);
+      }
+      .flow-node:nth-child(2) {
+        border-top: 5px solid var(--mint);
+      }
+      .flow-node:nth-child(3) {
+        border-top: 5px solid var(--coral);
+      }
+      .flow-node:nth-child(4) {
+        border-top: 5px solid var(--violet);
+      }
+      .flow-node:nth-child(5) {
+        border-top: 5px solid var(--mint);
+      }
+      .flow-node:nth-child(6) {
+        border-top: 5px solid var(--blue);
+      }
+      .flow-node:nth-child(7) {
+        border-top: 5px solid var(--coral);
+      }
+
+      .gallery {
+        padding: 62px 0 100px;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        margin: 28px 0 34px;
+        padding: 13px;
+        background: rgba(243, 240, 232, 0.92);
+        border: 1px solid var(--line);
+        backdrop-filter: blur(18px);
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      .filter,
+      .density,
+      .close,
+      .nav-btn {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        cursor: pointer;
+      }
+      .filter {
+        padding: 9px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .filter:hover,
+      .filter.active {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      .tools {
+        display: flex;
+        gap: 8px;
+      }
+      .search {
+        width: min(290px, 40vw);
+        padding: 9px 12px;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        outline: none;
+      }
+      .search:focus {
+        border-color: var(--violet);
+        box-shadow: 0 0 0 3px rgba(155, 108, 255, 0.14);
+      }
+      .density {
+        padding: 9px 12px;
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 30px 18px;
+      }
+      .board.compact {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+      .card {
+        min-width: 0;
+      }
+      .shot-wrap {
+        position: relative;
+        padding: 9px;
+        background: #d9d7cf;
+        border: 1px solid rgba(16, 26, 47, 0.18);
+        box-shadow: var(--shadow);
+        transition:
+          transform 0.22s ease,
+          box-shadow 0.22s ease;
+      }
+      .shot-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 9px;
+        pointer-events: none;
+        box-shadow: inset 0 0 0 1px rgba(16, 26, 47, 0.08);
+      }
+      .shot-wrap:hover {
+        transform: translateY(-5px) rotate(-0.25deg);
+        box-shadow: 0 30px 74px rgba(16, 26, 47, 0.18);
+      }
+      .shot {
+        display: block;
+        width: 100%;
+        aspect-ratio: 430 / 932;
+        object-fit: cover;
+        object-position: top;
+        cursor: zoom-in;
+        background: #e8edf5;
+      }
+      .meta {
+        padding-top: 13px;
+      }
+      .meta-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .phase {
+        color: var(--violet);
+      }
+      .route {
+        color: var(--muted);
+        letter-spacing: 0.06em;
+        text-transform: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .meta h3 {
+        margin: 7px 0 5px;
+        font:
+          400 22px/1.13 Georgia,
+          serif;
+      }
+      .meta p {
+        margin: 0;
+        min-height: 38px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .note-toggle {
+        margin-top: 10px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .note {
+        display: none;
+        width: 100%;
+        min-height: 84px;
+        margin-top: 8px;
+        padding: 10px;
+        resize: vertical;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--ink);
+      }
+      .note.open {
+        display: block;
+      }
+
+      dialog {
+        width: min(1180px, calc(100vw - 30px));
+        height: min(920px, calc(100vh - 30px));
+        padding: 0;
+        border: 0;
+        background: #0d1425;
+        color: white;
+        box-shadow: 0 50px 130px rgba(0, 0, 0, 0.55);
+      }
+      dialog::backdrop {
+        background: rgba(8, 12, 22, 0.82);
+        backdrop-filter: blur(12px);
+      }
+      .lightbox {
+        height: 100%;
+        display: grid;
+        grid-template-columns: minmax(300px, 1fr) 360px;
+      }
+      .lightbox-stage {
+        position: relative;
+        min-height: 0;
+        display: grid;
+        place-items: center;
+        padding: 26px 70px;
+        background: radial-gradient(circle at 50% 50%, #263149, #0d1425 70%);
+      }
+      .lightbox-stage img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        aspect-ratio: 430 / 932;
+        object-fit: contain;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+      }
+      .lightbox-info {
+        padding: 38px 30px;
+        background: #f7f3e9;
+        color: var(--ink);
+        overflow: auto;
+      }
+      .lightbox-info h2 {
+        margin: 14px 0;
+        font:
+          400 42px/1 Georgia,
+          serif;
+        letter-spacing: -0.03em;
+      }
+      .lightbox-info p {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+      .lightbox-info .route {
+        display: block;
+        margin-top: 22px;
+      }
+      .close {
+        position: absolute;
+        z-index: 2;
+        top: 18px;
+        right: 18px;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+      }
+      .nav-btn {
+        position: absolute;
+        top: 50%;
+        width: 42px;
+        height: 58px;
+        transform: translateY(-50%);
+      }
+      .prev {
+        left: 14px;
+      }
+      .next {
+        right: 14px;
+      }
+      .review-note {
+        width: 100%;
+        min-height: 180px;
+        padding: 12px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        background: white;
+        color: var(--ink);
+      }
+      .saved {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      footer {
+        padding: 28px 0 48px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 1100px) {
+        .flow-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .flow-node::after {
+          display: none;
+        }
+        .board {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .board.compact {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+      @media (max-width: 760px) {
+        .shell {
+          width: min(100% - 24px, 1560px);
+        }
+        .masthead {
+          min-height: auto;
+          padding-bottom: 30px;
+        }
+        h1 {
+          margin-top: 56px;
+        }
+        .hero-footer {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .flow-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .toolbar {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        .tools {
+          width: 100%;
+        }
+        .search {
+          flex: 1;
+          width: auto;
+        }
+        .board,
+        .board.compact {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 24px 12px;
+        }
+        .lightbox {
+          grid-template-columns: 1fr;
+          grid-template-rows: minmax(0, 62vh) auto;
+          overflow: auto;
+        }
+        .lightbox-info {
+          overflow: visible;
+        }
+      }
+      @media (max-width: 460px) {
+        .topline {
+          align-items: flex-start;
+        }
+        .edition {
+          text-align: right;
+          max-width: 140px;
+        }
+        .flow-grid,
+        .board,
+        .board.compact {
+          grid-template-columns: 1fr;
+        }
+        .shot-wrap {
+          width: min(100%, 340px);
+          margin: 0 auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead shell">
+      <div class="topline">
+        <div class="brand"><span class="brand-mark">e</span> Evo AI</div>
+        <div class="edition">Front End Review · Part 1<br />Local evidence · 08 Aug 2026</div>
+      </div>
+      <div>
+        <div class="eyebrow">Complete mobile experience inventory</div>
+        <h1>The whole journey,<br /><em>frame by frame.</em></h1>
+        <p class="dek">
+          A review surface built from the application’s real local UI—no proposed screens, no
+          substitute mockups, no invented product states.
+        </p>
+      </div>
+      <div class="hero-footer">
+        <div class="stats">
+          <div class="stat"><strong>51</strong><span>captured UI states</span></div>
+          <div class="stat"><strong>15</strong><span>distinct routes</span></div>
+          <div class="stat"><strong>7</strong><span>experience phases</span></div>
+          <div class="stat"><strong>430×932</strong><span>mobile viewport</span></div>
+        </div>
+        <div class="kicker">Free plan · synthetic review account · development backend</div>
+      </div>
+    </header>
+
+    <section class="flow shell">
+      <div class="section-head">
+        <h2>Experience map</h2>
+        <span class="counter">Primary path + reachable branches</span>
+      </div>
+      <div class="flow-grid">
+        <div class="flow-node">
+          <span class="eyebrow">01</span><strong>Access</strong>
+          <p>Welcome → sign in / create account → validation.</p>
+        </div>
+        <div class="flow-node">
+          <span class="eyebrow">02</span><strong>Onboarding</strong>
+          <p>Areas → goal → pet tone → avatar → plan preview.</p>
+        </div>
+        <div class="flow-node">
+          <span class="eyebrow">03</span><strong>Daily hub</strong>
+          <p>Mission selection, completion, XP, coins and goal status.</p>
+        </div>
+        <div class="flow-node">
+          <span class="eyebrow">04</span><strong>Guidance</strong>
+          <p>Morning check-in, night reflection and coach conversation.</p>
+        </div>
+        <div class="flow-node">
+          <span class="eyebrow">05</span><strong>Growth</strong>
+          <p>Progress, rewards, avatar and pet customization.</p>
+        </div>
+        <div class="flow-node">
+          <span class="eyebrow">06</span><strong>Social</strong>
+          <p>People search, requests, friends, challenges and leaderboard.</p>
+        </div>
+        <div class="flow-node">
+          <span class="eyebrow">07</span><strong>Account</strong>
+          <p>Profile, reminders, privacy, data controls and plan gates.</p>
+        </div>
+      </div>
+    </section>
+
+    <main class="gallery shell">
+      <div class="section-head">
+        <h2 class="gallery-title">Screen evidence</h2>
+        <span id="visibleCount" class="counter"></span>
+      </div>
+      <div class="toolbar">
+        <div id="filters" class="filters"></div>
+        <div class="tools">
+          <input
+            id="search"
+            class="search"
+            type="search"
+            placeholder="Search title or route…"
+            aria-label="Search screens"
+          />
+          <button id="density" class="density" type="button" title="Toggle compact grid">
+            Grid −
+          </button>
+        </div>
+      </div>
+      <div id="board" class="board"></div>
+    </main>
+
+    <footer class="shell">
+      Screenshots were captured from the running Expo web application at a fixed phone viewport.
+      Notes are stored only in this browser’s local storage.
+    </footer>
+
+    <dialog id="viewer">
+      <div class="lightbox">
+        <div class="lightbox-stage">
+          <button id="close" class="close" aria-label="Close">×</button>
+          <button id="prev" class="nav-btn prev" aria-label="Previous">←</button>
+          <img id="heroImage" alt="" />
+          <button id="next" class="nav-btn next" aria-label="Next">→</button>
+        </div>
+        <aside class="lightbox-info">
+          <span id="heroPhase" class="phase"></span>
+          <h2 id="heroTitle"></h2>
+          <p id="heroDescription"></p>
+          <span id="heroRoute" class="route"></span>
+          <div style="margin-top: 32px">
+            <label class="eyebrow" for="heroNote">Review notes</label>
+          </div>
+          <textarea
+            id="heroNote"
+            class="review-note"
+            placeholder="Record cleanup ideas, hierarchy issues, copy questions…"
+          ></textarea>
+          <div class="saved">Autosaved locally</div>
+        </aside>
+      </div>
+    </dialog>
+
+    <script>
+      const screens = [
+        [
+          '01-welcome.png',
+          'Acceso',
+          'Bienvenida',
+          '/welcome',
+          'Primera impresión, propuesta de valor y CTA principal.',
+        ],
+        [
+          '02-sign-in.png',
+          'Acceso',
+          'Ingresar',
+          '/sign-in',
+          'Formulario de acceso para una cuenta existente.',
+        ],
+        [
+          '03-sign-up.png',
+          'Acceso',
+          'Crear cuenta',
+          '/sign-in',
+          'Alta Free con nombre, correo y contraseña.',
+        ],
+        [
+          '04-sign-up-validation.png',
+          'Acceso',
+          'Validación de alta',
+          '/sign-in',
+          'Estado de error con validación local y recuperación inmediata.',
+        ],
+        [
+          '05-onboarding-intro.png',
+          'Onboarding',
+          'Introducción',
+          '/setup',
+          'Orbit explica el proceso de configuración inicial.',
+        ],
+        [
+          '06-onboarding-areas-empty.png',
+          'Onboarding',
+          'Áreas · Estado inicial',
+          '/setup',
+          'Selección múltiple; continuar permanece inactivo sin elección.',
+        ],
+        [
+          '07-onboarding-areas-selected.png',
+          'Onboarding',
+          'Áreas · Seleccionadas',
+          '/setup',
+          'Dos áreas activas y confirmación visual de selección.',
+        ],
+        [
+          '08-onboarding-goal-empty.png',
+          'Onboarding',
+          'Objetivo · Estado inicial',
+          '/setup',
+          'Entrada abierta para expresar intención, motivación y contexto.',
+        ],
+        [
+          '09-onboarding-goal-voice.png',
+          'Onboarding',
+          'Objetivo · Voz próximamente',
+          '/setup',
+          'Divulgación del estado futuro de entrada por voz.',
+        ],
+        [
+          '10-onboarding-goal-filled.png',
+          'Onboarding',
+          'Objetivo · Completado',
+          '/setup',
+          'Prompt rápido aplicado al campo y CTA habilitado.',
+        ],
+        [
+          '11-onboarding-pet.png',
+          'Onboarding',
+          'Compañero · Estado inicial',
+          '/setup',
+          'Elección del tono de acompañamiento de Orbit.',
+        ],
+        [
+          '12-onboarding-pet-selected.png',
+          'Onboarding',
+          'Compañero · Seleccionado',
+          '/setup',
+          'Estado seleccionado para la personalidad energética.',
+        ],
+        [
+          '13-onboarding-avatar.png',
+          'Onboarding',
+          'Avatar · Estado inicial',
+          '/setup',
+          'Elección de la forma Evo inicial.',
+        ],
+        [
+          '14-onboarding-avatar-selected.png',
+          'Onboarding',
+          'Avatar · Seleccionado',
+          '/setup',
+          'Estado seleccionado para Evo Cosmos.',
+        ],
+        [
+          '15-onboarding-preparing.png',
+          'Onboarding',
+          'Preparando el plan',
+          '/setup',
+          'Transición entre preferencias guardadas y generación del plan.',
+        ],
+        [
+          '16-plan-preview.png',
+          'Onboarding',
+          'Vista previa del plan',
+          '/plan-preview',
+          'Meta, hitos, tres misiones y recompensas.',
+        ],
+        [
+          '17-plan-preview-actions.png',
+          'Onboarding',
+          'Vista previa · Acciones',
+          '/plan-preview',
+          'Recompensa total, regeneración, ajuste y activación.',
+        ],
+        [
+          '18-home.png',
+          'Día a día',
+          'Home · Pet Mission Hub',
+          '/',
+          'Nivel, racha, coins, mascota y misiones.',
+        ],
+        [
+          '19-home-lower.png',
+          'Día a día',
+          'Home · Objetivo y recompensas',
+          '/',
+          'Objetivo principal, próxima recompensa y accesos rápidos.',
+        ],
+        [
+          '20-home-mission-complete.png',
+          'Día a día',
+          'Home · Misión completada',
+          '/',
+          'Feedback de recompensa y retiro de la misión completada.',
+        ],
+        [
+          '21-morning-checkin.png',
+          'Día a día',
+          'Check-in de mañana',
+          '/morning-checkin',
+          'Ánimo, energía, tiempo, prioridad y obstáculo.',
+        ],
+        [
+          '22-morning-checkin-filled.png',
+          'Día a día',
+          'Check-in · Completado',
+          '/morning-checkin',
+          'Formulario completo antes de pedir una reorganización.',
+        ],
+        [
+          '23-morning-checkin-result.png',
+          'Día a día',
+          'Check-in · Resultado',
+          '/morning-checkin',
+          'Sugerencia real generada por el backend de desarrollo.',
+        ],
+        [
+          '24-night-reflection.png',
+          'Día a día',
+          'Reflexión nocturna',
+          '/night-reflection',
+          'Entrada privada de cierre del día.',
+        ],
+        [
+          '25-night-reflection-filled.png',
+          'Día a día',
+          'Reflexión · Completada',
+          '/night-reflection',
+          'Texto listo para revisión asistida.',
+        ],
+        [
+          '26-night-reflection-result.png',
+          'Día a día',
+          'Reflexión · Resultado',
+          '/night-reflection',
+          'Sugerencia real generada por el backend de desarrollo.',
+        ],
+        [
+          '27-coach.png',
+          'Coaching',
+          'Hablar con Evo',
+          '/coach',
+          'Conversación breve, contador de uso y respuestas rápidas.',
+        ],
+        [
+          '28-coach-composed.png',
+          'Coaching',
+          'Coach · Mensaje preparado',
+          '/coach',
+          'Respuesta rápida trasladada al campo de composición.',
+        ],
+        [
+          '29-coach-response.png',
+          'Coaching',
+          'Coach · Respuesta',
+          '/coach',
+          'Conversación actualizada con la respuesta de Evo.',
+        ],
+        [
+          '30-progress.png',
+          'Progreso',
+          'Progreso',
+          '/progress',
+          'Nivel, XP, coins, racha, meta, avatar y pet.',
+        ],
+        [
+          '31-progress-rewards.png',
+          'Progreso',
+          'Progreso · Recompensas',
+          '/progress',
+          'Historial y recompensas bloqueadas/desbloqueadas.',
+        ],
+        [
+          '32-customization-avatar.png',
+          'Progreso',
+          'Vestidor · Avatar',
+          '/customization',
+          'Catálogo real de elementos equipados y bloqueados.',
+        ],
+        [
+          '33-customization-avatar-lower.png',
+          'Progreso',
+          'Vestidor · Avatar inferior',
+          '/customization',
+          'Resto del catálogo y requisitos de desbloqueo.',
+        ],
+        [
+          '34-customization-pet.png',
+          'Progreso',
+          'Vestidor · Pet',
+          '/customization',
+          'Cambio de categoría dentro del vestidor.',
+        ],
+        [
+          '35-customization-pet-lower.png',
+          'Progreso',
+          'Vestidor · Pet inferior',
+          '/customization',
+          'Resto del catálogo pet y requisitos.',
+        ],
+        [
+          '36-customization-plan-lock.png',
+          'Progreso',
+          'Vestidor · Ítem por plan',
+          '/customization',
+          'Modal para un artículo que requiere un plan superior.',
+        ],
+        [
+          '37-friends.png',
+          'Social',
+          'Amigos',
+          '/friends',
+          'Búsqueda, retos y estado social actual.',
+        ],
+        [
+          '38-friends-lower.png',
+          'Social',
+          'Amigos · Círculo',
+          '/friends',
+          'Solicitudes, equipo cercano y privacidad social.',
+        ],
+        [
+          '39-friends-challenge-gate.png',
+          'Social',
+          'Reto con amigos · Gate Pro',
+          '/friends',
+          'Límite contextual al crear retos desde Free.',
+        ],
+        [
+          '40-profile.png',
+          'Cuenta',
+          'Perfil',
+          '/profile',
+          'Cuenta, plan, límites y navegación de ajustes.',
+        ],
+        [
+          '41-profile-preferences.png',
+          'Cuenta',
+          'Perfil · Preferencias',
+          '/profile',
+          'Días activos, horarios, intensidad y guardado.',
+        ],
+        [
+          '42-notifications.png',
+          'Cuenta',
+          'Recordatorios',
+          '/notification-settings',
+          'Permisos y tipos de aviso.',
+        ],
+        [
+          '43-notifications-times.png',
+          'Cuenta',
+          'Recordatorios · Horarios',
+          '/notification-settings',
+          'Horas de mañana/noche y guardado.',
+        ],
+        [
+          '44-privacy.png',
+          'Cuenta',
+          'Privacidad y datos',
+          '/privacy-settings',
+          'Visibilidad, leaderboard e historial.',
+        ],
+        [
+          '45-privacy-data-actions.png',
+          'Cuenta',
+          'Privacidad · Acciones de datos',
+          '/privacy-settings',
+          'Eliminación de historial y zona de cuenta.',
+        ],
+        [
+          '46-delete-account-modal.png',
+          'Cuenta',
+          'Eliminar cuenta · Confirmación',
+          '/privacy-settings',
+          'Confirmación final con consecuencias explicadas.',
+        ],
+        ['47-paywall.png', 'Monetización', 'Planes', '/paywall', 'Comparativa Free, Pro y Max.'],
+        [
+          '48-paywall-lower.png',
+          'Monetización',
+          'Planes · Comparativa inferior',
+          '/paywall',
+          'Final de comparativa y restauración de compras.',
+        ],
+        [
+          '49-paywall-ai-limit.png',
+          'Monetización',
+          'Planes · Límite de IA',
+          '/paywall?reason=ai-limit',
+          'Mensaje contextual al agotar acciones con IA.',
+        ],
+        [
+          '50-paywall-checkin-limit.png',
+          'Monetización',
+          'Planes · Límite de check-in',
+          '/paywall?reason=checkin-limit',
+          'Mensaje contextual desde check-in o reflexión.',
+        ],
+        [
+          '51-paywall-friend-challenge.png',
+          'Monetización',
+          'Planes · Reto con amigos',
+          '/paywall?reason=friend-challenge',
+          'Mensaje contextual desde un reto social bloqueado.',
+        ],
+      ].map(([file, phase, title, route, description], index) => ({
+        file,
+        phase,
+        title,
+        route,
+        description,
+        index,
+      }));
+
+      const board = document.querySelector('#board');
+      const filters = document.querySelector('#filters');
+      const search = document.querySelector('#search');
+      const viewer = document.querySelector('#viewer');
+      const phases = ['All', ...new Set(screens.map((screen) => screen.phase))];
+      let activePhase = 'All';
+      let query = '';
+      let visible = screens;
+      let current = 0;
+
+      function noteKey(screen) {
+        return `evo-review:${screen.file}`;
+      }
+      function filteredScreens() {
+        const needle = query.trim().toLowerCase();
+        return screens.filter(
+          (screen) =>
+            (activePhase === 'All' || screen.phase === activePhase) &&
+            (!needle ||
+              `${screen.title} ${screen.route} ${screen.description}`
+                .toLowerCase()
+                .includes(needle)),
+        );
+      }
+
+      function renderFilters() {
+        filters.innerHTML = phases
+          .map(
+            (phase) =>
+              `<button class="filter ${phase === activePhase ? 'active' : ''}" data-phase="${phase}">${phase}</button>`,
+          )
+          .join('');
+        filters.querySelectorAll('button').forEach((button) =>
+          button.addEventListener('click', () => {
+            activePhase = button.dataset.phase;
+            renderFilters();
+            renderBoard();
+          }),
+        );
+      }
+
+      function renderBoard() {
+        visible = filteredScreens();
+        document.querySelector('#visibleCount').textContent =
+          `${visible.length} of ${screens.length} states`;
+        board.innerHTML = visible
+          .map(
+            (screen) => `
+          <article class="card" data-index="${screen.index}">
+            <div class="shot-wrap"><img class="shot" src="screenshots/${screen.file}" alt="${screen.title}" loading="lazy" /></div>
+            <div class="meta">
+              <div class="meta-top"><span class="phase">${screen.phase}</span><span class="route">${screen.route}</span></div>
+              <h3>${String(screen.index + 1).padStart(2, '0')} · ${screen.title}</h3>
+              <p>${screen.description}</p>
+              <button class="note-toggle" type="button">+ Add review note</button>
+              <textarea class="note" aria-label="Review note for ${screen.title}" placeholder="Capture a cleanup idea…"></textarea>
+            </div>
+          </article>`,
+          )
+          .join('');
+
+        board.querySelectorAll('.card').forEach((card) => {
+          const screen = screens[Number(card.dataset.index)];
+          card.querySelector('.shot').addEventListener('click', () => openViewer(screen));
+          const toggle = card.querySelector('.note-toggle');
+          const note = card.querySelector('.note');
+          note.value = localStorage.getItem(noteKey(screen)) || '';
+          if (note.value) {
+            note.classList.add('open');
+            toggle.textContent = '− Hide review note';
+          }
+          toggle.addEventListener('click', () => {
+            note.classList.toggle('open');
+            toggle.textContent = note.classList.contains('open')
+              ? '− Hide review note'
+              : '+ Add review note';
+            if (note.classList.contains('open')) note.focus();
+          });
+          note.addEventListener('input', () => localStorage.setItem(noteKey(screen), note.value));
+        });
+      }
+
+      function openViewer(screen) {
+        current = visible.findIndex((item) => item.index === screen.index);
+        updateViewer();
+        viewer.showModal();
+      }
+      function updateViewer() {
+        const screen = visible[current];
+        if (!screen) return;
+        document.querySelector('#heroImage').src = `screenshots/${screen.file}`;
+        document.querySelector('#heroImage').alt = screen.title;
+        document.querySelector('#heroPhase').textContent =
+          `${String(screen.index + 1).padStart(2, '0')} · ${screen.phase}`;
+        document.querySelector('#heroTitle').textContent = screen.title;
+        document.querySelector('#heroDescription').textContent = screen.description;
+        document.querySelector('#heroRoute').textContent = screen.route;
+        document.querySelector('#heroNote').value = localStorage.getItem(noteKey(screen)) || '';
+      }
+      function move(delta) {
+        current = (current + delta + visible.length) % visible.length;
+        updateViewer();
+      }
+
+      search.addEventListener('input', (event) => {
+        query = event.target.value;
+        renderBoard();
+      });
+      document.querySelector('#density').addEventListener('click', (event) => {
+        board.classList.toggle('compact');
+        event.currentTarget.textContent = board.classList.contains('compact') ? 'Grid +' : 'Grid −';
+      });
+      document.querySelector('#close').addEventListener('click', () => viewer.close());
+      document.querySelector('#prev').addEventListener('click', () => move(-1));
+      document.querySelector('#next').addEventListener('click', () => move(1));
+      document.querySelector('#heroNote').addEventListener('input', (event) => {
+        const screen = visible[current];
+        if (screen) localStorage.setItem(noteKey(screen), event.target.value);
+      });
+      viewer.addEventListener('click', (event) => {
+        if (event.target === viewer) viewer.close();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (!viewer.open) return;
+        if (event.key === 'ArrowLeft') move(-1);
+        if (event.key === 'ArrowRight') move(1);
+      });
+
+      renderFilters();
+      renderBoard();
+    </script>
+  </body>
+</html>

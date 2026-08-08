@@ -60,3 +60,25 @@ jest.mock('react-native-purchases', () => ({
     restorePurchases: jest.fn(),
   },
 }));
+
+jest.mock('react-native-svg', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require('react-native');
+  const SvgElement = ({
+    accessibilityLabel,
+    children,
+  }: {
+    accessibilityLabel?: string;
+    children?: React.ReactNode;
+  }) => React.createElement(View, { accessibilityLabel }, children);
+
+  return {
+    __esModule: true,
+    default: SvgElement,
+    Circle: () => null,
+    Path: () => null,
+    Rect: () => null,
+  };
+});

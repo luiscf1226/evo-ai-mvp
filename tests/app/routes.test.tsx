@@ -32,7 +32,7 @@ jest.mock('expo-router', () => {
     return (
       <View>
         <Text>{`tab:${name}:${String(options.title)}`}</Text>
-        {icon ? icon({ color: '#000000' }) : null}
+        {icon ? icon({ color: '#000000', focused: false }) : null}
       </View>
     );
   };
@@ -134,9 +134,9 @@ describe('route modules', () => {
     expect(screen.getByText('tab:profile:Perfil')).toBeTruthy();
     expect(screen.getByText('tab:notification-settings:Recordatorios')).toBeTruthy();
     expect(screen.getByText('tab:privacy-settings:Privacidad')).toBeTruthy();
-    expect(screen.getByText('◉')).toBeTruthy();
-    expect(screen.getByText('▲')).toBeTruthy();
-    expect(screen.getByText('◈')).toBeTruthy();
-    expect(screen.getByText('●')).toBeTruthy();
+    expect(screen.getByLabelText('Home')).toBeTruthy();
+    expect(screen.getByLabelText('Progreso')).toBeTruthy();
+    expect(screen.getByLabelText('Amigos')).toBeTruthy();
+    expect(screen.getByLabelText('Perfil')).toBeTruthy();
   });
 });
