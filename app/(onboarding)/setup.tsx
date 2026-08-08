@@ -9,13 +9,14 @@ import {
   type PetStyle,
   useOnboardingDraft,
 } from '@/components/onboarding';
+import { EvoLogoMark } from '@/components/brand';
+import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar, PromptChip } from '@/components/ui';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
-const homeHero = require('@/assets/mvp/evo-ai-home-hero.png');
 const petOptionsImage = require('@/assets/mvp/evo-ai-pet-plan-tiers-sheet.png');
 const avatarOptionsImage = require('@/assets/mvp/evo-ai-non-human-avatar-options.png');
 
@@ -169,9 +170,7 @@ function StepShell({
             value={step + 1}
           />
         </View>
-        <View style={styles.brandMark}>
-          <AppText variant="bodyStrong">e</AppText>
-        </View>
+        <EvoLogoMark size={40} style={styles.brandMark} />
       </View>
 
       <View style={styles.stepContent}>{children}</View>
@@ -221,11 +220,10 @@ function WelcomeStep() {
       </View>
 
       <GlassCard padded={false} style={styles.heroCard}>
-        <Image
+        <OrbitPetImage
           accessibilityLabel="Orbit rodeado de tus futuras áreas de crecimiento"
           contentFit="cover"
-          contentPosition="center"
-          source={homeHero}
+          mood="greeting"
           style={styles.heroImage}
         />
         <View style={styles.heroMessage}>
@@ -565,7 +563,7 @@ function LoadingStep() {
     <AppScreen tone="lavender">
       <View style={styles.loadingContent}>
         <View style={styles.loadingOrbit}>
-          <Image contentFit="cover" source={homeHero} style={styles.loadingImage} />
+          <OrbitPetImage contentFit="cover" mood="thinking" style={styles.loadingImage} />
           <View style={styles.pulseRing} />
         </View>
         <ActivityIndicator color={colors.navy} size="small" />
@@ -646,12 +644,7 @@ const styles = StyleSheet.create({
   backButtonPlaceholder: { width: 40, height: 40 },
   progressCopy: { flex: 1, gap: spacing.xxs },
   brandMark: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: colors.mint,
+    overflow: 'hidden',
   },
   stepContent: { gap: spacing.xl },
   heading: {

@@ -35,8 +35,9 @@
     "format:check": "prettier --check .",
     "expo:doctor": "expo-doctor",
     "expo:export": "expo export --platform all --output-dir dist",
+    "security:secrets": "node scripts/verify-release-secrets.mjs",
     "check": "npm run typecheck && npm run convex:typecheck && npm run lint && npm run format:check && npm test -- --runInBand",
-    "ci:frontend": "npm run check && npm run expo:doctor && npm run expo:export",
+    "ci:frontend": "npm run check && npm run expo:doctor && npm run expo:export && npm run security:secrets",
     "ci:backend": "npm run convex:once && npm run convex:generated-check && npm run convex:verify"
   },
   "dependencies": {
@@ -85,6 +86,7 @@
     "expo-doctor": "1.18.19",
     "jest": "^29.7.0",
     "jest-expo": "^57.0.3",
+    "playwright": "^1.51.1",
     "prettier": "^3.9.6",
     "react-test-renderer": "^19.2.3",
     "typescript": "~6.0.3"

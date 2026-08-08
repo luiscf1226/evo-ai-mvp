@@ -5,10 +5,12 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
+import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
+import { resolveMorningCheckInOrbitMood } from '@/lib/pet/orbit-mood';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 /** Mirror the server caps in `convex/checkIns.ts` so input never silently fails. */
@@ -83,6 +85,7 @@ function MorningCheckInContent() {
     ? Math.min(usage.credits.remaining, usage.actions.morningCheckIns.remaining)
     : undefined;
   const limitReached = remaining === 0;
+  const orbitMood = resolveMorningCheckInOrbitMood({ reportedMood: mood });
 
   const submit = async () => {
     if (!priority.trim() || working || limitReached) return;
@@ -163,9 +166,7 @@ function MorningCheckInContent() {
 
       <GlassCard style={styles.petCard} tone="mint">
         <View style={styles.petMark}>
-          <AppText tone="inverse" variant="h2">
-            e
-          </AppText>
+          <OrbitPetImage mood={orbitMood} size={48} />
         </View>
         <View style={styles.petCopy}>
           <AppText variant="bodyStrong">Buenos días. Hagamos que hoy sí quepa en tu vida.</AppText>
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.round,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.mintSoft,
   },
   petCopy: { flex: 1, gap: spacing.xxs },
   form: { gap: spacing.md },

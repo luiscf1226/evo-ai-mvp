@@ -5,9 +5,11 @@ import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'reac
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
+import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
+import { resolveCoachOrbitMood } from '@/lib/pet/orbit-mood';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
 const quickReplies = ['Ayúdame a empezar', 'Hazlo más pequeño', 'Necesito ánimo'] as const;
@@ -56,6 +58,7 @@ function CoachContent() {
     ? Math.min(usage.credits.remaining, usage.actions.petMessages.remaining)
     : undefined;
   const limitReached = remaining === 0;
+  const orbitMood = resolveCoachOrbitMood(thinking);
 
   const send = async () => {
     const content = input.trim();
@@ -97,10 +100,8 @@ function CoachContent() {
           </AppText>
           <AppText variant="h1">Hablar con Evo</AppText>
         </View>
-        <View accessibilityLabel="Evo disponible" style={styles.petMark}>
-          <AppText tone="inverse" variant="h2">
-            e
-          </AppText>
+        <View style={styles.petMark}>
+          <OrbitPetImage mood={orbitMood} size={48} />
         </View>
       </View>
 
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.round,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.skySoft,
     ...shadows.card,
   },
   contextCard: { gap: spacing.xxs },

@@ -15,6 +15,7 @@ import {
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import {
   getNotificationPermissionState,
@@ -230,9 +231,7 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
 
       <GlassCard style={styles.masterCard} tone="mint">
         <View style={styles.petMark}>
-          <AppText tone="inverse" variant="h2">
-            e
-          </AppText>
+          <OrbitPetImage mood="greeting" size={48} />
         </View>
         <View style={styles.masterCopy}>
           <AppText variant="h3">Recordatorios de Evo</AppText>
@@ -379,7 +378,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.round,
-    backgroundColor: colors.navy,
+    backgroundColor: colors.mintSoft,
   },
   masterCopy: { flex: 1, gap: 2 },
   frequencyNote: {
