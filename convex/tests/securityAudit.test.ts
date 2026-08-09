@@ -11,6 +11,7 @@ import {
   internal,
   modules,
   schema,
+  setPlanForTest,
 } from '../../tests/convex/backendTestHarness';
 
 describe('Security audit regressions (#92)', () => {
@@ -57,6 +58,79 @@ describe('Security audit regressions (#92)', () => {
     await expect(
       intruder.query(api.goals.getGoalProgress, { goalId: goal.goalId }),
     ).rejects.toThrow('GOAL_NOT_FOUND');
+  });
+
+  it('rejects cross-user mutations on check-ins, reflections, challenges, and friendships', async () => {
+    const t = convexTest(schema, modules);
+    const owner = await bootstrapUser(t);
+    const friendUserId = await insertUser(t, 'Friend');
+    const friend = t.withIdentity({ subject: friendUserId });
+    await friend.mutation(api.users.ensureCurrentUser, { timezone: 'UTC' });
+    const intruderUserId = await insertUser(t, 'Intruder');
+    const intruder = t.withIdentity({ subject: intruderUserId });
+    await intruder.mutation(api.users.ensureCurrentUser, { timezone: 'UTC' });
+
+    const request = await owner.authenticated.mutation(api.friends.sendFriendRequest, {
+      receiverUserId: friendUserId,
+    });
+    await expect(
+      intruder.mutation(api.friends.acceptFriendRequest, { requestId: request.requestId }),
+    ).rejects.toThrow('FRIEND_REQUEST_FORBIDDEN');
+
+    const morningCheckInId = await t.run(async (ctx) => {
+      return ctx.db.insert('checkIns', {
+        userId: owner.userId,
+        type: 'morning',
+        date: 20_260_809,
+        aiSummary: JSON.stringify({ finalized: false, suggestion: { adjustments: [] } }),
+        createdAt: Date.now(),
+      });
+    });
+    await expect(
+      intruder.mutation(api.checkIns.applyMissionAdjustments, {
+        checkInId: morningCheckInId,
+        acceptedAdjustmentIndexes: [],
+      }),
+    ).rejects.toThrow('CHECKIN_NOT_FOUND');
+
+    const nightReflectionId = await t.run(async (ctx) => {
+      return ctx.db.insert('checkIns', {
+        userId: owner.userId,
+        type: 'night',
+        date: 20_260_809,
+        aiSummary: JSON.stringify({
+          finalized: false,
+          suggestion: { completedMissions: [], missionsToMove: [], missionsToSimplify: [] },
+        }),
+        createdAt: Date.now(),
+      });
+    });
+    await expect(
+      intruder.mutation(api.reflections.applyReflectionSuggestions, {
+        checkInId: nightReflectionId,
+        completedIndexes: [],
+        moveIndexes: [],
+        simplifyIndexes: [],
+      }),
+    ).rejects.toThrow('REFLECTION_NOT_FOUND');
+
+    await friend.mutation(api.friends.acceptFriendRequest, { requestId: request.requestId });
+    await t.mutation(internal.seed.catalogItems);
+    await setPlanForTest(t, owner.userId, 'pro');
+    await setPlanForTest(t, friendUserId, 'pro');
+
+    const challenge = await owner.authenticated.mutation(api.challenges.createFriendChallenge, {
+      title: 'Daily focus',
+      description: 'Stay focused together.',
+      friendUserId,
+    });
+    await friend.mutation(api.challenges.joinChallenge, { challengeId: challenge.challengeId });
+    await expect(
+      intruder.mutation(api.challenges.updateProgress, {
+        challengeId: challenge.challengeId,
+        progress: 50,
+      }),
+    ).rejects.toThrow('CHALLENGE_NOT_FOUND');
   });
 
   it('blocks a forged client RevenueCat sync from elevating plan tier', async () => {

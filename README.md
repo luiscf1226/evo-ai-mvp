@@ -193,34 +193,34 @@ provider-specific code out of product services.
 
 ## Commands
 
-| Command                      | What it does                                                     |
-| ---------------------------- | ---------------------------------------------------------------- |
-| `npm start`                  | Start the Metro dev server (press `i` / `a` to open a simulator) |
-| `npm run ios`                | Build and run the native iOS app on a simulator                  |
-| `npm run android`            | Build and run the native Android app                             |
-| `npm run web`                | Run the app in a browser                                         |
-| `npm run landing:dev`        | Run the launch landing at `http://localhost:3000`                |
-| `npm run landing:build`      | Create a production build of the launch landing                  |
-| `npm run landing:typecheck`  | Typecheck the Next.js launch landing                             |
-| `npm run landing:lint`       | Lint the Next.js launch landing                                  |
-| `npm run convex:dev`         | Start Convex, push changes, and watch backend files              |
-| `npm run convex:once`        | Push Convex once and exit                                        |
-| `npm run convex:codegen`     | Regenerate `convex/_generated/`                                  |
-| `npm run convex:health`      | Execute `health:healthCheck` against the dev deployment          |
-| `npm run convex:seed`        | Idempotently create the starter Free/Pro/Max catalog             |
-| `npm run convex:seed-status` | Show catalog totals by plan and avatar/pet target                |
-| `npm run convex:typecheck`   | Typecheck the Convex runtime project                             |
-| `npm test`                   | Run the Jest unit and backend integration test suite             |
-| `npm run test:watch`         | Re-run affected tests while files change                         |
-| `npm run test:coverage`      | Run tests and write the coverage report to `coverage/`           |
-| `npm run typecheck`          | `tsc --noEmit`                                                   |
-| `npm run lint`               | ESLint                                                           |
-| `npm run lint:fix`           | ESLint with autofix                                              |
-| `npm run format`             | Prettier write                                                   |
-| `npm run format:check`       | Prettier check                                                   |
-| `npm run check`              | typecheck + lint + format check + unit/integration tests         |
-| `npm run ci:frontend`        | Full Expo PR validation and Android/iOS/web export               |
-| `npm run ci:backend`         | Isolated Convex schema, generated API, seed, and behavior checks |
+| Command                      | What it does                                                             |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `npm start`                  | Start the Metro dev server (press `i` / `a` to open a simulator)         |
+| `npm run ios`                | Build and run the native iOS app on a simulator                          |
+| `npm run android`            | Build and run the native Android app                                     |
+| `npm run web`                | Run the app in a browser                                                 |
+| `npm run landing:dev`        | Run the launch landing at `http://localhost:3000`                        |
+| `npm run landing:build`      | Create a production build of the launch landing                          |
+| `npm run landing:typecheck`  | Typecheck the Next.js launch landing                                     |
+| `npm run landing:lint`       | Lint the Next.js launch landing                                          |
+| `npm run convex:dev`         | Start Convex, push changes, and watch backend files                      |
+| `npm run convex:once`        | Push Convex once and exit                                                |
+| `npm run convex:codegen`     | Regenerate `convex/_generated/`                                          |
+| `npm run convex:health`      | Execute `health:healthCheck` against the dev deployment                  |
+| `npm run convex:seed`        | Idempotently create the starter Free/Pro/Max catalog                     |
+| `npm run convex:seed-status` | Show catalog totals by plan and avatar/pet target                        |
+| `npm run convex:typecheck`   | Typecheck the Convex runtime project                                     |
+| `npm test`                   | Run the Jest unit and backend integration test suite                     |
+| `npm run test:watch`         | Re-run affected tests while files change                                 |
+| `npm run test:coverage`      | Run tests and write the coverage report to `coverage/`                   |
+| `npm run typecheck`          | `tsc --noEmit`                                                           |
+| `npm run lint`               | ESLint                                                                   |
+| `npm run lint:fix`           | ESLint with autofix                                                      |
+| `npm run format`             | Prettier write                                                           |
+| `npm run format:check`       | Prettier check                                                           |
+| `npm run check`              | typecheck + lint + format check + unit/integration tests + landing build |
+| `npm run ci:frontend`        | Full Expo PR validation and Android/iOS/web export                       |
+| `npm run ci:backend`         | Isolated Convex schema, generated API, seed, and behavior checks         |
 
 ## Developer workflow
 

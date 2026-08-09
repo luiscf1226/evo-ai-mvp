@@ -5,6 +5,7 @@ on:
     paths:
       - 'apps/landing/**'
       - 'assets/**'
+      - 'convex/waitlist.ts'
       - 'docs/ui-review-part1/screenshots/**'
       - 'package.json'
       - 'package-lock.json'
@@ -16,6 +17,7 @@ on:
     paths:
       - 'apps/landing/**'
       - 'assets/**'
+      - 'convex/waitlist.ts'
       - 'docs/ui-review-part1/screenshots/**'
       - 'package.json'
       - 'package-lock.json'

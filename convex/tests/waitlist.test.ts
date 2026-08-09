@@ -100,6 +100,23 @@ describe('Convex backend: launch waitlist', () => {
     expect(signup?.inviteEmailQueuedAt).toBeUndefined();
   });
 
+  it('rate-limits bursts of new signups to protect email delivery and storage', async () => {
+    const t = convexTest(schema, modules);
+
+    for (let index = 0; index < 20; index += 1) {
+      await t.mutation(api.waitlist.join, {
+        email: `user-${index}@example.com`,
+        consent: true,
+      });
+    }
+
+    await expect(
+      t.mutation(api.waitlist.join, { email: 'one-more@example.com', consent: true }),
+    ).rejects.toThrow('WAITLIST_RATE_LIMITED');
+
+    await flushScheduled(t);
+  });
+
   it('claims every legacy signup exactly once for the invitation backfill', async () => {
     const t = convexTest(schema, modules);
     const now = Date.now();

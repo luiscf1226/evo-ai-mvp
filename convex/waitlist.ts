@@ -2,8 +2,23 @@ import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { internalAction, internalMutation, mutation } from './_generated/server';
+import type { MutationCtx } from './_generated/server';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WAITLIST_RATE_LIMIT_WINDOW_MS = 60_000;
+const WAITLIST_RATE_LIMIT_MAX = 20;
+
+async function assertWaitlistSignupRateLimit(ctx: MutationCtx, now: number) {
+  const recent = await ctx.db
+    .query('waitlistSignups')
+    .withIndex('by_createdAt', (query) =>
+      query.gte('createdAt', now - WAITLIST_RATE_LIMIT_WINDOW_MS),
+    )
+    .collect();
+  if (recent.length >= WAITLIST_RATE_LIMIT_MAX) {
+    throw new Error('WAITLIST_RATE_LIMITED');
+  }
+}
 
 function emailFromAddress() {
   return process.env.AUTH_EMAIL_FROM?.trim() || 'Evo AI <onboarding@resend.dev>';
@@ -124,6 +139,8 @@ export const join = mutation({
       return { accepted: true as const };
     }
 
+    await assertWaitlistSignupRateLimit(ctx, now);
+
     await ctx.db.insert('waitlistSignups', {
       normalizedEmail,
       consentedAt: now,
@@ -192,8 +209,7 @@ export const sendWelcomeEmail = internalAction({
         });
 
     if (!response.ok) {
-      const detail = await response.text().catch(() => '');
-      console.error('waitlist_welcome_email_failed', response.status, detail);
+      console.error('waitlist_welcome_email_failed', response.status);
       await _ctx.runMutation(internal.waitlist.releaseInviteClaim, { email: args.email });
       throw new Error('WAITLIST_WELCOME_EMAIL_FAILED');
     }
