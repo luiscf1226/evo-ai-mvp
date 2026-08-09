@@ -21,6 +21,7 @@ import {
   OptionCard,
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/lib/constants/legal';
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/lib/constants/support';
 import { colors, radius, spacing } from '@/lib/theme';
 
@@ -255,6 +256,26 @@ function PrivacySettingsForm({
       ) : null}
 
       <GlassCard style={styles.section} tone="sky">
+        <AppText variant="h3">Documentos legales</AppText>
+        <AppText tone="muted" variant="caption">
+          Revisa cómo tratamos tus datos y las condiciones de uso de Evo AI.
+        </AppText>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+        >
+          <AppText tone="sky" variant="bodyStrong">
+            Política de privacidad
+          </AppText>
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_OF_USE_URL)}>
+          <AppText tone="sky" variant="bodyStrong">
+            Términos de uso
+          </AppText>
+        </Pressable>
+      </GlassCard>
+
+      <GlassCard style={styles.section} tone="sky">
         <AppText variant="h3">Soporte de privacidad</AppText>
         <AppText tone="muted" variant="caption">
           Para solicitudes urgentes de privacidad o cuenta, escribe a {SUPPORT_EMAIL}.
@@ -269,7 +290,9 @@ function PrivacySettingsForm({
       <GlassCard style={styles.dangerSection} tone="lavender">
         <AppText variant="h3">Eliminar cuenta</AppText>
         <AppText tone="muted" variant="caption">
-          Borra tu perfil, progreso, misiones, conversaciones y amigos de forma permanente.
+          Borra tu perfil, progreso, misiones, conversaciones y amigos de forma permanente. Una
+          suscripción de App Store o Google Play se gestiona aparte y no se cancela al eliminar la
+          cuenta.
         </AppText>
         <AppButton
           label="Eliminar mi cuenta"

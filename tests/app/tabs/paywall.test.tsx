@@ -81,13 +81,20 @@ jest.mock('convex/react', () => ({
 }));
 
 jest.mock('@/lib/billing', () => ({
-  fallbackPriceForPlan: (plan: 'free' | 'pro' | 'max') =>
-    ({ free: 'Gratis', pro: '$7.99/mes', max: '$14.99/mes' })[plan],
+  displayPriceForPlan: (plan: 'free' | 'pro' | 'max', storePrice?: string) => {
+    if (plan === 'free') return 'Gratis';
+    if (storePrice && storePrice.trim()) return storePrice;
+    return ({ pro: '$7.99/mes (estimado)', max: '$14.99/mes (estimado)' } as const)[plan];
+  },
   getBillingAvailability: () => mockGetBillingAvailability(),
   getBillingOfferings: (appUserId?: string) => mockGetBillingOfferings(appUserId),
   purchasePlan: (plan: 'free' | 'pro' | 'max', appUserId?: string) =>
     mockPurchasePlan(plan, appUserId),
   restorePurchases: (appUserId?: string) => mockRestorePurchases(appUserId),
+}));
+
+jest.mock('@/lib/env', () => ({
+  env: { appEnv: 'development' },
 }));
 
 jest.mock('@/lib/observability/analytics', () => ({
@@ -130,8 +137,8 @@ describe('PaywallScreen', () => {
     expect(screen.getByText('Free')).toBeTruthy();
     expect(screen.getByText('Pro')).toBeTruthy();
     expect(screen.getByText('Max')).toBeTruthy();
-    expect(screen.getByText('$7.99/mes')).toBeTruthy();
-    expect(screen.getByText('$14.99/mes')).toBeTruthy();
+    expect(screen.getByText('$7.99/mes (estimado)')).toBeTruthy();
+    expect(screen.getByText('$14.99/mes (estimado)')).toBeTruthy();
     expect(screen.getByText('TU PLAN')).toBeTruthy();
     expect(screen.getByText('20/mes')).toBeTruthy();
     expect(screen.getByText('120/mes')).toBeTruthy();
@@ -146,15 +153,16 @@ describe('PaywallScreen', () => {
     expect(screen.getByRole('button', { name: 'Actualizar a Max' })).toBeTruthy();
   });
 
-  it('explains that RevenueCat is not configured when upgrading without billing', async () => {
+  it('shows subscription disclosures, legal links, and disables purchase when billing is not ready', async () => {
     const screen = render(<PaywallScreen />);
     await flushOfferings();
+    expect(screen.getByText(/se renuevan automáticamente cada mes/)).toBeTruthy();
+    expect(screen.getByText(/Ajustes → \[tu nombre\] → Suscripciones/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Términos de uso' })).toBeTruthy();
     expect(screen.getByText(/Modo scaffold/)).toBeTruthy();
-
-    fireEvent.press(screen.getByRole('button', { name: 'Actualizar a Max' }));
-    await waitFor(() =>
-      expect(screen.getByText(/Las compras reales aún no están configuradas/)).toBeTruthy(),
-    );
+    expect(screen.getByRole('button', { name: 'Actualizar a Max' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Restaurar compras' })).toBeDisabled();
     expect(mockPurchasePlan).not.toHaveBeenCalled();
   });
 

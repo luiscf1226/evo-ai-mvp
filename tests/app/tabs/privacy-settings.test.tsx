@@ -101,9 +101,18 @@ describe('PrivacySettingsScreen', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
     expect(screen.getByText('¿Eliminar tu cuenta?')).toBeTruthy();
+    expect(
+      screen.getByText(/Eliminar tu cuenta no cancela una suscripción de App Store/),
+    ).toBeTruthy();
 
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar cuenta' }));
     await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledWith({}));
+  });
+
+  it('exposes privacy policy and terms of use links', () => {
+    const screen = render(<PrivacySettingsScreen />);
+    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Términos de uso' })).toBeTruthy();
   });
 
   it('navigates back from the header button', () => {

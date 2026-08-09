@@ -65,6 +65,13 @@ describe('CoachScreen', () => {
     expect(screen.getByText('3 mensajes disponibles')).toBeTruthy();
   });
 
+  it('shows a non-clinical disclaimer with a concrete crisis resource link', async () => {
+    const screen = render(<CoachScreen />);
+    await waitFor(() => expect(mockCreateConversation).toHaveBeenCalled());
+    expect(screen.getByText(/Evo no es terapia ni un servicio de emergencia/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Abrir recursos de ayuda (IASP)' })).toBeTruthy();
+  });
+
   it('supports quick replies and sends a persisted coach exchange', async () => {
     const screen = render(<CoachScreen />);
     await waitFor(() => expect(screen.getByText('Me cuesta empezar.')).toBeTruthy());

@@ -42,6 +42,15 @@ describe('authentication screens', () => {
     expect(mockPush).toHaveBeenCalledWith('/(auth)/forgot-password');
   });
 
+  it('links Privacy Policy and Terms of Use from the auth form', () => {
+    const screen = render(<SignInScreen />);
+    expect(
+      screen.getByText(/Al continuar aceptas la Política de privacidad y los Términos de uso/),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Política de privacidad' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Términos de uso' })).toBeTruthy();
+  });
+
   it('validates sign-in email and password before calling the backend', () => {
     const screen = render(<SignInScreen />);
     fireEvent.changeText(screen.getByLabelText('Correo'), 'not-an-email');

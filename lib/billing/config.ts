@@ -21,3 +21,17 @@ export const FALLBACK_PLAN_PRICES: Record<Plan, string> = {
   pro: '$7.99/mes',
   max: '$14.99/mes',
 };
+
+/**
+ * Price string for the paywall. Live StoreKit/Play Billing strings win; otherwise
+ * fallback prices are labeled as estimates so reviewers never see fake readiness.
+ */
+export function displayPriceForPlan(plan: Plan, storePrice?: string): string {
+  if (plan === 'free') {
+    return FALLBACK_PLAN_PRICES.free;
+  }
+  if (storePrice && storePrice.trim().length > 0) {
+    return storePrice;
+  }
+  return `${FALLBACK_PLAN_PRICES[plan]} (estimado)`;
+}

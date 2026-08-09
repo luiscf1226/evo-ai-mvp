@@ -380,6 +380,7 @@ export default async function HomePage() {
         <p>Convierte tus metas en movimiento.</p>
         <nav aria-label="Legal">
           <a href="/privacidad">Privacidad</a>
+          <a href="/terminos">Términos</a>
           <a href="#acceso-anticipado">Acceso anticipado</a>
         </nav>
         <small>© {new Date().getFullYear()} Evo AI</small>
