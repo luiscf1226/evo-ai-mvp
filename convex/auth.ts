@@ -1,6 +1,8 @@
 import { Password } from '@convex-dev/auth/providers/Password';
 import { convexAuth } from '@convex-dev/auth/server';
 
+import { ResendOTP, ResendOTPPasswordReset } from './authEmail';
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
@@ -41,6 +43,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
           throw new Error('La contraseña debe incluir letras y al menos un número.');
         }
       },
+      verify: ResendOTP,
+      reset: ResendOTPPasswordReset,
     }),
   ],
 });

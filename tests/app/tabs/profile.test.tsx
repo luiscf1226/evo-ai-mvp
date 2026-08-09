@@ -179,6 +179,12 @@ describe('ProfileTabScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/notification-settings');
   });
 
+  it('navigates to help and feedback from the profile CTA', () => {
+    const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Ayuda y comentarios' }));
+    expect(mockPush).toHaveBeenCalledWith('/(tabs)/help-feedback');
+  });
+
   it('switches the dev plan from the dev tools section', async () => {
     const screen = render(<ProfileTabScreen />);
     expect(screen.getByText('Dev tools')).toBeTruthy();

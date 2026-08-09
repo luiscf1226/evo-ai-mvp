@@ -35,6 +35,12 @@ export type AnalyticsEventMap = {
   subscription_started: { plan: 'pro' | 'max' };
   friend_added: { source: 'request_accepted' };
   challenge_started: { source: 'created' | 'joined' };
+  feedback_submitted: { category: 'bug' | 'idea' | 'confusing' | 'other' };
+  password_reset_requested: Record<string, never>;
+  reminder_permission_result: {
+    permission: 'granted' | 'denied' | 'undetermined' | 'unavailable';
+    scheduled_count: number;
+  };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
@@ -56,6 +62,7 @@ export type ObservabilityOperation =
   | 'customization_render'
   | 'notification_settings_render'
   | 'privacy_settings_render'
+  | 'help_feedback_render'
   | 'paywall_render';
 
 export type AnalyticsTransport = {
@@ -122,6 +129,14 @@ const eventSchemas: { [K in AnalyticsEventName]: EventSchema } = {
   subscription_started: { plan: stringEnum(['pro', 'max']) },
   friend_added: { source: stringEnum(['request_accepted']) },
   challenge_started: { source: stringEnum(['created', 'joined']) },
+  feedback_submitted: {
+    category: stringEnum(['bug', 'idea', 'confusing', 'other']),
+  },
+  password_reset_requested: {},
+  reminder_permission_result: {
+    permission: stringEnum(['granted', 'denied', 'undetermined', 'unavailable']),
+    scheduled_count: boundedInteger(0, 10),
+  },
 };
 
 let transport: AnalyticsTransport | null = null;

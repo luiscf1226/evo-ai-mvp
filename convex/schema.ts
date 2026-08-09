@@ -64,6 +64,35 @@ export default defineSchema({
     updatedAt: v.number(),
   }).index('by_normalizedEmail', ['normalizedEmail']),
 
+  /**
+   * In-app feedback reports. Never store coach messages, reflections, goals,
+   * or other private journal content here — only the optional user-typed note.
+   */
+  feedbackReports: defineTable({
+    userId: v.id('users'),
+    category: v.union(
+      v.literal('bug'),
+      v.literal('idea'),
+      v.literal('confusing'),
+      v.literal('other'),
+    ),
+    message: v.optional(v.string()),
+    appVersion: v.string(),
+    platform: v.union(
+      v.literal('ios'),
+      v.literal('android'),
+      v.literal('web'),
+      v.literal('unknown'),
+    ),
+    appEnv: v.union(v.literal('development'), v.literal('preview'), v.literal('production')),
+    clientRequestId: v.string(),
+    createdAt: v.number(),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_userId_and_createdAt', ['userId', 'createdAt'])
+    .index('by_userId_and_clientRequestId', ['userId', 'clientRequestId'])
+    .index('by_createdAt', ['createdAt']),
+
   profiles: defineTable({
     userId: v.id('users'),
     country: v.string(),

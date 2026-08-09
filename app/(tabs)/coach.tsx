@@ -9,6 +9,7 @@ import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { paywallHref } from '@/lib/constants/routes';
+import { reportError } from '@/lib/observability';
 import { resolveCoachOrbitMood } from '@/lib/pet/orbit-mood';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
 
@@ -36,6 +37,7 @@ function CoachContent() {
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryable, setRetryable] = useState(false);
   const [offlineTip, setOfflineTip] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,6 +67,7 @@ function CoachContent() {
     if (!conversationId || !content || thinking || limitReached) return;
     setThinking(true);
     setError(null);
+    setRetryable(false);
     setOfflineTip(null);
     try {
       const result = await sendCoachMessage({
@@ -73,12 +76,16 @@ function CoachContent() {
         requestId: createCoachRequestId(),
       });
       if (!result.ok) {
+        reportError('coach_render');
         setError(result.error.message);
+        setRetryable(result.error.retryable);
         return;
       }
       setInput('');
     } catch {
-      setError('Evo perdió la señal por un momento. Inténtalo de nuevo.');
+      reportError('coach_render');
+      setError('Evo no está disponible ahora. Inténtalo de nuevo en un momento.');
+      setRetryable(true);
     } finally {
       setThinking(false);
     }
@@ -108,7 +115,8 @@ function CoachContent() {
       <GlassCard style={styles.contextCard} tone="sky">
         <AppText variant="bodyStrong">Un espacio breve para destrabar tu siguiente paso.</AppText>
         <AppText tone="muted" variant="caption">
-          Evo recuerda esta conversación y mantiene tus misiones de hoy en contexto.
+          Evo no es terapia ni un servicio de emergencia. Si estás en peligro, busca ayuda local
+          inmediata.
         </AppText>
       </GlassCard>
 
@@ -233,6 +241,14 @@ function CoachContent() {
           <AppText align="center" tone="coral" variant="caption">
             {error}
           </AppText>
+          {retryable ? (
+            <AppButton
+              label="Reintentar"
+              onPress={() => void send()}
+              size="compact"
+              variant="secondary"
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -329,6 +345,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   errorBanner: {
+    gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.md,
     backgroundColor: colors.coralSoft,

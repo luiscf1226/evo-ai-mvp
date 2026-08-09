@@ -1,0 +1,64 @@
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+
+import ForgotPasswordScreen from '../../../app/(auth)/forgot-password';
+import { trackEvent } from '../../../lib/observability';
+
+const mockSignIn = jest.fn();
+const mockReplace = jest.fn();
+
+jest.mock('@/components/providers', () => ({ isConvexConfigured: true }));
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ replace: mockReplace }),
+}));
+
+jest.mock('@convex-dev/auth/react', () => ({
+  useAuthActions: () => ({ signIn: mockSignIn }),
+}));
+
+jest.mock('../../../lib/observability', () => ({
+  trackEvent: jest.fn(),
+  reportError: jest.fn(),
+}));
+
+describe('ForgotPasswordScreen', () => {
+  beforeEach(() => {
+    mockSignIn.mockReset().mockResolvedValue(undefined);
+    mockReplace.mockReset();
+    jest.mocked(trackEvent).mockReset();
+  });
+
+  it('acknowledges a reset request without revealing account existence', async () => {
+    mockSignIn.mockRejectedValueOnce(new Error('No account'));
+    const screen = render(<ForgotPasswordScreen />);
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/Si existe una cuenta con ese correo/)).toBeTruthy(),
+    );
+    expect(trackEvent).toHaveBeenCalledWith('password_reset_requested', {});
+    expect(screen.getByLabelText('Código de restablecimiento')).toBeTruthy();
+  });
+
+  it('validates and submits a new password with the OTP', async () => {
+    const screen = render(<ForgotPasswordScreen />);
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
+    await waitFor(() => expect(screen.getByLabelText('Código de restablecimiento')).toBeTruthy());
+
+    fireEvent.changeText(screen.getByLabelText('Código de restablecimiento'), '12345678');
+    fireEvent.changeText(screen.getByLabelText('Nueva contraseña'), 'letters1234');
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar nueva contraseña' }));
+
+    await waitFor(() =>
+      expect(mockSignIn).toHaveBeenCalledWith('password', {
+        email: 'ada@example.test',
+        code: '12345678',
+        newPassword: 'letters1234',
+        flow: 'reset-verification',
+      }),
+    );
+    expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
+  });
+});

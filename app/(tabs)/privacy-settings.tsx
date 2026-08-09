@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Alert, StyleSheet, Switch, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import {
@@ -13,6 +21,7 @@ import {
   OptionCard,
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from '@/lib/constants/support';
 import { colors, radius, spacing } from '@/lib/theme';
 
 type ProfileVisibility = 'public' | 'friends' | 'private';
@@ -244,6 +253,18 @@ function PrivacySettingsForm({
           </AppText>
         </View>
       ) : null}
+
+      <GlassCard style={styles.section} tone="sky">
+        <AppText variant="h3">Soporte de privacidad</AppText>
+        <AppText tone="muted" variant="caption">
+          Para solicitudes urgentes de privacidad o cuenta, escribe a {SUPPORT_EMAIL}.
+        </AppText>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(SUPPORT_MAILTO)}>
+          <AppText tone="sky" variant="bodyStrong">
+            Abrir correo de soporte
+          </AppText>
+        </Pressable>
+      </GlassCard>
 
       <GlassCard style={styles.dangerSection} tone="lavender">
         <AppText variant="h3">Eliminar cuenta</AppText>

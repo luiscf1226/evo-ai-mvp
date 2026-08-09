@@ -260,6 +260,13 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           title="Privacidad y datos"
           tone="coral"
         />
+        <NavRow
+          description="Reporta un problema o escribe a soporte"
+          glyph="?"
+          onPress={() => router.push(ROUTES.tabs.helpFeedback)}
+          title="Ayuda y comentarios"
+          tone="sky"
+        />
       </View>
 
       {entitlements ? (

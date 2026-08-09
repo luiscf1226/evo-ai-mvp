@@ -25,15 +25,11 @@ import {
   type NotificationPreferences,
   type PermissionState,
 } from '@/lib/notifications/notifications';
+import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
-type PreferenceKey =
-  | 'morningCheckIn'
-  | 'pendingMissions'
-  | 'nightReflection'
-  | 'streakRisk'
-  | 'rewardUnlocked'
-  | 'weeklySummary';
+/** MVP: only reminder types with real local scheduling are exposed. */
+type PreferenceKey = 'morningCheckIn' | 'nightReflection';
 
 const reminderOptions: {
   key: PreferenceKey;
@@ -48,34 +44,10 @@ const reminderOptions: {
     accent: colors.mint,
   },
   {
-    key: 'pendingMissions',
-    title: 'Misiones pendientes',
-    description: 'Un toque amable cuando algo importante siga esperando.',
-    accent: colors.sky,
-  },
-  {
     key: 'nightReflection',
     title: 'Reflexión nocturna',
     description: 'Cierra el día, reconoce avances y suelta lo pendiente.',
     accent: colors.lavender,
-  },
-  {
-    key: 'streakRisk',
-    title: 'Racha en riesgo',
-    description: 'Solo cuando un paso breve todavía pueda cuidar tu racha.',
-    accent: colors.coral,
-  },
-  {
-    key: 'rewardUnlocked',
-    title: 'Recompensa desbloqueada',
-    description: 'Celebra evoluciones, accesorios y logros nuevos.',
-    accent: colors.gold,
-  },
-  {
-    key: 'weeklySummary',
-    title: 'Resumen semanal',
-    description: 'Una mirada corta a tu progreso y al siguiente paso.',
-    accent: colors.navy,
   },
 ];
 
@@ -161,9 +133,11 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
     try {
       let effective = form;
       let setupMessage: string | null = null;
+      let resultPermission: PermissionState = permission;
       let setupTone: 'success' | 'warning' | 'info' = 'success';
       if (form.enabled) {
         const setup = await requestNotificationSetup();
+        resultPermission = setup.permission;
         setPermission(setup.permission);
         if (setup.permission !== 'granted') {
           effective = { ...form, enabled: false };
@@ -190,23 +164,37 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
         }
       }
 
+      // Keep unfinished reminder types off until delivery triggers exist (#120).
+      const persisted = {
+        ...effective,
+        pendingMissions: false,
+        streakRisk: false,
+        rewardUnlocked: false,
+        weeklySummary: false,
+      };
       await updatePreferences({
-        enabled: effective.enabled,
-        morningCheckIn: effective.morningCheckIn,
-        pendingMissions: effective.pendingMissions,
-        nightReflection: effective.nightReflection,
-        streakRisk: effective.streakRisk,
-        rewardUnlocked: effective.rewardUnlocked,
-        weeklySummary: effective.weeklySummary,
-        morningReminderTime: effective.morningReminderTime,
-        nightReminderTime: effective.nightReminderTime,
+        enabled: persisted.enabled,
+        morningCheckIn: persisted.morningCheckIn,
+        pendingMissions: persisted.pendingMissions,
+        nightReflection: persisted.nightReflection,
+        streakRisk: persisted.streakRisk,
+        rewardUnlocked: persisted.rewardUnlocked,
+        weeklySummary: persisted.weeklySummary,
+        morningReminderTime: persisted.morningReminderTime,
+        nightReminderTime: persisted.nightReminderTime,
       });
-      await syncDailyReminders(effective);
+      const scheduledIds = await syncDailyReminders(persisted);
+      if (form.enabled) {
+        trackEvent('reminder_permission_result', {
+          permission: resultPermission,
+          scheduled_count: scheduledIds.length,
+        });
+      }
       showToast({
         title: 'Recordatorios guardados',
         body:
           setupMessage ??
-          (effective.enabled
+          (persisted.enabled
             ? 'Listo. Evo respetará estos horarios sin llenar tu día de avisos.'
             : 'Recordatorios apagados. Puedes volver cuando quieras.'),
         tone: setupTone,
@@ -267,7 +255,9 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
 
       <View style={styles.sectionHeading}>
         <AppText variant="h2">Qué quieres recibir</AppText>
-        <AppText tone="muted">Apaga cualquier tipo sin perder tus preferencias.</AppText>
+        <AppText tone="muted">
+          Solo mostramos avisos que ya se programan de verdad: mañana y noche.
+        </AppText>
       </View>
 
       <View style={styles.reminderList}>
