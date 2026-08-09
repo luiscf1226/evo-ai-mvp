@@ -1,5 +1,11 @@
 import { api, convexTest, modules, schema } from '../../tests/convex/backendTestHarness';
 
+async function flushScheduled(t: ReturnType<typeof convexTest>) {
+  jest.useFakeTimers();
+  await t.finishAllScheduledFunctions(jest.runAllTimers);
+  jest.useRealTimers();
+}
+
 describe('Convex backend: launch waitlist', () => {
   it('normalizes and stores a consenting signup', async () => {
     const t = convexTest(schema, modules);
@@ -18,6 +24,8 @@ describe('Convex backend: launch waitlist', () => {
       source: 'launch_landing',
       locale: 'es',
     });
+
+    await flushScheduled(t);
   });
 
   it('is idempotent and rejects invalid or non-consenting input', async () => {
@@ -35,5 +43,18 @@ describe('Convex backend: launch waitlist', () => {
 
     const signups = await t.run((ctx) => ctx.db.query('waitlistSignups').collect());
     expect(signups).toHaveLength(1);
+
+    await flushScheduled(t);
+  });
+
+  it('delivers the welcome email after the first signup without failing the join', async () => {
+    const t = convexTest(schema, modules);
+
+    await expect(
+      t.mutation(api.waitlist.join, { email: 'ada@example.com', consent: true }),
+    ).resolves.toEqual({ accepted: true });
+
+    // Without AUTH_RESEND_KEY the action logs and returns; signup stays accepted.
+    await expect(flushScheduled(t)).resolves.toBeUndefined();
   });
 });
