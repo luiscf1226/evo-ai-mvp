@@ -476,6 +476,112 @@ describe('Convex backend: core', () => {
     ).resolves.toEqual({ removed: false });
   });
 
+  it('claims delivery slots once per type/day and respects the reminder cap', async () => {
+    const t = convexTest(schema, modules);
+    const { userId } = await bootstrapUser(t);
+
+    await expect(
+      t.mutation(internal.notifications.claimDeliverySlot, {
+        userId,
+        type: 'pending_missions',
+        dayKey: '2026-08-09',
+        enforceDailyCap: true,
+      }),
+    ).resolves.toEqual({ claimed: true });
+    await expect(
+      t.mutation(internal.notifications.claimDeliverySlot, {
+        userId,
+        type: 'pending_missions',
+        dayKey: '2026-08-09',
+        enforceDailyCap: true,
+      }),
+    ).resolves.toEqual({ claimed: false });
+
+    await expect(
+      t.mutation(internal.notifications.claimDeliverySlot, {
+        userId,
+        type: 'streak_risk',
+        dayKey: '2026-08-09',
+        enforceDailyCap: true,
+      }),
+    ).resolves.toEqual({ claimed: true });
+    await expect(
+      t.mutation(internal.notifications.claimDeliverySlot, {
+        userId,
+        type: 'weekly_summary',
+        dayKey: '2026-08-09',
+        enforceDailyCap: true,
+      }),
+    ).resolves.toEqual({ claimed: true });
+    await expect(
+      t.mutation(internal.notifications.claimDeliverySlot, {
+        userId,
+        type: 'morning_checkin',
+        dayKey: '2026-08-09',
+        enforceDailyCap: true,
+      }),
+    ).resolves.toEqual({ claimed: false });
+
+    await expect(
+      t.mutation(internal.notifications.claimDeliverySlot, {
+        userId,
+        type: 'reward_unlocked',
+        dayKey: '2026-08-09',
+        enforceDailyCap: false,
+      }),
+    ).resolves.toEqual({ claimed: true });
+  });
+
+  it('lists afternoon pending-mission candidates only when preference and work remain', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+    const afternoon = Date.parse('2026-08-09T20:30:00.000Z'); // 14:30 America/Tegucigalpa (UTC-6)
+
+    await authenticated.mutation(api.notifications.updatePreferences, {
+      enabled: true,
+      morningCheckIn: true,
+      pendingMissions: true,
+      nightReflection: true,
+      streakRisk: false,
+      rewardUnlocked: false,
+      weeklySummary: false,
+      morningReminderTime: '08:00',
+      nightReminderTime: '21:00',
+    });
+
+    await expect(
+      t.query(internal.notifications.listReminderCandidates, { now: afternoon }),
+    ).resolves.toEqual([]);
+
+    await t.run(async (ctx) => {
+      await ctx.db.insert('missions', {
+        userId,
+        title: 'Camina diez minutos',
+        description: 'Sal y toma aire.',
+        date: Date.parse('2026-08-09T06:00:00.000Z'),
+        estimatedMinutes: 10,
+        difficulty: 'easy',
+        importance: 'high',
+        xpReward: 20,
+        coinReward: 4,
+        status: 'active_today',
+        source: 'manual',
+        createdAt: afternoon,
+        updatedAt: afternoon,
+      });
+    });
+
+    await expect(
+      t.query(internal.notifications.listReminderCandidates, { now: afternoon }),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        userId,
+        type: 'pending_missions',
+        dayKey: '2026-08-09',
+      }),
+    ]);
+  });
+
   it('rejects invalid notification times without partially updating preferences', async () => {
     const t = convexTest(schema, modules);
     const { authenticated } = await bootstrapUser(t);

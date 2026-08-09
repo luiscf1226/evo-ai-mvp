@@ -1,4 +1,16 @@
-import { getUsagePeriodEnd, getUsagePeriodStart } from './timeWindows';
+import { getLocalClock, getUsagePeriodEnd, getUsagePeriodStart } from './timeWindows';
+
+describe('getLocalClock', () => {
+  it('returns a stable local day key and weekday', () => {
+    const clock = getLocalClock(Date.parse('2026-08-09T20:15:00.000Z'), 'UTC');
+    expect(clock).toMatchObject({
+      dayKey: '2026-08-09',
+      hour: 20,
+      minute: 15,
+      weekday: 0,
+    });
+  });
+});
 
 describe('getUsagePeriodStart', () => {
   it.each([

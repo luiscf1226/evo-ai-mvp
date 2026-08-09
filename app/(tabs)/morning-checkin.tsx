@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
+import { VoiceInputButton } from '@/components/voice';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
@@ -330,7 +331,16 @@ function MorningCheckInContent() {
           </GlassCard>
 
           <GlassCard style={styles.questionCard}>
-            <AppText variant="h3">¿Qué es lo más importante?</AppText>
+            <View style={styles.questionHeading}>
+              <AppText variant="h3">¿Qué es lo más importante?</AppText>
+              <VoiceInputButton
+                accessibilityLabel="Usar voz para la prioridad"
+                disabled={working || limitReached}
+                maxLength={PRIORITY_MAX_LENGTH}
+                onChangeText={setPriority}
+                value={priority}
+              />
+            </View>
             <TextInput
               accessibilityLabel="Prioridad de hoy"
               maxLength={PRIORITY_MAX_LENGTH}
@@ -418,6 +428,12 @@ const styles = StyleSheet.create({
   petCopy: { flex: 1, gap: spacing.xxs },
   form: { gap: spacing.md },
   questionCard: { gap: spacing.sm },
+  questionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   input: {
     minHeight: 50,

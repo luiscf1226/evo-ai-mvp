@@ -28,6 +28,14 @@ jest.mock('@/components/onboarding', () => ({
   useOnboardingDraft: () => mockDraft,
 }));
 
+jest.mock('@/components/voice', () => ({
+  VoiceInputButton: ({ accessibilityLabel = 'Usar voz' }: { accessibilityLabel?: string }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text } = require('react-native');
+    return <Text accessibilityLabel={accessibilityLabel}>Hablar</Text>;
+  },
+}));
+
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
@@ -82,14 +90,14 @@ describe('OnboardingSetupScreen', () => {
     expect(mockDraft.setStep).toHaveBeenCalledWith(2);
   });
 
-  it('captures goal prompts and voice guidance before saving', async () => {
+  it('captures goal prompts and exposes the live voice control before saving', async () => {
     mockDraft.step = 2;
     mockDraft.goalText = 'Quiero tener más disciplina.';
     const screen = render(<OnboardingSetupScreen />);
     fireEvent.press(screen.getByText('Quiero mejorar mi físico.'));
     expect(mockDraft.setGoalText).toHaveBeenCalledWith('Quiero mejorar mi físico.');
-    fireEvent.press(screen.getByLabelText('Usar voz, próximamente'));
-    expect(screen.getByText(/La voz se habilitará después/)).toBeTruthy();
+    expect(screen.getByLabelText('Usar voz')).toBeTruthy();
+    expect(screen.queryByText(/La voz se habilitará después/)).toBeNull();
     fireEvent.changeText(screen.getByLabelText('Describe tu objetivo'), 'Un objetivo actualizado');
     expect(mockDraft.setGoalText).toHaveBeenCalledWith('Un objetivo actualizado');
 

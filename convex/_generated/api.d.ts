@@ -17,6 +17,7 @@ import type * as authEmail from "../authEmail.js";
 import type * as challenges from "../challenges.js";
 import type * as checkIns from "../checkIns.js";
 import type * as conversations from "../conversations.js";
+import type * as crons from "../crons.js";
 import type * as customization from "../customization.js";
 import type * as feedback from "../feedback.js";
 import type * as friends from "../friends.js";
@@ -27,6 +28,7 @@ import type * as home from "../home.js";
 import type * as http from "../http.js";
 import type * as lib_crisisGuard from "../lib/crisisGuard.js";
 import type * as lib_entitlements from "../lib/entitlements.js";
+import type * as lib_speechInput from "../lib/speechInput.js";
 import type * as lib_timeWindows from "../lib/timeWindows.js";
 import type * as lib_timingSafeEqual from "../lib/timingSafeEqual.js";
 import type * as missions from "../missions.js";
@@ -49,6 +51,7 @@ import type * as services_planGeneratorService from "../services/planGeneratorSe
 import type * as services_rewardService from "../services/rewardService.js";
 import type * as services_subscriptionSyncService from "../services/subscriptionSyncService.js";
 import type * as services_usageLimitService from "../services/usageLimitService.js";
+import type * as speech from "../speech.js";
 import type * as subscriptions from "../subscriptions.js";
 import type * as usageLimits from "../usageLimits.js";
 import type * as users from "../users.js";
@@ -71,6 +74,7 @@ declare const fullApi: ApiFromModules<{
   challenges: typeof challenges;
   checkIns: typeof checkIns;
   conversations: typeof conversations;
+  crons: typeof crons;
   customization: typeof customization;
   feedback: typeof feedback;
   friends: typeof friends;
@@ -81,6 +85,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/crisisGuard": typeof lib_crisisGuard;
   "lib/entitlements": typeof lib_entitlements;
+  "lib/speechInput": typeof lib_speechInput;
   "lib/timeWindows": typeof lib_timeWindows;
   "lib/timingSafeEqual": typeof lib_timingSafeEqual;
   missions: typeof missions;
@@ -103,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   "services/rewardService": typeof services_rewardService;
   "services/subscriptionSyncService": typeof services_subscriptionSyncService;
   "services/usageLimitService": typeof services_usageLimitService;
+  speech: typeof speech;
   subscriptions: typeof subscriptions;
   usageLimits: typeof usageLimits;
   users: typeof users;

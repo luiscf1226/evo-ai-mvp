@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, v } from 'convex/values';
 
 import { internalMutation, internalQuery, mutation, query } from './_generated/server';
+import { queueRewardUnlockedPush } from './notifications';
 import {
   checkUnlocksForUser,
   getInventoryForUser,
@@ -35,7 +36,9 @@ export const checkUnlocks = mutation({
   returns: v.object({ newlyUnlocked: v.array(catalogItemDocumentValidator) }),
   handler: async (ctx) => {
     const userId = await requireCurrentUserId(ctx);
-    return { newlyUnlocked: await checkUnlocksForUser(ctx, userId) };
+    const newlyUnlocked = await checkUnlocksForUser(ctx, userId);
+    await queueRewardUnlockedPush(ctx, userId, newlyUnlocked);
+    return { newlyUnlocked };
   },
 });
 
@@ -47,7 +50,13 @@ export const unlockItem = internalMutation({
     item: catalogItemDocumentValidator,
     newlyUnlocked: v.boolean(),
   }),
-  handler: async (ctx, args) => unlockItemForUser(ctx, args),
+  handler: async (ctx, args) => {
+    const result = await unlockItemForUser(ctx, args);
+    if (result.newlyUnlocked) {
+      await queueRewardUnlockedPush(ctx, args.userId, [result.item]);
+    }
+    return result;
+  },
 });
 
 export const verifyUnlockCases = internalQuery({

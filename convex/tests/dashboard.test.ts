@@ -199,6 +199,7 @@ describe('Convex backend: dashboard', () => {
       'Alta prioridad',
       'Prioridad media',
       'Baja prioridad A',
+      'Baja prioridad B',
     ]);
     expect(state.nextReward).toMatchObject({
       item: { slug: 'pet-steady-star-streak-3' },

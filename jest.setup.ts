@@ -27,6 +27,8 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View },
     FadeInDown: entering,
+    FadeInUp: entering,
+    FadeOutUp: entering,
   };
 });
 
@@ -48,6 +50,29 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async () => undefined),
   getItemAsync: jest.fn(async () => null),
   setItemAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-audio', () => {
+  const recorder = {
+    prepareToRecordAsync: jest.fn(async () => undefined),
+    record: jest.fn(),
+    stop: jest.fn(async () => undefined),
+    uri: null,
+    currentTime: 0,
+  };
+  return {
+    RecordingPresets: { HIGH_QUALITY: {}, LOW_QUALITY: {} },
+    requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'denied' })),
+    getRecordingPermissionsAsync: jest.fn(async () => ({ granted: false, status: 'denied' })),
+    setAudioModeAsync: jest.fn(async () => undefined),
+    useAudioRecorder: () => recorder,
+    useAudioRecorderState: () => ({ durationMillis: 0, isRecording: false }),
+  };
+});
+
+jest.mock('expo-file-system/legacy', () => ({
+  EncodingType: { Base64: 'base64', UTF8: 'utf8' },
+  readAsStringAsync: jest.fn(async () => ''),
 }));
 
 jest.mock('react-native-purchases', () => ({

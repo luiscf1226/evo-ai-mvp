@@ -7,8 +7,8 @@ const mockUseQuery = jest.fn();
 const mockCompleteMission = jest.fn();
 const mockMoveMission = jest.fn();
 const mockDeleteMission = jest.fn();
+const mockCreateQuickTodo = jest.fn();
 const mockUseMutation = jest.fn();
-let mockMutationCall = 0;
 
 jest.mock('convex/react', () => ({
   useMutation: (...args: unknown[]) => mockUseMutation(...args),
@@ -58,7 +58,7 @@ const homeState = {
       importance: 'high',
       xpReward: 20,
       coinReward: 4,
-      source: 'ai',
+      source: 'ai_plan',
     },
     {
       _id: 'mission-2',
@@ -69,7 +69,7 @@ const homeState = {
       importance: 'medium',
       xpReward: 10,
       coinReward: 2,
-      source: 'system',
+      source: 'manual',
     },
   ],
   nextReward: {
@@ -93,7 +93,6 @@ const homeState = {
 
 describe('HomeTabScreen', () => {
   beforeEach(() => {
-    mockMutationCall = 0;
     mockPush.mockReset();
     mockUseQuery.mockReset().mockReturnValue(homeState);
     mockCompleteMission.mockReset().mockResolvedValue({
@@ -102,11 +101,20 @@ describe('HomeTabScreen', () => {
     });
     mockMoveMission.mockReset().mockResolvedValue(undefined);
     mockDeleteMission.mockReset().mockResolvedValue(undefined);
+    mockCreateQuickTodo.mockReset().mockResolvedValue({
+      _id: 'mission-new',
+      title: 'Comprar agua',
+    });
+    const mutationFns = [
+      mockCompleteMission,
+      mockMoveMission,
+      mockDeleteMission,
+      mockCreateQuickTodo,
+    ];
+    let mutationCall = 0;
     mockUseMutation
       .mockReset()
-      .mockImplementation(
-        () => [mockCompleteMission, mockMoveMission, mockDeleteMission][mockMutationCall++ % 3],
-      );
+      .mockImplementation(() => mutationFns[mutationCall++ % mutationFns.length]);
   });
 
   it('renders loading before the Home state arrives', () => {
@@ -133,13 +141,15 @@ describe('HomeTabScreen', () => {
     consoleError.mockRestore();
   });
 
-  it('keeps the pet central and renders only the actionable mission bubbles', () => {
+  it('keeps the pet central and renders missions as a todo checklist', () => {
     const screen = render(<HomeTabScreen />);
 
     expect(screen.getByText('Hola, soy Orbit')).toBeTruthy();
     expect(screen.getByLabelText('EvoPet')).toBeTruthy();
+    expect(screen.getByLabelText('Lista de hoy')).toBeTruthy();
     expect(screen.getAllByText('Camina diez minutos')).toHaveLength(2);
     expect(screen.getByText('Prepara tus tenis')).toBeTruthy();
+    expect(screen.getByText('2 tareas')).toBeTruthy();
     expect(screen.getByText('Correr mi primera 5K')).toBeTruthy();
     expect(screen.getByText('Aura menta')).toBeTruthy();
     expect(screen.getByText('8 mensajes disponibles')).toBeTruthy();
@@ -148,17 +158,21 @@ describe('HomeTabScreen', () => {
     );
   });
 
-  it('caps mission bubbles at three even if the backend returns more', () => {
-    const thirdMission = { ...homeState.missions[0], _id: 'mission-3', title: 'Tercera misión' };
-    const fourthMission = { ...homeState.missions[0], _id: 'mission-4', title: 'Cuarta misión' };
+  it('shows more than three missions on the Home checklist', () => {
+    const extra = [3, 4].map((index) => ({
+      ...homeState.missions[0],
+      _id: `mission-${index}`,
+      title: `Tarea ${index}`,
+    }));
     mockUseQuery.mockReturnValue({
       ...homeState,
-      missions: [...homeState.missions, thirdMission, fourthMission],
+      missions: [...homeState.missions, ...extra],
     });
     const screen = render(<HomeTabScreen />);
 
-    expect(screen.getByText('Tercera misión')).toBeTruthy();
-    expect(screen.queryByText('Cuarta misión')).toBeNull();
+    expect(screen.getByText('Tarea 3')).toBeTruthy();
+    expect(screen.getByText('Tarea 4')).toBeTruthy();
+    expect(screen.getByText('4 tareas')).toBeTruthy();
   });
 
   it('shows a celebratory empty state when no missions remain', () => {
@@ -168,13 +182,13 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Todo listo por hoy')).toBeTruthy();
     expect(screen.queryByText('Camina diez minutos')).toBeNull();
     expect(screen.getByText('Orbit está orgulloso de ti')).toBeTruthy();
+    expect(screen.getByText('Nada pendiente')).toBeTruthy();
   });
 
-  it('completes the selected mission, celebrates rewards, and advances to the next mission', async () => {
+  it('completes from the checkbox and from the selected action card', async () => {
     const screen = render(<HomeTabScreen />);
 
-    expect(screen.getAllByText('Camina diez minutos')).toHaveLength(2);
-    fireEvent.press(screen.getByRole('button', { name: 'Completar misión' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Completar Camina diez minutos' }));
 
     await waitFor(() =>
       expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }),
@@ -182,6 +196,23 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('+20 XP · +4 coins')).toBeTruthy();
     expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
     expect(screen.queryAllByText('Camina diez minutos')).toHaveLength(0);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Completar' }));
+    await waitFor(() =>
+      expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-2' }),
+    );
+  });
+
+  it('adds a quick todo from Home', async () => {
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Comprar agua');
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+
+    await waitFor(() =>
+      expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar agua' }),
+    );
+    expect(screen.getByText('Orbit añadió tu tarea a la lista de hoy.')).toBeTruthy();
   });
 
   it('lets the user select and move a mission to tomorrow', async () => {
@@ -208,7 +239,7 @@ describe('HomeTabScreen', () => {
     expect(screen.getByText('Orbit retiró esta misión de tu camino.')).toBeTruthy();
 
     mockCompleteMission.mockRejectedValueOnce(new Error('offline'));
-    fireEvent.press(screen.getByRole('button', { name: 'Completar misión' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Completar' }));
     await waitFor(() => expect(screen.getByText(/No pudimos actualizar la misión/)).toBeTruthy());
     expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
   });

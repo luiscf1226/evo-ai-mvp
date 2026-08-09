@@ -9,6 +9,17 @@ type DateParts = {
   second: number;
 };
 
+export type LocalClock = {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  /** 0 = Sunday … 6 = Saturday in the user's timezone. */
+  weekday: number;
+  dayKey: string;
+};
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function getFormatter(timezone: string) {
@@ -58,6 +69,14 @@ function localMidnightToUtc(year: number, month: number, day: number, timezone: 
   const localAsUtc = Date.UTC(year, month - 1, day);
   const firstGuess = localAsUtc - getTimezoneOffset(localAsUtc, timezone);
   return localAsUtc - getTimezoneOffset(firstGuess, timezone);
+}
+
+/** Local calendar/clock parts for reminder windows and delivery day keys. */
+export function getLocalClock(timestamp: number, timezone: string): LocalClock {
+  const parts = getZonedParts(timestamp, timezone);
+  const dayKey = `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+  const weekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
+  return { ...parts, weekday, dayKey };
 }
 
 /** Returns the UTC timestamp for the user's local calendar boundary. Weeks start Monday. */

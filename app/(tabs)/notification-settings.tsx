@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { showToast } from '@/components/providers';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { OrbitPetImage } from '@/components/pet';
@@ -109,21 +110,22 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
   const [form, setForm] = useState(initial);
   const [permission, setPermission] = useState<PermissionState>('undetermined');
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
 
   useEffect(() => {
     void getNotificationPermissionState().then(setPermission);
   }, []);
 
   const toggle = (key: PreferenceKey) => {
-    setMessage(null);
     setForm((current) => ({ ...current, [key]: !current[key] }));
   };
 
   const save = async () => {
-    setMessage(null);
     if (!timePattern.test(form.morningReminderTime) || !timePattern.test(form.nightReminderTime)) {
-      setMessage({ tone: 'error', text: 'Usa horarios de 24 horas en formato HH:MM.' });
+      showToast({
+        title: 'Horario inválido',
+        body: 'Usa horarios de 24 horas en formato HH:MM.',
+        tone: 'error',
+      });
       return;
     }
 
@@ -132,6 +134,7 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
       let effective = form;
       let setupMessage: string | null = null;
       let resultPermission: PermissionState = permission;
+      let setupTone: 'success' | 'warning' | 'info' = 'success';
       if (form.enabled) {
         const setup = await requestNotificationSetup();
         resultPermission = setup.permission;
@@ -139,6 +142,7 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
         if (setup.permission !== 'granted') {
           effective = { ...form, enabled: false };
           setForm(effective);
+          setupTone = 'warning';
           setupMessage =
             setup.permission === 'denied'
               ? 'Los recordatorios siguen apagados. Puedes habilitarlos desde los ajustes del dispositivo.'
@@ -150,9 +154,11 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
             deviceName: Device.modelName ?? undefined,
           });
         } else if (setup.pushUnavailableReason === 'expo-go') {
+          setupTone = 'info';
           setupMessage =
             'Los recordatorios locales están activos. Expo Go no registra push; usa un development build para probarlos.';
         } else if (setup.pushUnavailableReason) {
+          setupTone = 'info';
           setupMessage =
             'Los recordatorios locales están activos. El registro push se completará en un dispositivo configurado.';
         }
@@ -184,18 +190,20 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
           scheduled_count: scheduledIds.length,
         });
       }
-      setMessage({
-        tone: 'info',
-        text:
+      showToast({
+        title: 'Recordatorios guardados',
+        body:
           setupMessage ??
           (persisted.enabled
             ? 'Listo. Evo respetará estos horarios sin llenar tu día de avisos.'
             : 'Recordatorios apagados. Puedes volver cuando quieras.'),
+        tone: setupTone,
       });
     } catch {
-      setMessage({
+      showToast({
+        title: 'No se pudo guardar',
+        body: 'No pudimos guardar los recordatorios. Inténtalo de nuevo.',
         tone: 'error',
-        text: 'No pudimos guardar los recordatorios. Inténtalo de nuevo.',
       });
     } finally {
       setSaving(false);
@@ -230,7 +238,6 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
         <Switch
           accessibilityLabel="Activar recordatorios"
           onValueChange={(enabled) => {
-            setMessage(null);
             setForm((current) => ({ ...current, enabled }));
           }}
           thumbColor={colors.white}
@@ -329,14 +336,6 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
         </View>
       </GlassCard>
 
-      {message ? (
-        <View style={[styles.message, message.tone === 'error' && styles.errorMessage]}>
-          <AppText tone={message.tone === 'error' ? 'coral' : 'muted'} variant="caption">
-            {message.text}
-          </AppText>
-        </View>
-      ) : null}
-
       {permission === 'denied' ? (
         <AppButton
           label="Abrir ajustes del dispositivo"
@@ -417,12 +416,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
-  message: {
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.mintSoft,
-    borderWidth: 1,
-    borderColor: colors.mint,
-  },
-  errorMessage: { backgroundColor: colors.coralSoft, borderColor: colors.coral },
 });
