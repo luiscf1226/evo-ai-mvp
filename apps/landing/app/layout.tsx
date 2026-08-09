@@ -41,8 +41,9 @@ export const metadata: Metadata = {
     'Evo AI',
   ],
   openGraph: {
-    title: 'Sé más de lo que eres hoy',
-    description: 'Mejora cada día, supera tus límites y haz visible tu evolución con Evo AI.',
+    title: 'Conviértete en quien quieres ser',
+    description:
+      'No te conformes. Evo AI te ayuda a superar tus límites con misiones diarias, Orbit y progreso visible.',
     type: 'website',
     locale: 'es_419',
     siteName: 'Evo AI',
