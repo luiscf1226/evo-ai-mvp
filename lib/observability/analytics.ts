@@ -12,6 +12,7 @@ export type AnalyticsEventMap = {
   home_viewed: { mission_count: number };
   pet_tapped: Record<string, never>;
   mission_completed: { difficulty: 'easy' | 'medium' | 'hard' };
+  mission_created: { source: 'quick_todo' };
   mission_moved: { destination: 'tomorrow' };
   xp_earned: { amount: number; source: RewardSource };
   coins_earned: { amount: number; source: RewardSource };
@@ -44,6 +45,7 @@ export type ObservabilityOperation =
   | 'plan_activation'
   | 'home_render'
   | 'mission_update'
+  | 'mission_create'
   | 'morning_checkin'
   | 'night_reflection'
   | 'friend_update'
@@ -97,6 +99,7 @@ const eventSchemas: { [K in AnalyticsEventName]: EventSchema } = {
   home_viewed: { mission_count: boundedInteger(0, 20) },
   pet_tapped: {},
   mission_completed: { difficulty: stringEnum(['easy', 'medium', 'hard']) },
+  mission_created: { source: stringEnum(['quick_todo']) },
   mission_moved: { destination: stringEnum(['tomorrow']) },
   xp_earned: { amount: boundedInteger(0, 100_000), source: stringEnum(rewardSources) },
   coins_earned: { amount: boundedInteger(0, 100_000), source: stringEnum(rewardSources) },

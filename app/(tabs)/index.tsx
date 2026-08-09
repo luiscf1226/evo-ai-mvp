@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
-import { MissionBubble } from '@/components/missions';
+import { MissionTodoRow } from '@/components/missions';
 import { PetStage } from '@/components/pet';
-import { showToast } from '@/components/providers';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
@@ -16,7 +15,6 @@ import { reportError, trackEvent } from '@/lib/observability';
 import { getOrbitMoodAsset, resolveHomeOrbitMood, type BackendPetMood } from '@/lib/pet/orbit-mood';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
-const missionTones = ['mint', 'lavender', 'coral'] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type MissionAction = 'complete' | 'delete' | 'move';
@@ -63,24 +61,28 @@ function HomeContent() {
   const completeMission = useMutation(api.missions.completeMission);
   const moveMission = useMutation(api.missions.moveMission);
   const deleteMission = useMutation(api.missions.deleteMission);
+  const createQuickTodo = useMutation(api.missions.createQuickTodo);
   const router = useRouter();
   const { width } = useWindowDimensions();
   const compact = width <= 375;
   const [dismissedMissionIds, setDismissedMissionIds] = useState<Set<string>>(() => new Set());
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<MissionAction | null>(null);
+  const [pendingTodoAdd, setPendingTodoAdd] = useState(false);
+  const [draftTodo, setDraftTodo] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
   const trackedHome = useRef(false);
 
-  const visibleMissions = (home?.missions ?? [])
-    .filter((mission) => !dismissedMissionIds.has(mission._id))
-    .slice(0, 3);
+  const visibleMissions = (home?.missions ?? []).filter(
+    (mission) => !dismissedMissionIds.has(mission._id),
+  );
   const selectedMission =
     visibleMissions.find((mission) => mission._id === selectedMissionId) ?? visibleMissions[0];
   const selectedMissionPosition = selectedMission
     ? visibleMissions.findIndex((mission) => mission._id === selectedMission._id) + 1
     : 0;
+  const draftReady = draftTodo.trim().length >= 3;
 
   useEffect(() => {
     if (!home || trackedHome.current) return;
@@ -102,17 +104,22 @@ function HomeContent() {
   });
   const petArtwork = getOrbitMoodAsset(orbitMood);
 
-  const runMissionAction = async (action: MissionAction) => {
-    if (!selectedMission || pendingAction) return;
+  const runMissionAction = async (action: MissionAction, missionId = selectedMission?._id) => {
+    if (!missionId || pendingAction) return;
+    const mission =
+      visibleMissions.find((item) => item._id === missionId) ??
+      (selectedMission?._id === missionId ? selectedMission : null);
+    if (!mission) return;
+
     setPendingAction(action);
     setActionError(null);
     setFeedback(null);
 
     try {
       if (action === 'complete') {
-        const result = await completeMission({ missionId: selectedMission._id });
+        const result = await completeMission({ missionId: mission._id });
         if (!result.alreadyCompleted) {
-          trackEvent('mission_completed', { difficulty: selectedMission.difficulty });
+          trackEvent('mission_completed', { difficulty: mission.difficulty });
           if (result.xpAwarded > 0) {
             trackEvent('xp_earned', { amount: result.xpAwarded, source: 'mission' });
           }
@@ -120,26 +127,9 @@ function HomeContent() {
             trackEvent('coins_earned', { amount: result.coinsAwarded, source: 'mission' });
           }
           if (result.leveledUp) trackEvent('level_up', { level: result.level });
-          result.newlyUnlocked?.forEach((item) => {
-            trackEvent('item_unlocked', { target: item.targetType });
-            showToast({
-              title: 'Recompensa desbloqueada',
-              body: item.name,
-              tone: 'success',
-              action: {
-                label: 'Ver progreso',
-                onPress: () => router.push(ROUTES.tabs.progress),
-              },
-            });
-          });
-          showToast({
-            title: result.alreadyCompleted ? 'Misión ya completada' : '¡Misión completada!',
-            body:
-              result.xpAwarded > 0 || result.coinsAwarded > 0
-                ? `+${result.xpAwarded} XP · +${result.coinsAwarded} coins`
-                : undefined,
-            tone: 'success',
-          });
+          result.newlyUnlocked?.forEach((item) =>
+            trackEvent('item_unlocked', { target: item.targetType }),
+          );
         }
         setFeedback({
           message: `¡Lo lograste! ${home.pet.name} celebra contigo.`,
@@ -150,35 +140,40 @@ function HomeContent() {
         });
       } else if (action === 'move') {
         await moveMission({
-          missionId: selectedMission._id,
+          missionId: mission._id,
           targetDate: getTomorrowTimestamp(),
         });
         trackEvent('mission_moved', { destination: 'tomorrow' });
         setFeedback({ message: `${home.pet.name} guardó esta misión para mañana.` });
-        showToast({
-          title: 'Misión movida',
-          body: `${home.pet.name} la guardó para mañana.`,
-          tone: 'info',
-        });
       } else {
-        await deleteMission({ missionId: selectedMission._id });
+        await deleteMission({ missionId: mission._id });
         setFeedback({ message: `${home.pet.name} retiró esta misión de tu camino.` });
-        showToast({
-          title: 'Misión eliminada',
-          body: `${home.pet.name} la retiró de tu camino.`,
-          tone: 'info',
-        });
       }
 
-      setDismissedMissionIds((current) => new Set(current).add(selectedMission._id));
+      setDismissedMissionIds((current) => new Set(current).add(mission._id));
       setSelectedMissionId(null);
     } catch {
       reportError('mission_update');
-      const message = 'No pudimos actualizar la misión. Revisa tu conexión e inténtalo de nuevo.';
-      setActionError(message);
-      showToast({ title: 'No se pudo actualizar', body: message, tone: 'error' });
+      setActionError('No pudimos actualizar la misión. Revisa tu conexión e inténtalo de nuevo.');
     } finally {
       setPendingAction(null);
+    }
+  };
+
+  const addTodo = async () => {
+    if (!draftReady || pendingTodoAdd) return;
+    setPendingTodoAdd(true);
+    setActionError(null);
+    try {
+      await createQuickTodo({ title: draftTodo.trim() });
+      trackEvent('mission_created', { source: 'quick_todo' });
+      setDraftTodo('');
+      setFeedback({ message: `${home.pet.name} añadió tu tarea a la lista de hoy.` });
+    } catch {
+      reportError('mission_create');
+      setActionError('No pudimos añadir la tarea. Revisa el texto e inténtalo de nuevo.');
+    } finally {
+      setPendingTodoAdd(false);
     }
   };
 
@@ -187,12 +182,12 @@ function HomeContent() {
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <AppText tone="sky" variant="overline">
-            TU COMPAÑERO DE HOY
+            TU DÍA CON EVO
           </AppText>
           <AppText numberOfLines={1} variant="h1">
             Hola, soy {home.pet.name}
           </AppText>
-          <AppText tone="muted">Un paso pequeño también cuenta.</AppText>
+          <AppText tone="muted">Tu lista de hoy, con un compañero a tu lado.</AppText>
         </View>
         <ProgressRing
           color={colors.sky}
@@ -238,62 +233,99 @@ function HomeContent() {
           style={[styles.petStage, compact && styles.petStageCompact]}
           title={`${home.pet.name} está ${hasMissions ? 'listo' : 'orgulloso de ti'}`}
           xpToNextLevel={home.progress.xpToNextLevel}
-        >
-          {visibleMissions.map((mission, index) => (
-            <MissionBubble
-              duration={`${mission.estimatedMinutes} min`}
-              key={mission._id}
-              reward={`${mission.xpReward} XP · ${mission.coinReward} coins`}
-              style={[
-                styles.missionBubble,
-                index === 0 && styles.missionOne,
-                index === 1 && styles.missionTwo,
-                index === 2 && styles.missionThree,
-                compact && styles.missionCompact,
-              ]}
-              title={mission.title}
-              tone={missionTones[index]}
-              onPress={() => {
-                setSelectedMissionId(mission._id);
-                setActionError(null);
-                setFeedback(null);
-              }}
-            />
-          ))}
-          {!hasMissions ? (
-            <View accessibilityLabel="Misiones de hoy completadas" style={styles.emptyMission}>
-              <AppText align="center" variant="h3">
-                Todo listo por hoy
-              </AppText>
-              <AppText align="center" tone="muted" variant="caption">
-                Descansa. Evo te espera para el próximo paso.
+        />
+      </Animated.View>
+
+      <GlassCard accessibilityLabel="Lista de hoy" style={styles.todoCard}>
+        <View style={styles.todoHeading}>
+          <View style={styles.todoHeadingCopy}>
+            <AppText tone="mint" variant="overline">
+              LISTA DE HOY
+            </AppText>
+            <AppText variant="h3">
+              {hasMissions
+                ? `${visibleMissions.length} tarea${visibleMissions.length === 1 ? '' : 's'}`
+                : 'Nada pendiente'}
+            </AppText>
+          </View>
+          {hasMissions ? (
+            <View style={styles.todoCount}>
+              <AppText variant="caption">
+                {selectedMissionPosition} de {visibleMissions.length}
               </AppText>
             </View>
           ) : null}
-        </PetStage>
-      </Animated.View>
+        </View>
+
+        {hasMissions ? (
+          <View style={styles.todoList}>
+            {visibleMissions.map((mission) => (
+              <MissionTodoRow
+                duration={`${mission.estimatedMinutes} min`}
+                key={mission._id}
+                pending={pendingAction !== null}
+                reward={`${mission.xpReward} XP · ${mission.coinReward} coins`}
+                selected={selectedMission?._id === mission._id}
+                title={mission.title}
+                onPress={() => {
+                  setSelectedMissionId(mission._id);
+                  setActionError(null);
+                  setFeedback(null);
+                }}
+                onToggleComplete={() => void runMissionAction('complete', mission._id)}
+              />
+            ))}
+          </View>
+        ) : (
+          <View accessibilityLabel="Misiones de hoy completadas" style={styles.emptyTodo}>
+            <AppText align="center" variant="h3">
+              Todo listo por hoy
+            </AppText>
+            <AppText align="center" tone="muted" variant="caption">
+              Añade una tarea abajo, o deja que Evo te prepare el próximo paso.
+            </AppText>
+          </View>
+        )}
+
+        <View style={styles.addTodoRow}>
+          <TextInput
+            accessibilityLabel="Nueva tarea"
+            maxLength={90}
+            onChangeText={setDraftTodo}
+            onSubmitEditing={() => void addTodo()}
+            placeholder="Añadir tarea rápida…"
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="done"
+            style={styles.addTodoInput}
+            value={draftTodo}
+          />
+          <AppButton
+            disabled={!draftReady || pendingTodoAdd}
+            label="Añadir"
+            loading={pendingTodoAdd}
+            onPress={() => void addTodo()}
+            size="compact"
+            variant="secondary"
+          />
+        </View>
+      </GlassCard>
 
       {selectedMission ? (
         <GlassCard accessibilityLabel="Acciones de la misión" style={styles.missionActions}>
           <View style={styles.missionActionHeading}>
             <View style={styles.missionActionCopy}>
               <AppText tone="mint" variant="overline">
-                SIGUIENTE MISIÓN
+                TAREA SELECCIONADA
               </AppText>
               <AppText numberOfLines={2} variant="h3">
                 {selectedMission.title}
-              </AppText>
-            </View>
-            <View style={styles.missionPosition}>
-              <AppText variant="caption">
-                {selectedMissionPosition} de {visibleMissions.length}
               </AppText>
             </View>
           </View>
           <AppButton
             disabled={pendingAction !== null}
             fullWidth
-            label="Completar misión"
+            label="Completar"
             loading={pendingAction === 'complete'}
             onPress={() => void runMissionAction('complete')}
             variant="primary"
@@ -473,38 +505,50 @@ const styles = StyleSheet.create({
   petStageCompact: {
     marginHorizontal: -spacing.xs,
   },
-  missionBubble: {
-    position: 'absolute',
-    minWidth: 0,
-    width: 168,
+  todoCard: {
+    gap: spacing.md,
   },
-  missionOne: {
-    top: 26,
-    left: 12,
+  todoHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
-  missionTwo: {
-    top: 154,
-    right: 10,
+  todoHeadingCopy: {
+    flex: 1,
+    gap: spacing.xxs,
   },
-  missionThree: {
-    bottom: 24,
-    left: 14,
+  todoCount: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.round,
+    backgroundColor: colors.mintSoft,
   },
-  missionCompact: {
-    width: 148,
+  todoList: {
+    gap: spacing.xs,
   },
-  emptyMission: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: spacing.lg,
-    left: spacing.lg,
+  emptyTodo: {
     gap: spacing.xxs,
     padding: spacing.md,
     borderRadius: radius.xl,
     backgroundColor: colors.glassStrong,
     borderWidth: 1,
     borderColor: colors.border,
-    ...shadows.card,
+  },
+  addTodoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  addTodoInput: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    color: colors.text,
+    fontSize: 15,
   },
   missionActions: {
     gap: spacing.sm,
@@ -517,12 +561,6 @@ const styles = StyleSheet.create({
   missionActionCopy: {
     flex: 1,
     gap: spacing.xxs,
-  },
-  missionPosition: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.round,
-    backgroundColor: colors.mintSoft,
   },
   secondaryMissionActions: {
     flexDirection: 'row',

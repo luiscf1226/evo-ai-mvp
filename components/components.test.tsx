@@ -5,6 +5,7 @@ import { ProgressRing } from './gamification/progress-ring';
 import { RewardCard } from './gamification/reward-card';
 import { StatPill } from './gamification/stat-pill';
 import { MissionBubble } from './missions/mission-bubble';
+import { MissionTodoRow } from './missions/mission-todo-row';
 import { PetStage } from './pet/pet-stage';
 import { AppText } from './ui/app-text';
 import { BottomTabBar } from './ui/bottom-tab-bar';
@@ -241,6 +242,26 @@ describe('gamification and mission components', () => {
     screen.rerender(<MissionBubble duration="5 min" reward="5 XP" title="Respirar" />);
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByLabelText('Respirar. 5 min. 5 XP')).toBeTruthy();
+  });
+
+  it('renders a todo checklist row with complete checkbox', () => {
+    const onPress = jest.fn();
+    const onToggleComplete = jest.fn();
+    const screen = render(
+      <MissionTodoRow
+        duration="15 min"
+        onPress={onPress}
+        onToggleComplete={onToggleComplete}
+        reward="10 XP · 2 coins"
+        selected
+        title="Beber agua"
+      />,
+    );
+
+    fireEvent.press(screen.getByRole('button', { name: 'Beber agua. 15 min. 10 XP · 2 coins' }));
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Completar Beber agua' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onToggleComplete).toHaveBeenCalledTimes(1);
   });
 
   it('renders pet progress, message, image, and mission children', () => {

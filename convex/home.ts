@@ -29,6 +29,8 @@ import {
 } from './validators';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Home shows a practical daily checklist; AI plans still aim for ~3 focus missions. */
+const MAX_HOME_MISSIONS = 12;
 
 const homeMissionValidator = v.object({
   _id: v.id('missions'),
@@ -222,7 +224,7 @@ export const getHomeState = query({
     const currentAura = avatarState.currentAura
       ? catalogById.get(avatarState.currentAura)
       : undefined;
-    const missions = missionState.actionable.slice(0, 3).map((mission) => ({
+    const missions = missionState.actionable.slice(0, MAX_HOME_MISSIONS).map((mission) => ({
       _id: mission._id,
       goalId: mission.goalId,
       milestoneId: mission.milestoneId,
