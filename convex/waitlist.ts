@@ -1,7 +1,7 @@
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
-import { internalAction, mutation } from './_generated/server';
+import { internalAction, internalMutation, mutation } from './_generated/server';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -35,6 +35,15 @@ export const join = mutation({
 
     if (existing) {
       await ctx.db.patch(existing._id, { consentedAt: now, updatedAt: now });
+
+      // Signups created before welcome emails were introduced have no delivery
+      // timestamp. Retrying here lets those people receive the new message,
+      // while already-delivered addresses remain idempotent.
+      if (!existing.welcomeEmailSentAt) {
+        await ctx.scheduler.runAfter(0, internal.waitlist.sendWelcomeEmail, {
+          email: normalizedEmail,
+        });
+      }
       return { accepted: true as const };
     }
 
@@ -77,8 +86,8 @@ export const sendWelcomeEmail = internalAction({
 
     const apiKey = process.env.AUTH_RESEND_KEY?.trim();
     if (!apiKey) {
-      console.info(`[waitlist-email] ${subject} → ${args.email}`);
-      console.info(`[waitlist-email] ${text}`);
+      // Local/test deployments may intentionally omit transactional email.
+      // Do not log recipient addresses or message contents.
       return null;
     }
 
@@ -100,6 +109,34 @@ export const sendWelcomeEmail = internalAction({
       const detail = await response.text().catch(() => '');
       console.error('waitlist_welcome_email_failed', response.status, detail);
       throw new Error('WAITLIST_WELCOME_EMAIL_FAILED');
+    }
+
+    await _ctx.runMutation(internal.waitlist.markWelcomeEmailSent, {
+      email: args.email,
+      sentAt: Date.now(),
+    });
+
+    return null;
+  },
+});
+
+export const markWelcomeEmailSent = internalMutation({
+  args: {
+    email: v.string(),
+    sentAt: v.number(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const signup = await ctx.db
+      .query('waitlistSignups')
+      .withIndex('by_normalizedEmail', (query) => query.eq('normalizedEmail', args.email))
+      .unique();
+
+    if (signup && !signup.welcomeEmailSentAt) {
+      await ctx.db.patch(signup._id, {
+        welcomeEmailSentAt: args.sentAt,
+        updatedAt: args.sentAt,
+      });
     }
 
     return null;
