@@ -83,25 +83,30 @@ function ArrowIcon() {
   );
 }
 
-function ReleaseAction({ compact = false }: { compact?: boolean }) {
-  const links = [
+function getReleaseLinks() {
+  return [
     { href: process.env.NEXT_PUBLIC_TESTFLIGHT_URL, label: 'Probar en TestFlight' },
     { href: process.env.NEXT_PUBLIC_APP_STORE_URL, label: 'Descargar para iPhone' },
     { href: process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL, label: 'Descargar para Android' },
-  ].filter((link): link is { href: string; label: string } => Boolean(link.href));
+  ].filter((link): link is { href: string; label: string } => Boolean(link.href?.trim()));
+}
 
-  if (links.length === 0) {
-    return <WaitlistForm compact={compact} />;
-  }
+function ReleaseAction({ compact = false }: { compact?: boolean }) {
+  const links = getReleaseLinks();
 
   return (
-    <div className={compact ? 'store-actions store-actions--compact' : 'store-actions'}>
-      {links.map((link) => (
-        <a href={link.href} key={link.label} rel="noreferrer" target="_blank">
-          {link.label}
-          <ArrowIcon />
-        </a>
-      ))}
+    <div className={compact ? 'release-actions release-actions--compact' : 'release-actions'}>
+      <WaitlistForm compact={compact} />
+      {links.length > 0 ? (
+        <div className={compact ? 'store-actions store-actions--compact' : 'store-actions'}>
+          {links.map((link) => (
+            <a href={link.href} key={link.label} rel="noreferrer" target="_blank">
+              {link.label}
+              <ArrowIcon />
+            </a>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -156,7 +161,7 @@ export default async function HomePage() {
             <a href="#conoce-a-orbit">Orbit</a>
           </nav>
           <a className="header-cta" href="#lista-de-espera">
-            Probar Evo AI
+            Lista de espera
             <span aria-hidden="true">↗</span>
           </a>
         </header>

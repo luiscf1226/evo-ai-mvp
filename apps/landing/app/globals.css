@@ -250,6 +250,21 @@ h2 em {
   line-height: 1.62;
 }
 
+.release-actions {
+  display: grid;
+  gap: 14px;
+  max-width: 570px;
+}
+
+.release-actions--compact {
+  margin-inline: auto;
+  justify-items: center;
+}
+
+.release-actions--compact .waitlist {
+  width: 100%;
+}
+
 .waitlist {
   position: relative;
   max-width: 570px;
