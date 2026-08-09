@@ -18,7 +18,7 @@ export async function joinWaitlist(
   if (typeof honeypot === 'string' && honeypot.length > 0) {
     return {
       status: 'success',
-      message: '¡Listo! Pronto darás el siguiente salto con Evo AI.',
+      message: '¡Listo! Te enviaremos un correo con el enlace para la beta.',
     };
   }
 
@@ -42,7 +42,7 @@ export async function joinWaitlist(
     await convex.mutation(api.waitlist.join, { email, consent: true });
     return {
       status: 'success',
-      message: '¡Estás dentro! Prepárate para mejorar y superar tu siguiente nivel.',
+      message: '¡Estás dentro! Te enviaremos un correo con el enlace para la beta.',
     };
   } catch {
     console.error('waitlist_signup_failed');
