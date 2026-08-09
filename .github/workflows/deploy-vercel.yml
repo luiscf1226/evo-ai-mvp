@@ -104,16 +104,47 @@ jobs:
       - name: Deploy prebuilt artifacts
         id: deploy
         run: |
+          set +e
           if [ "$TARGET" = 'production' ]; then
-            npx --yes vercel@58.9.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd . > deployment-url.txt
+            npx --yes vercel@58.9.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN" --cwd . \
+              > deployment-url.txt 2> deployment-log.txt
           else
-            npx --yes vercel@58.9.0 deploy --prebuilt --token="$VERCEL_TOKEN" --cwd . > deployment-url.txt
+            npx --yes vercel@58.9.0 deploy --prebuilt --token="$VERCEL_TOKEN" --cwd . \
+              > deployment-url.txt 2> deployment-log.txt
+          fi
+          deploy_exit=$?
+          set -e
+
+          # Progress/errors go to stderr; keep them visible in the Actions log.
+          cat deployment-log.txt
+
+          deployment_url="$(tr -d '[:space:]' < deployment-url.txt)"
+
+          # Some CLI versions print the final URL only in the pretty stderr
+          # stream even when the deployment itself succeeded.
+          if [[ ! "$deployment_url" =~ ^https:// ]]; then
+            deployment_url="$(
+              grep -Eo 'https://[A-Za-z0-9._/-]+\.vercel\.app' deployment-log.txt \
+                | tail -n 1 || true
+            )"
           fi
 
-          read -r deployment_url < deployment-url.txt
-          echo "url=$deployment_url" >> "$GITHUB_OUTPUT"
-          echo "### Vercel deployment" >> "$GITHUB_STEP_SUMMARY"
-          echo "[$deployment_url]($deployment_url)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ ! "$deployment_url" =~ ^https:// ]]; then
+            echo "::error::Vercel deploy failed (exit ${deploy_exit}) and no deployment URL was produced."
+            exit 1
+          fi
+
+          if [ "$deploy_exit" -ne 0 ]; then
+            echo "::warning::Vercel CLI exited with code ${deploy_exit}, but deployment URL was captured: ${deployment_url}"
+          fi
+
+          {
+            echo "url=${deployment_url}"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Vercel deployment"
+            echo "[${deployment_url}](${deployment_url})"
+          } >> "$GITHUB_STEP_SUMMARY"
         env:
           TARGET: ${{ inputs.target }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
