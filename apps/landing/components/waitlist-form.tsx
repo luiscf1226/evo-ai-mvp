@@ -2,7 +2,8 @@
 
 import { useActionState } from 'react';
 
-import { initialWaitlistState, joinWaitlist } from '@/app/actions';
+import { joinWaitlist } from '@/app/actions';
+import { initialWaitlistState } from '@/lib/waitlist';
 
 export function WaitlistForm({ compact = false }: { compact?: boolean }) {
   const [state, formAction, pending] = useActionState(joinWaitlist, initialWaitlistState);

@@ -2,14 +2,8 @@
 
 import { ConvexHttpClient } from 'convex/browser';
 
+import type { WaitlistState } from '@/lib/waitlist';
 import { api } from '../../../convex/_generated/api';
-
-export type WaitlistState = {
-  status: 'idle' | 'success' | 'error';
-  message: string;
-};
-
-export const initialWaitlistState: WaitlistState = { status: 'idle', message: '' };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
