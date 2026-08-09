@@ -13,6 +13,7 @@ import {
   recalculateGoalProgressForUser,
   recalculateMilestoneProgressForUser,
 } from './services/goalProgressService';
+import { queueRewardUnlockedPush } from './notifications';
 import { checkUnlocksForUser } from './services/rewardService';
 import { awardCoinsForUser, getUserTimezone } from './services/usageLimitService';
 import { getUsagePeriodStart } from './lib/timeWindows';
@@ -298,7 +299,9 @@ export const completeMission = mutation({
   returns: completeMissionResultValidator,
   handler: async (ctx, args) => {
     const userId = await requireCurrentUserId(ctx);
-    return completeMissionForUser(ctx, userId, args.missionId);
+    const result = await completeMissionForUser(ctx, userId, args.missionId);
+    await queueRewardUnlockedPush(ctx, userId, result.newlyUnlocked);
+    return result;
   },
 });
 

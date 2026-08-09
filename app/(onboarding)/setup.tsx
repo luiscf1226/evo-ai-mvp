@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Image, type ImageProps } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -13,6 +13,7 @@ import { EvoLogoMark } from '@/components/brand';
 import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar, PromptChip } from '@/components/ui';
+import { VoiceInputButton } from '@/components/voice';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
@@ -320,7 +321,6 @@ function GoalStep() {
   const router = useRouter();
   const { goalLimitReached, goalText, saveGoal, selectedAreas, setGoalText, setStep } =
     useOnboardingDraft();
-  const [voiceInfo, setVoiceInfo] = useState(false);
 
   return (
     <StepShell
@@ -378,29 +378,14 @@ function GoalStep() {
           <AppText tone="subtle" variant="caption">
             {goalText.length}/600
           </AppText>
-          <Pressable
-            accessibilityLabel="Usar voz, próximamente"
-            accessibilityRole="button"
-            onPress={() => setVoiceInfo(true)}
-            style={styles.voiceButton}
-          >
-            <AppText tone="sky" variant="bodyStrong">
-              ◉
-            </AppText>
-            <AppText tone="sky" variant="caption">
-              Hablar
-            </AppText>
-          </Pressable>
+          <VoiceInputButton
+            accessibilityLabel="Usar voz"
+            maxLength={600}
+            onChangeText={setGoalText}
+            value={goalText}
+          />
         </View>
       </GlassCard>
-
-      {voiceInfo ? (
-        <View accessibilityLiveRegion="polite" style={styles.infoBox}>
-          <AppText tone="muted" variant="caption">
-            La voz se habilitará después. Por ahora puedes escribir con total tranquilidad.
-          </AppText>
-        </View>
-      ) : null}
 
       <View style={styles.promptSection}>
         <AppText tone="muted" variant="caption">
@@ -755,20 +740,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  voiceButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.round,
-    backgroundColor: colors.skySoft,
-  },
-  infoBox: {
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.skySoft,
   },
   promptSection: { gap: spacing.sm },
   promptWrap: {

@@ -19,6 +19,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+jest.mock('@/components/providers', () => ({
+  showToast: jest.fn(),
+}));
+
 const homeState = {
   pet: {
     petType: 'evo',

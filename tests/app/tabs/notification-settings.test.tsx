@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import NotificationSettingsScreen from '../../../app/(tabs)/notification-settings';
+import { showToast } from '../../../components/providers';
 import {
   requestNotificationSetup,
   syncDailyReminders,
@@ -30,6 +31,9 @@ jest.mock('convex/react', () => ({
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn() }) }));
 jest.mock('expo-device', () => ({ modelName: 'Test phone' }));
+jest.mock('../../../components/providers', () => ({
+  showToast: jest.fn(),
+}));
 jest.mock('../../../lib/notifications/notifications', () => ({
   getNotificationPermissionState: jest.fn(async () => 'granted'),
   requestNotificationSetup: jest.fn(),
@@ -41,6 +45,7 @@ describe('NotificationSettingsScreen', () => {
     mockMutationIndex = 0;
     mockUpdatePreferences.mockReset().mockResolvedValue({ updatedAt: 1 });
     mockRegisterPushToken.mockReset().mockResolvedValue({ registered: true });
+    jest.mocked(showToast).mockReset();
     jest.mocked(syncDailyReminders).mockReset().mockResolvedValue([]);
     jest.mocked(requestNotificationSetup).mockReset().mockResolvedValue({
       permission: 'granted',
@@ -71,7 +76,12 @@ describe('NotificationSettingsScreen', () => {
       ),
     );
     expect(syncDailyReminders).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
-    expect(screen.getByText(/puedes habilitarlos desde los ajustes/i)).toBeTruthy();
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tone: 'warning',
+        body: expect.stringMatching(/puedes habilitarlos desde los ajustes/i),
+      }),
+    );
   });
 
   it('validates reminder times before requesting permission', async () => {
@@ -79,7 +89,12 @@ describe('NotificationSettingsScreen', () => {
     await waitFor(() => expect(screen.getByText('Permitidas en este dispositivo')).toBeTruthy());
     fireEvent.changeText(screen.getByLabelText('Hora del check-in de mañana'), '8am');
     fireEvent.press(screen.getByRole('button', { name: 'Guardar recordatorios' }));
-    expect(screen.getByText('Usa horarios de 24 horas en formato HH:MM.')).toBeTruthy();
+    expect(showToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tone: 'error',
+        body: 'Usa horarios de 24 horas en formato HH:MM.',
+      }),
+    );
     expect(requestNotificationSetup).not.toHaveBeenCalled();
     expect(mockUpdatePreferences).not.toHaveBeenCalled();
   });
