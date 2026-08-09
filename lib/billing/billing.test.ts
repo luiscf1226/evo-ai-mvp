@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { FALLBACK_PLAN_PRICES, REVENUECAT_PACKAGES } from './config';
+import { displayPriceForPlan, FALLBACK_PLAN_PRICES, REVENUECAT_PACKAGES } from './config';
 import { isPaidPlan, planFromEntitlementIds } from './planMapping';
 import {
   __resetBillingStateForTests,
@@ -22,6 +22,13 @@ describe('billing plan mapping', () => {
   it('exposes package identifiers and fallback prices for the paywall', () => {
     expect(REVENUECAT_PACKAGES).toEqual({ pro: 'pro_monthly', max: 'max_monthly' });
     expect(fallbackPriceForPlan('pro')).toBe(FALLBACK_PLAN_PRICES.pro);
+  });
+
+  it('labels fallback store prices as estimates and prefers live StoreKit strings', () => {
+    expect(displayPriceForPlan('free')).toBe('Gratis');
+    expect(displayPriceForPlan('pro')).toBe('$7.99/mes (estimado)');
+    expect(displayPriceForPlan('max', '$14.99')).toBe('$14.99');
+    expect(displayPriceForPlan('pro', '  ')).toBe('$7.99/mes (estimado)');
   });
 });
 

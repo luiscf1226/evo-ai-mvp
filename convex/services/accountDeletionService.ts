@@ -255,9 +255,9 @@ async function deleteAuthDataForUser(ctx: MutationCtx, userId: Id<'users'>) {
 }
 
 /**
- * Cascades a hard delete across every table the user owns, then soft-deletes
- * the users row itself (sets deletedAt) so it can still be referenced by other
- * users' historical data (e.g. a challenge they won together).
+ * Cascades a hard delete across every table the user owns, then tombstones the
+ * users row (sets deletedAt + anonymizes PII) so historical references from
+ * other users (e.g. a shared challenge) stay valid without retaining identity.
  */
 export async function deleteAccountForUser(ctx: MutationCtx, userId: Id<'users'>) {
   await deleteOwnedRows(ctx, userId);
@@ -265,7 +265,20 @@ export async function deleteAccountForUser(ctx: MutationCtx, userId: Id<'users'>
   await detachCreatedChallenges(ctx, userId);
   await deleteAuthDataForUser(ctx, userId);
 
+  const user = await ctx.db.get(userId);
+  if (!user) {
+    throw new Error('ACCOUNT_NOT_FOUND');
+  }
+
   const deletedAt = Date.now();
-  await ctx.db.patch(userId, { deletedAt, updatedAt: deletedAt });
+  // Replace (not patch) so optional PII fields are cleared, not left behind.
+  await ctx.db.replace(userId, {
+    name: 'Deleted User',
+    email: `deleted+${userId}@deleted.invalid`,
+    authProvider: user.authProvider,
+    createdAt: user.createdAt,
+    updatedAt: deletedAt,
+    deletedAt,
+  });
   return deletedAt;
 }

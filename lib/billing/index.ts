@@ -1,4 +1,9 @@
-export { FALLBACK_PLAN_PRICES, REVENUECAT_ENTITLEMENTS, REVENUECAT_PACKAGES } from './config';
+export {
+  displayPriceForPlan,
+  FALLBACK_PLAN_PRICES,
+  REVENUECAT_ENTITLEMENTS,
+  REVENUECAT_PACKAGES,
+} from './config';
 export { isPaidPlan, planFromEntitlementIds } from './planMapping';
 export {
   ensureBillingConfigured,

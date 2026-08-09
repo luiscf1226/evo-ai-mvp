@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PlanCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
 import {
-  fallbackPriceForPlan,
+  displayPriceForPlan,
   getBillingAvailability,
   getBillingOfferings,
   purchasePlan,
   restorePurchases,
   type BillingOfferings,
 } from '@/lib/billing';
+import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/lib/constants/legal';
 import type { PaywallReason } from '@/lib/constants/routes';
+import { env } from '@/lib/env';
 import { trackEvent } from '@/lib/observability/analytics';
 import { colors, spacing } from '@/lib/theme';
 
@@ -229,7 +231,7 @@ function PaywallContent() {
           <PlanCard
             copy={{
               title: planTitles[planId],
-              price: storePrice ?? fallbackPriceForPlan(planId),
+              price: displayPriceForPlan(planId, storePrice),
               tone: planTones[planId],
             }}
             isCurrent={planId === currentPlan}
@@ -237,7 +239,7 @@ function PaywallContent() {
             limits={catalog[planId]}
             onUpgrade={() => void onUpgrade(planId)}
             planId={planId}
-            upgradeDisabled={busyPlan !== null || restoring}
+            upgradeDisabled={busyPlan !== null || restoring || !billingReady}
             upgradeLabel={
               busyPlan === planId ? 'Procesando…' : `Actualizar a ${planTitles[planId]}`
             }
@@ -246,11 +248,41 @@ function PaywallContent() {
       })}
 
       <AppButton
-        disabled={busyPlan !== null || restoring}
+        disabled={busyPlan !== null || restoring || !billingReady}
         label={restoring ? 'Restaurando…' : 'Restaurar compras'}
         onPress={() => void onRestore()}
         variant="ghost"
       />
+
+      <GlassCard style={styles.noticeCard} tone="default">
+        <AppText tone="muted" variant="caption">
+          Las suscripciones Pro y Max se renuevan automáticamente cada mes salvo que las canceles al
+          menos 24 horas antes del final del periodo. El cobro se carga a tu cuenta de Apple o
+          Google. Puedes gestionar o cancelar en Ajustes → [tu nombre] → Suscripciones (iOS) o en
+          Google Play → Pagos y suscripciones (Android).
+        </AppText>
+        <View style={styles.legalRow}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          >
+            <AppText tone="sky" variant="caption">
+              Política de privacidad
+            </AppText>
+          </Pressable>
+          <AppText tone="subtle" variant="caption">
+            ·
+          </AppText>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(TERMS_OF_USE_URL)}
+          >
+            <AppText tone="sky" variant="caption">
+              Términos de uso
+            </AppText>
+          </Pressable>
+        </View>
+      </GlassCard>
 
       {notice ? (
         <GlassCard style={styles.noticeCard} tone="default">
@@ -263,9 +295,9 @@ function PaywallContent() {
       {!billingReady ? (
         <GlassCard style={styles.noticeCard} tone="default">
           <AppText tone="muted" variant="caption">
-            Modo scaffold: la UI de compra/restore está cableada, pero este build no tiene
-            RevenueCat sandbox listo (API keys públicas, offerings `pro_monthly`/`max_monthly`, y el
-            webhook de Convex configurado en el deployment).
+            {env.appEnv === 'production'
+              ? 'Las compras no están disponibles en este momento. Inténtalo más tarde o usa Restaurar compras cuando el servicio vuelva a estar listo.'
+              : 'Modo scaffold: la UI de compra/restore está cableada, pero este build no tiene RevenueCat sandbox listo (API keys públicas, offerings `pro_monthly`/`max_monthly`, y el webhook de Convex configurado en el deployment).'}
           </AppText>
         </GlassCard>
       ) : null}
@@ -302,4 +334,5 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1 },
   reasonCard: { gap: spacing.xxs },
   noticeCard: { gap: spacing.xxs },
+  legalRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
 });

@@ -185,9 +185,34 @@ describe('Convex backend: account deletion', () => {
     expect(remaining.subscription).toBeNull();
     expect(remaining.avatarState).toBeNull();
     expect(remaining.petState).toBeNull();
-    expect(remaining.user).toMatchObject({ deletedAt: expect.any(Number) });
+    expect(remaining.user).toMatchObject({
+      deletedAt: expect.any(Number),
+      name: 'Deleted User',
+      email: `deleted+${userId}@deleted.invalid`,
+    });
+    expect(remaining.user?.image).toBeUndefined();
+    expect(remaining.user?.phone).toBeUndefined();
+    expect(remaining.user?.externalAuthId).toBeUndefined();
+    expect(remaining.user?.email).not.toMatch(/@example\.test$/i);
     expect(remaining.catalogItems).toHaveLength(catalogCountBefore.length);
     expect(remaining.otherProfile).not.toBeNull();
+  });
+
+  it('anonymizes PII on the users tombstone so the original email is not retained', async () => {
+    const t = convexTest(schema, modules);
+    const { userId, authenticated } = await bootstrapUser(t);
+    const before = await t.run((ctx) => ctx.db.get(userId));
+    expect(before?.email).toMatch(/@/);
+
+    await authenticated.mutation(api.accountDeletion.deleteAccount, {});
+
+    const after = await t.run((ctx) => ctx.db.get(userId));
+    expect(after?.deletedAt).toEqual(expect.any(Number));
+    expect(after?.name).toBe('Deleted User');
+    expect(after?.email).toBe(`deleted+${userId}@deleted.invalid`);
+    expect(after?.email).not.toBe(before?.email);
+    expect(after?.image).toBeUndefined();
+    expect(after?.phone).toBeUndefined();
   });
 
   it('signs the caller out of session state instead of resurrecting the account', async () => {

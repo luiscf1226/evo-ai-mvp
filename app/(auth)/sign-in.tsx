@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useAuthActions } from '@convex-dev/auth/react';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { isConvexConfigured } from '@/components/providers';
 import { OrbitPetImage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/lib/constants/legal';
 import { ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
@@ -300,8 +301,26 @@ function ConfiguredAuthForm() {
       />
 
       <AppText align="center" tone="subtle" variant="caption">
-        Al continuar aceptas cuidar tu cuenta y tu progreso.
+        Al continuar aceptas la Política de privacidad y los Términos de uso de Evo AI.
       </AppText>
+      <View style={styles.legalRow}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+        >
+          <AppText tone="sky" variant="caption">
+            Política de privacidad
+          </AppText>
+        </Pressable>
+        <AppText tone="subtle" variant="caption">
+          ·
+        </AppText>
+        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_OF_USE_URL)}>
+          <AppText tone="sky" variant="caption">
+            Términos de uso
+          </AppText>
+        </Pressable>
+      </View>
     </GlassCard>
   );
 }
@@ -414,5 +433,12 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     borderRadius: radius.sm,
     backgroundColor: colors.skySoft,
+  },
+  legalRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
 });

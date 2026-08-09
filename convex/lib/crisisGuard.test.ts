@@ -16,5 +16,6 @@ describe('crisisGuard', () => {
   it('exposes a non-therapy escalation message without private user content', () => {
     expect(CRISIS_ESCALATION_MESSAGE).toMatch(/no es terapia/i);
     expect(CRISIS_ESCALATION_MESSAGE).toMatch(/emergencia/i);
+    expect(CRISIS_ESCALATION_MESSAGE).toContain('https://www.iasp.info/suicidalthoughts/');
   });
 });

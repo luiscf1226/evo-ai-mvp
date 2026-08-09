@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { CRISIS_RESOURCE_URL } from '@/lib/constants/legal';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError } from '@/lib/observability';
 import { resolveCoachOrbitMood } from '@/lib/pet/orbit-mood';
@@ -116,8 +125,16 @@ function CoachContent() {
         <AppText variant="bodyStrong">Un espacio breve para destrabar tu siguiente paso.</AppText>
         <AppText tone="muted" variant="caption">
           Evo no es terapia ni un servicio de emergencia. Si estás en peligro, busca ayuda local
-          inmediata.
+          inmediata o consulta recursos de tu país en la IASP.
         </AppText>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL(CRISIS_RESOURCE_URL)}
+        >
+          <AppText tone="sky" variant="caption">
+            Abrir recursos de ayuda (IASP)
+          </AppText>
+        </Pressable>
       </GlassCard>
 
       <View accessibilityLabel="Mensajes con Evo" style={styles.messages}>
