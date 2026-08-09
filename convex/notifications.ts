@@ -373,7 +373,7 @@ export const deliverNotification = internalAction({
 export async function queueRewardUnlockedPush(
   ctx: Pick<MutationCtx, 'scheduler' | 'db'>,
   userId: Id<'users'>,
-  newlyUnlocked: Array<Pick<Doc<'catalogItems'>, 'name'>>,
+  newlyUnlocked: Pick<Doc<'catalogItems'>, 'name'>[],
   now = Date.now(),
 ) {
   if (newlyUnlocked.length === 0) return;
@@ -440,13 +440,13 @@ export const listReminderCandidates = internalQuery({
   ),
   handler: async (ctx, args) => {
     const preferences = await ctx.db.query('notificationPreferences').take(500);
-    const candidates: Array<{
+    const candidates: {
       userId: Id<'users'>;
       type: NotificationType;
       title: string;
       body: string;
       dayKey: string;
-    }> = [];
+    }[] = [];
 
     for (const pref of preferences) {
       if (!pref.enabled) continue;

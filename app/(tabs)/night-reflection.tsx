@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { VoiceInputButton } from '@/components/voice';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
@@ -315,7 +316,16 @@ function NightReflectionContent() {
       ) : (
         <View style={styles.form}>
           <GlassCard style={styles.inputCard}>
-            <AppText variant="h3">¿Cómo te fue hoy?</AppText>
+            <View style={styles.inputHeading}>
+              <AppText variant="h3">¿Cómo te fue hoy?</AppText>
+              <VoiceInputButton
+                accessibilityLabel="Usar voz para la reflexión"
+                disabled={working || limitReached}
+                maxLength={REFLECTION_MAX_LENGTH}
+                onChangeText={setReflection}
+                value={reflection}
+              />
+            </View>
             <AppText tone="muted" variant="caption">
               Incluye qué completaste, qué quedó pendiente y qué se sintió difícil.
             </AppText>
@@ -398,6 +408,12 @@ const styles = StyleSheet.create({
   petCopy: { flex: 1, gap: spacing.xxs },
   form: { gap: spacing.md },
   inputCard: { gap: spacing.sm },
+  inputHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   input: {
     minHeight: 180,
     padding: spacing.md,

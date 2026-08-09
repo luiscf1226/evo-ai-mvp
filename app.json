@@ -10,11 +10,18 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.evoai.app",
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Evo uses the microphone so you can speak your goals, check-ins, and reflections."
+      }
     },
     "android": {
       "package": "com.evoai.app",
       "versionCode": 1,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#F7FAFF",
         "foregroundImage": "./assets/images/icon.png"
@@ -45,7 +52,16 @@
       ],
       "expo-localization",
       "posthog-react-native/expo",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, and reflections.",
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

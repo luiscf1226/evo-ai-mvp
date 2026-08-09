@@ -79,10 +79,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setToastListener(enqueue);
+    const activeTimers = timers.current;
     return () => {
       setToastListener(null);
-      for (const timer of timers.current.values()) clearTimeout(timer);
-      timers.current.clear();
+      for (const timer of activeTimers.values()) clearTimeout(timer);
+      activeTimers.clear();
     };
   }, [enqueue]);
 

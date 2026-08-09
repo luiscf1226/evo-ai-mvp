@@ -62,6 +62,9 @@ export const modules = {
   './reflections.ts': async () => reflectionsModule,
   './rewards.ts': async () => rewardsModule,
   './seed.ts': async () => seedModule,
+  // Node action (`'use node'`) — load via require so Jest stays on the CJS transform path.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  './speech.ts': async () => require('../../convex/speech'),
   './subscriptions.ts': async () => subscriptionsModule,
   './usageLimits.ts': async () => usageLimitsModule,
   './users.ts': async () => usersModule,
