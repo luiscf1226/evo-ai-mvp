@@ -65,7 +65,9 @@ export default defineSchema({
     inviteEmailSentAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index('by_normalizedEmail', ['normalizedEmail']),
+  })
+    .index('by_normalizedEmail', ['normalizedEmail'])
+    .index('by_createdAt', ['createdAt']),
 
   /**
    * In-app feedback reports. Never store coach messages, reflections, goals,
