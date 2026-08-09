@@ -15,6 +15,7 @@
     "landing:build": "npm run build --workspace @evo-ai/landing",
     "landing:typecheck": "npm run typecheck --workspace @evo-ai/landing",
     "landing:lint": "npm run lint --workspace @evo-ai/landing",
+    "landing:check": "npm run landing:typecheck && npm run landing:lint && npm run landing:build",
     "convex:dev": "convex dev",
     "convex:once": "convex dev --once",
     "convex:codegen": "convex codegen",
