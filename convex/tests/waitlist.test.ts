@@ -1,4 +1,5 @@
 import { api, convexTest, modules, schema } from '../../tests/convex/backendTestHarness';
+import { internal } from '../_generated/api';
 
 async function flushScheduled(t: ReturnType<typeof convexTest>) {
   jest.useFakeTimers();
@@ -23,6 +24,7 @@ describe('Convex backend: launch waitlist', () => {
       normalizedEmail: 'ada@example.com',
       source: 'launch_landing',
       locale: 'es',
+      inviteEmailQueuedAt: expect.any(Number),
     });
 
     await flushScheduled(t);
@@ -74,5 +76,52 @@ describe('Convex backend: launch waitlist', () => {
 
     await t.mutation(api.waitlist.join, { email: 'legacy@example.com', consent: true });
     await expect(flushScheduled(t)).resolves.toBeUndefined();
+  });
+
+  it('does not queue a duplicate invitation after it has been delivered', async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+
+    await t.run((ctx) =>
+      ctx.db.insert('waitlistSignups', {
+        normalizedEmail: 'invited@example.com',
+        consentedAt: now,
+        source: 'launch_landing',
+        locale: 'es',
+        inviteEmailSentAt: now,
+        welcomeEmailSentAt: now,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+
+    await t.mutation(api.waitlist.join, { email: 'invited@example.com', consent: true });
+    const [signup] = await t.run((ctx) => ctx.db.query('waitlistSignups').collect());
+    expect(signup?.inviteEmailQueuedAt).toBeUndefined();
+  });
+
+  it('claims every legacy signup exactly once for the invitation backfill', async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+
+    for (const email of ['one@example.com', 'two@example.com']) {
+      await t.run((ctx) =>
+        ctx.db.insert('waitlistSignups', {
+          normalizedEmail: email,
+          consentedAt: now,
+          source: 'launch_landing',
+          locale: 'es',
+          createdAt: now,
+          updatedAt: now,
+        }),
+      );
+    }
+
+    await expect(
+      t.mutation(internal.waitlist.claimPendingInviteBatch, { limit: 50 }),
+    ).resolves.toEqual(['one@example.com', 'two@example.com']);
+    await expect(
+      t.mutation(internal.waitlist.claimPendingInviteBatch, { limit: 50 }),
+    ).resolves.toEqual([]);
   });
 });
