@@ -7,6 +7,7 @@ import { mutation, query } from './_generated/server';
 import { getCurrentPlan } from './lib/entitlements';
 import { getUsagePeriodStart } from './lib/timeWindows';
 import { awardXpForUser, updateStreakForUser } from './services/gamificationService';
+import { queueRewardUnlockedPush } from './notifications';
 import { checkUnlocksForUser } from './services/rewardService';
 import { awardCoinsForUser, getUserTimezone } from './services/usageLimitService';
 import { catalogItemDocumentValidator } from './validators';
@@ -405,6 +406,7 @@ export const completeChallenge = mutation({
     // The participant row is completed before discovery so challenge-based catalog
     // requirements (including the first-challenge pet animation) observe the new state.
     const newlyUnlocked = await checkUnlocksForUser(ctx, userId, now);
+    await queueRewardUnlockedPush(ctx, userId, newlyUnlocked, now);
     return {
       alreadyCompleted: false,
       xpAwarded: challenge.xpReward,

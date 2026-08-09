@@ -20,6 +20,7 @@ import {
   updateStreakForUser,
 } from './services/gamificationService';
 import { getPrimaryActiveGoal } from './services/goalProgressService';
+import { queueRewardUnlockedPush } from './notifications';
 import { checkUnlocksForUser } from './services/rewardService';
 import { awardCoinsForUser } from './services/usageLimitService';
 
@@ -573,7 +574,8 @@ export const applyReflectionSuggestions = mutation({
       else throw error;
     }
     const streak = await updateStreakForUser(ctx, { userId, now });
-    await checkUnlocksForUser(ctx, userId, now);
+    const newlyUnlocked = await checkUnlocksForUser(ctx, userId, now);
+    await queueRewardUnlockedPush(ctx, userId, newlyUnlocked, now);
     const progress = await getUserProgressSummary(ctx, userId);
 
     await ctx.db.patch(checkIn._id, {

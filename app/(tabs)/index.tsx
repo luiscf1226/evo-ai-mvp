@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
 import { MissionBubble } from '@/components/missions';
 import { PetStage } from '@/components/pet';
+import { showToast } from '@/components/providers';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
@@ -119,9 +120,26 @@ function HomeContent() {
             trackEvent('coins_earned', { amount: result.coinsAwarded, source: 'mission' });
           }
           if (result.leveledUp) trackEvent('level_up', { level: result.level });
-          result.newlyUnlocked?.forEach((item) =>
-            trackEvent('item_unlocked', { target: item.targetType }),
-          );
+          result.newlyUnlocked?.forEach((item) => {
+            trackEvent('item_unlocked', { target: item.targetType });
+            showToast({
+              title: 'Recompensa desbloqueada',
+              body: item.name,
+              tone: 'success',
+              action: {
+                label: 'Ver progreso',
+                onPress: () => router.push(ROUTES.tabs.progress),
+              },
+            });
+          });
+          showToast({
+            title: result.alreadyCompleted ? 'Misión ya completada' : '¡Misión completada!',
+            body:
+              result.xpAwarded > 0 || result.coinsAwarded > 0
+                ? `+${result.xpAwarded} XP · +${result.coinsAwarded} coins`
+                : undefined,
+            tone: 'success',
+          });
         }
         setFeedback({
           message: `¡Lo lograste! ${home.pet.name} celebra contigo.`,
@@ -137,16 +155,28 @@ function HomeContent() {
         });
         trackEvent('mission_moved', { destination: 'tomorrow' });
         setFeedback({ message: `${home.pet.name} guardó esta misión para mañana.` });
+        showToast({
+          title: 'Misión movida',
+          body: `${home.pet.name} la guardó para mañana.`,
+          tone: 'info',
+        });
       } else {
         await deleteMission({ missionId: selectedMission._id });
         setFeedback({ message: `${home.pet.name} retiró esta misión de tu camino.` });
+        showToast({
+          title: 'Misión eliminada',
+          body: `${home.pet.name} la retiró de tu camino.`,
+          tone: 'info',
+        });
       }
 
       setDismissedMissionIds((current) => new Set(current).add(selectedMission._id));
       setSelectedMissionId(null);
     } catch {
       reportError('mission_update');
-      setActionError('No pudimos actualizar la misión. Revisa tu conexión e inténtalo de nuevo.');
+      const message = 'No pudimos actualizar la misión. Revisa tu conexión e inténtalo de nuevo.';
+      setActionError(message);
+      showToast({ title: 'No se pudo actualizar', body: message, tone: 'error' });
     } finally {
       setPendingAction(null);
     }

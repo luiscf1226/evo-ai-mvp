@@ -66,6 +66,7 @@ jest.mock('@/components/onboarding', () => ({
 jest.mock('@/components/providers', () => ({
   ConvexClientProvider: ({ children }: { children: React.ReactNode }) => children,
   NotificationProvider: ({ children }: { children: React.ReactNode }) => children,
+  ToastProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 jest.mock('react-native-safe-area-context', () => {

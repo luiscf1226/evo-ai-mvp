@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Evo AI — Issue #120 Toast Preview</title>
+    <style>
+      :root {
+        --mint: #4fd6b5;
+        --mint-soft: #e4f9f3;
+        --sky: #4da3ff;
+        --sky-soft: #e8f3ff;
+        --coral: #ff6f87;
+        --coral-soft: #fff0f3;
+        --gold: #f8b84e;
+        --gold-soft: #fff6df;
+        --navy: #0e1b33;
+        --muted: #63718a;
+        --bg: #f7faff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(79, 214, 181, 0.28), transparent 40%),
+          radial-gradient(circle at top right, rgba(77, 163, 255, 0.22), transparent 36%),
+          var(--bg);
+        color: var(--navy);
+      }
+      .phone {
+        width: min(390px, 100%);
+        margin: 32px auto;
+        min-height: 720px;
+        border-radius: 36px;
+        border: 1px solid rgba(14, 27, 51, 0.08);
+        background: rgba(255, 255, 255, 0.55);
+        box-shadow: 0 24px 60px rgba(14, 27, 51, 0.12);
+        position: relative;
+        overflow: hidden;
+        padding: 28px 20px 32px;
+      }
+      .brand {
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        color: var(--sky);
+        font-weight: 700;
+      }
+      h1 {
+        margin: 8px 0 4px;
+        font-size: 28px;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+      }
+      .stack {
+        position: absolute;
+        top: 24px;
+        left: 16px;
+        right: 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .toast {
+        display: grid;
+        grid-template-columns: 4px 1fr auto;
+        gap: 12px;
+        align-items: start;
+        padding: 14px 14px;
+        border-radius: 18px;
+        border: 1px solid;
+        box-shadow: 0 18px 44px rgba(14, 27, 51, 0.14);
+        animation: rise 280ms ease-out both;
+      }
+      .toast.success {
+        background: var(--mint-soft);
+        border-color: var(--mint);
+      }
+      .toast.error {
+        background: var(--coral-soft);
+        border-color: var(--coral);
+      }
+      .toast.info {
+        background: var(--sky-soft);
+        border-color: var(--sky);
+      }
+      .toast.warning {
+        background: var(--gold-soft);
+        border-color: var(--gold);
+      }
+      .accent {
+        border-radius: 999px;
+        min-height: 100%;
+      }
+      .success .accent {
+        background: #31b48d;
+      }
+      .error .accent {
+        background: #e9506b;
+      }
+      .info .accent {
+        background: #287fe0;
+      }
+      .warning .accent {
+        background: #f3a83b;
+      }
+      .label {
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-weight: 700;
+      }
+      .title {
+        font-weight: 700;
+        margin-top: 2px;
+      }
+      .body {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 2px;
+      }
+      .dismiss {
+        color: #8d99ac;
+        font-size: 12px;
+      }
+      .stage {
+        margin-top: 220px;
+        padding: 20px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(14, 27, 51, 0.06);
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(-12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="phone">
+      <div class="stack" aria-live="polite">
+        <div class="toast success">
+          <div class="accent"></div>
+          <div>
+            <div class="label">Éxito</div>
+            <div class="title">¡Misión completada!</div>
+            <div class="body">+20 XP · +4 coins</div>
+          </div>
+          <div class="dismiss">Cerrar</div>
+        </div>
+        <div class="toast info">
+          <div class="accent"></div>
+          <div>
+            <div class="label">Info</div>
+            <div class="title">Recordatorios guardados</div>
+            <div class="body">Evo respetará estos horarios sin llenar tu día de avisos.</div>
+          </div>
+          <div class="dismiss">Cerrar</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="brand">EVO AI</div>
+        <h1>Home</h1>
+        <p>In-app toasts for mission complete, reward unlock, and settings save (#120).</p>
+      </div>
+    </div>
+  </body>
+</html>

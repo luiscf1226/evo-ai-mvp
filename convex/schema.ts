@@ -108,6 +108,23 @@ export default defineSchema({
     .index('by_userId', ['userId'])
     .index('by_token', ['token']),
 
+  /** Dedupe + daily spam caps for push reminder delivery (userId + type + local day). */
+  notificationDeliveries: defineTable({
+    userId: v.id('users'),
+    type: v.union(
+      v.literal('morning_checkin'),
+      v.literal('pending_missions'),
+      v.literal('night_reflection'),
+      v.literal('streak_risk'),
+      v.literal('reward_unlocked'),
+      v.literal('weekly_summary'),
+    ),
+    dayKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index('by_userId_and_dayKey', ['userId', 'dayKey'])
+    .index('by_userId_and_type_and_dayKey', ['userId', 'type', 'dayKey']),
+
   growthAreas: defineTable({
     userId: v.id('users'),
     type: growthAreaTypeValidator,

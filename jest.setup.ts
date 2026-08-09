@@ -27,6 +27,8 @@ jest.mock('react-native-reanimated', () => {
     __esModule: true,
     default: { View },
     FadeInDown: entering,
+    FadeInUp: entering,
+    FadeOutUp: entering,
   };
 });
 

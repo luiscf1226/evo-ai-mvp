@@ -2,7 +2,18 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
-import { internalAction, internalQuery, mutation, query } from './_generated/server';
+import type { Doc, Id } from './_generated/dataModel';
+import type { MutationCtx, QueryCtx } from './_generated/server';
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from './_generated/server';
+import { getLocalClock, getUsagePeriodStart } from './lib/timeWindows';
+
+type DbReader = Pick<QueryCtx, 'db'>;
 
 const notificationTypeValidator = v.union(
   v.literal('morning_checkin'),
@@ -12,6 +23,14 @@ const notificationTypeValidator = v.union(
   v.literal('reward_unlocked'),
   v.literal('weekly_summary'),
 );
+
+type NotificationType =
+  | 'morning_checkin'
+  | 'pending_missions'
+  | 'night_reflection'
+  | 'streak_risk'
+  | 'reward_unlocked'
+  | 'weekly_summary';
 
 const preferenceFieldsValidator = {
   enabled: v.boolean(),
@@ -32,6 +51,9 @@ const preferenceValidator = v.object({
 
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const expoPushTokenPattern = /^(?:Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Soft daily cap for cron-style push reminders (excludes reward celebrations). */
+const DAILY_REMINDER_CAP = 3;
 
 const defaultPreferences = {
   enabled: false,
@@ -60,6 +82,28 @@ const routeByType = {
   reward_unlocked: '/(tabs)/progress',
   weekly_summary: '/(tabs)/progress',
 } as const;
+
+const reminderCopy: Record<
+  Exclude<NotificationType, 'morning_checkin' | 'night_reflection'>,
+  { title: string; body: string }
+> = {
+  pending_missions: {
+    title: 'Aún tienes un paso pendiente',
+    body: 'Un toque breve ahora mantiene el día en movimiento.',
+  },
+  streak_risk: {
+    title: 'Tu racha te espera',
+    body: 'Todavía hay un paso fácil para cuidarla hoy.',
+  },
+  reward_unlocked: {
+    title: 'Recompensa desbloqueada',
+    body: 'Hay algo nuevo esperándote en tu progreso.',
+  },
+  weekly_summary: {
+    title: 'Tu resumen semanal',
+    body: 'Mira tu progreso y el siguiente paso con Evo.',
+  },
+};
 
 async function requireUserId(ctx: Parameters<typeof getAuthUserId>[0]) {
   const userId = await getAuthUserId(ctx);
@@ -221,7 +265,45 @@ export const getDeliveryTargets = internalQuery({
   },
 });
 
-/** Internal delivery primitive for future schedulers and event-triggered reminders. */
+export const claimDeliverySlot = internalMutation({
+  args: {
+    userId: v.id('users'),
+    type: notificationTypeValidator,
+    dayKey: v.string(),
+    enforceDailyCap: v.boolean(),
+  },
+  returns: v.object({ claimed: v.boolean() }),
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query('notificationDeliveries')
+      .withIndex('by_userId_and_type_and_dayKey', (builder) =>
+        builder.eq('userId', args.userId).eq('type', args.type).eq('dayKey', args.dayKey),
+      )
+      .unique();
+    if (existing) return { claimed: false };
+
+    if (args.enforceDailyCap) {
+      const dayDeliveries = await ctx.db
+        .query('notificationDeliveries')
+        .withIndex('by_userId_and_dayKey', (builder) =>
+          builder.eq('userId', args.userId).eq('dayKey', args.dayKey),
+        )
+        .take(20);
+      const reminderCount = dayDeliveries.filter((row) => row.type !== 'reward_unlocked').length;
+      if (reminderCount >= DAILY_REMINDER_CAP) return { claimed: false };
+    }
+
+    await ctx.db.insert('notificationDeliveries', {
+      userId: args.userId,
+      type: args.type,
+      dayKey: args.dayKey,
+      createdAt: Date.now(),
+    });
+    return { claimed: true };
+  },
+});
+
+/** Internal delivery primitive used by schedulers and event-triggered reminders. */
 export const sendPush = internalAction({
   args: {
     userId: v.id('users'),
@@ -252,5 +334,188 @@ export const sendPush = internalAction({
     });
     if (!response.ok) throw new Error('PUSH_DELIVERY_FAILED');
     return { sent: tokens.length };
+  },
+});
+
+/**
+ * Preference-gated, deduped delivery. Caps cron reminders at DAILY_REMINDER_CAP/day.
+ * Reward unlocks skip the shared reminder cap but still dedupe per type+day.
+ */
+export const deliverNotification = internalAction({
+  args: {
+    userId: v.id('users'),
+    type: notificationTypeValidator,
+    title: v.string(),
+    body: v.string(),
+    dayKey: v.string(),
+  },
+  returns: v.object({ sent: v.number(), skipped: v.boolean() }),
+  handler: async (ctx, args): Promise<{ sent: number; skipped: boolean }> => {
+    const enforceDailyCap = args.type !== 'reward_unlocked';
+    const { claimed } = await ctx.runMutation(internal.notifications.claimDeliverySlot, {
+      userId: args.userId,
+      type: args.type,
+      dayKey: args.dayKey,
+      enforceDailyCap,
+    });
+    if (!claimed) return { sent: 0, skipped: true };
+
+    const result = await ctx.runAction(internal.notifications.sendPush, {
+      userId: args.userId,
+      type: args.type,
+      title: args.title,
+      body: args.body,
+    });
+    return { sent: result.sent, skipped: false };
+  },
+});
+
+export async function queueRewardUnlockedPush(
+  ctx: Pick<MutationCtx, 'scheduler' | 'db'>,
+  userId: Id<'users'>,
+  newlyUnlocked: Array<Pick<Doc<'catalogItems'>, 'name'>>,
+  now = Date.now(),
+) {
+  if (newlyUnlocked.length === 0) return;
+
+  const profile = await ctx.db
+    .query('profiles')
+    .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+    .unique();
+  const timezone = profile?.timezone ?? 'UTC';
+  const { dayKey } = getLocalClock(now, timezone);
+  const primary = newlyUnlocked[0]?.name ?? 'Nuevo desbloqueo';
+  const body =
+    newlyUnlocked.length === 1
+      ? primary
+      : `${primary} y ${newlyUnlocked.length - 1} más te esperan.`;
+
+  await ctx.scheduler.runAfter(0, internal.notifications.deliverNotification, {
+    userId,
+    type: 'reward_unlocked',
+    title: reminderCopy.reward_unlocked.title,
+    body,
+    dayKey,
+  });
+}
+
+async function hasIncompleteMissionToday(ctx: DbReader, userId: Id<'users'>, todayStart: number) {
+  const todayEnd = todayStart + DAY_MS;
+  const missions = await ctx.db
+    .query('missions')
+    .withIndex('by_userId_and_date', (builder) =>
+      builder.eq('userId', userId).gte('date', todayStart).lt('date', todayEnd),
+    )
+    .take(20);
+  return missions.some(
+    (mission) => mission.status === 'active_today' || mission.status === 'pending',
+  );
+}
+
+async function hasEasyActionRemaining(ctx: DbReader, userId: Id<'users'>, todayStart: number) {
+  const todayEnd = todayStart + DAY_MS;
+  const missions = await ctx.db
+    .query('missions')
+    .withIndex('by_userId_and_date', (builder) =>
+      builder.eq('userId', userId).gte('date', todayStart).lt('date', todayEnd),
+    )
+    .take(20);
+  return missions.some(
+    (mission) =>
+      (mission.status === 'active_today' || mission.status === 'pending') &&
+      mission.difficulty === 'easy',
+  );
+}
+
+export const listReminderCandidates = internalQuery({
+  args: { now: v.number() },
+  returns: v.array(
+    v.object({
+      userId: v.id('users'),
+      type: notificationTypeValidator,
+      title: v.string(),
+      body: v.string(),
+      dayKey: v.string(),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    const preferences = await ctx.db.query('notificationPreferences').take(500);
+    const candidates: Array<{
+      userId: Id<'users'>;
+      type: NotificationType;
+      title: string;
+      body: string;
+      dayKey: string;
+    }> = [];
+
+    for (const pref of preferences) {
+      if (!pref.enabled) continue;
+      const profile = await ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (builder) => builder.eq('userId', pref.userId))
+        .unique();
+      if (!profile) continue;
+
+      const clock = getLocalClock(args.now, profile.timezone);
+      const todayStart = getUsagePeriodStart(args.now, 'day', profile.timezone);
+
+      if (pref.pendingMissions && clock.hour >= 14 && clock.hour < 18) {
+        if (await hasIncompleteMissionToday(ctx, pref.userId, todayStart)) {
+          candidates.push({
+            userId: pref.userId,
+            type: 'pending_missions',
+            title: reminderCopy.pending_missions.title,
+            body: reminderCopy.pending_missions.body,
+            dayKey: clock.dayKey,
+          });
+        }
+      }
+
+      if (pref.streakRisk && clock.hour >= 18 && clock.hour < 21) {
+        const progress = await ctx.db
+          .query('userProgress')
+          .withIndex('by_userId', (builder) => builder.eq('userId', pref.userId))
+          .unique();
+        if (
+          (progress?.currentStreak ?? 0) > 0 &&
+          (await hasEasyActionRemaining(ctx, pref.userId, todayStart))
+        ) {
+          candidates.push({
+            userId: pref.userId,
+            type: 'streak_risk',
+            title: reminderCopy.streak_risk.title,
+            body: reminderCopy.streak_risk.body,
+            dayKey: clock.dayKey,
+          });
+        }
+      }
+
+      if (pref.weeklySummary && clock.weekday === 0 && clock.hour >= 10 && clock.hour < 12) {
+        candidates.push({
+          userId: pref.userId,
+          type: 'weekly_summary',
+          title: reminderCopy.weekly_summary.title,
+          body: reminderCopy.weekly_summary.body,
+          dayKey: clock.dayKey,
+        });
+      }
+    }
+
+    return candidates;
+  },
+});
+
+export const runReminderSweep = internalAction({
+  args: {},
+  returns: v.object({ considered: v.number(), sent: v.number() }),
+  handler: async (ctx): Promise<{ considered: number; sent: number }> => {
+    const now = Date.now();
+    const candidates = await ctx.runQuery(internal.notifications.listReminderCandidates, { now });
+    let sent = 0;
+    for (const candidate of candidates) {
+      const result = await ctx.runAction(internal.notifications.deliverNotification, candidate);
+      sent += result.sent;
+    }
+    return { considered: candidates.length, sent };
   },
 });
