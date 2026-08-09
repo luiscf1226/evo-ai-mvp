@@ -66,4 +66,28 @@ describe('privacy-safe observability', () => {
     expect(() => trackEvent('pet_tapped', {})).not.toThrow();
     expect(capture).not.toHaveBeenCalled();
   });
+
+  it('allowlists feedback, password-reset, and reminder permission events without free text', () => {
+    trackEvent('feedback_submitted', {
+      category: 'bug',
+      message: 'private report text',
+      email: 'private@example.com',
+    } as never);
+    trackEvent('password_reset_requested', { email: 'private@example.com' } as never);
+    trackEvent('reminder_permission_result', {
+      permission: 'granted',
+      scheduled_count: 2,
+      token: 'secret-push-token',
+    } as never);
+
+    expect(capture).toHaveBeenCalledWith('feedback_submitted', { category: 'bug' });
+    expect(capture).toHaveBeenCalledWith('password_reset_requested', {});
+    expect(capture).toHaveBeenCalledWith('reminder_permission_result', {
+      permission: 'granted',
+      scheduled_count: 2,
+    });
+    expect(JSON.stringify(capture.mock.calls)).not.toMatch(
+      /private report|private@example|secret-push-token/i,
+    );
+  });
 });

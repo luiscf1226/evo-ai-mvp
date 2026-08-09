@@ -9,6 +9,7 @@ import * as checkInsModule from '../../convex/checkIns';
 import * as challengesModule from '../../convex/challenges';
 import * as conversationsModule from '../../convex/conversations';
 import * as customizationModule from '../../convex/customization';
+import * as feedbackModule from '../../convex/feedback';
 import * as friendsModule from '../../convex/friends';
 import * as gamificationModule from '../../convex/gamification';
 import * as goalsModule from '../../convex/goals';
@@ -39,6 +40,7 @@ export const modules = {
   './challenges.ts': async () => challengesModule,
   './conversations.ts': async () => conversationsModule,
   './customization.ts': async () => customizationModule,
+  './feedback.ts': async () => feedbackModule,
   './friends.ts': async () => friendsModule,
   './gamification.ts': async () => gamificationModule,
   './goals.ts': async () => goalsModule,

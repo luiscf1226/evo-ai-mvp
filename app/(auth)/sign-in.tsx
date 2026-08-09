@@ -11,6 +11,7 @@ import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type AuthMode = 'signIn' | 'signUp';
+type AuthStep = AuthMode | { email: string };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,6 +19,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NAME_MAX_LENGTH = 80;
 const EMAIL_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 128;
+const CODE_MAX_LENGTH = 8;
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
@@ -28,28 +30,36 @@ function getFriendlyError(error: unknown) {
   if (message.includes('already exists') || message.includes('duplicate')) {
     return 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.';
   }
+  if (message.includes('Invalid') || message.includes('expired') || message.includes('code')) {
+    return 'El código no es válido o ya expiró. Solicita uno nuevo desde crear cuenta.';
+  }
 
   return 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.';
 }
 
 function ConfiguredAuthForm() {
   const { signIn } = useAuthActions();
-  const [mode, setMode] = useState<AuthMode>('signIn');
+  const router = useRouter();
+  const [step, setStep] = useState<AuthStep>('signIn');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const mode: AuthMode = typeof step === 'string' ? step : 'signUp';
+
   const selectMode = (nextMode: AuthMode) => {
-    setMode(nextMode);
+    setStep(nextMode);
     setError(null);
     setInfo(null);
+    setCode('');
   };
 
-  const submit = async () => {
+  const submitCredentials = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedName = name.trim();
 
@@ -81,7 +91,11 @@ function ConfiguredAuthForm() {
         flow: mode,
         ...(mode === 'signUp' ? { name: normalizedName } : {}),
       });
-      if (mode === 'signUp') trackEvent('signup_completed', { method: 'password' });
+      if (mode === 'signUp') {
+        trackEvent('signup_completed', { method: 'password' });
+        setStep({ email: normalizedEmail });
+        setInfo('Te enviamos un código para verificar tu correo.');
+      }
     } catch (caughtError) {
       reportError('authentication');
       setError(getFriendlyError(caughtError));
@@ -89,6 +103,79 @@ function ConfiguredAuthForm() {
       setSubmitting(false);
     }
   };
+
+  const submitVerification = async () => {
+    if (typeof step === 'string') return;
+    setError(null);
+    setInfo(null);
+
+    if (code.trim().length < 6) {
+      setError('Ingresa el código que recibiste por correo.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await signIn('password', {
+        email: step.email,
+        code: code.trim(),
+        flow: 'email-verification',
+      });
+    } catch (caughtError) {
+      reportError('authentication');
+      setError(getFriendlyError(caughtError));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (typeof step !== 'string') {
+    return (
+      <GlassCard style={styles.formCard}>
+        <AppText variant="h3">Verifica tu correo</AppText>
+        <AppText tone="muted" variant="caption">
+          Escribe el código que enviamos a {step.email}.
+        </AppText>
+        <View style={styles.field}>
+          <AppText variant="caption">Código</AppText>
+          <TextInput
+            accessibilityLabel="Código de verificación"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="number-pad"
+            maxLength={CODE_MAX_LENGTH}
+            onChangeText={setCode}
+            placeholder="12345678"
+            placeholderTextColor={colors.textSubtle}
+            style={styles.input}
+            value={code}
+          />
+        </View>
+        {error ? (
+          <View accessibilityLiveRegion="polite" style={styles.errorBox}>
+            <AppText tone="coral" variant="caption">
+              {error}
+            </AppText>
+          </View>
+        ) : null}
+        {info ? (
+          <View accessibilityLiveRegion="polite" style={styles.infoBox}>
+            <AppText tone="muted" variant="caption">
+              {info}
+            </AppText>
+          </View>
+        ) : null}
+        <AppButton
+          fullWidth
+          label="Confirmar correo"
+          loading={submitting}
+          onPress={() => void submitVerification()}
+          variant="navy"
+        />
+        <AppButton label="Volver" onPress={() => selectMode('signUp')} variant="ghost" />
+      </GlassCard>
+    );
+  }
 
   return (
     <GlassCard style={styles.formCard}>
@@ -156,7 +243,7 @@ function ConfiguredAuthForm() {
             autoComplete={mode === 'signUp' ? 'new-password' : 'current-password'}
             maxLength={PASSWORD_MAX_LENGTH}
             onChangeText={setPassword}
-            onSubmitEditing={() => void submit()}
+            onSubmitEditing={() => void submitCredentials()}
             returnKeyType="go"
             placeholder={mode === 'signUp' ? '10+ caracteres, letras y números' : 'Tu contraseña'}
             placeholderTextColor={colors.textSubtle}
@@ -181,9 +268,7 @@ function ConfiguredAuthForm() {
       {mode === 'signIn' ? (
         <Pressable
           accessibilityRole="button"
-          onPress={() =>
-            setInfo('La recuperación por correo se habilitará al conectar el proveedor de email.')
-          }
+          onPress={() => router.push(ROUTES.auth.forgotPassword)}
         >
           <AppText align="right" tone="sky" variant="caption">
             ¿Olvidaste tu contraseña?
@@ -210,7 +295,7 @@ function ConfiguredAuthForm() {
         fullWidth
         label={mode === 'signIn' ? 'Entrar a mi espacio' : 'Crear mi cuenta Free'}
         loading={submitting}
-        onPress={submit}
+        onPress={() => void submitCredentials()}
         variant="navy"
       />
 

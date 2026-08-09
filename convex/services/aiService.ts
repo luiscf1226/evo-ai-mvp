@@ -485,6 +485,13 @@ export async function callAIService(
     return controlledFailure(config, error);
   }
 
+  if (!reservation) {
+    return controlledFailure(
+      config,
+      new ControlledAIError('AI_PROVIDER_ERROR', 'No se pudo reservar el uso de IA.', true),
+    );
+  }
+
   try {
     const result =
       config.provider === 'mock'

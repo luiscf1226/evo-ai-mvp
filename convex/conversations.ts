@@ -5,6 +5,7 @@ import { internal } from './_generated/api';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { action, internalMutation, internalQuery, mutation, query } from './_generated/server';
+import { CRISIS_ESCALATION_MESSAGE, detectHighRiskCrisis } from './lib/crisisGuard';
 import { AIService, type AIJsonValue } from './services/aiService';
 
 const conversationTypeValidator = v.union(
@@ -320,6 +321,18 @@ export const sendCoachMessage = action({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
     const content = normalizeContent(args.content);
+
+    // Escalate before any model call when the message shows obvious high risk.
+    if (detectHighRiskCrisis(content)) {
+      await ctx.runMutation(internal.conversations.saveCoachExchange, {
+        conversationId: args.conversationId,
+        userId,
+        userContent: content,
+        assistantContent: CRISIS_ESCALATION_MESSAGE,
+      });
+      return { ok: true, assistantMessage: CRISIS_ESCALATION_MESSAGE };
+    }
+
     const context = await ctx.runQuery(internal.conversations.getCoachContext, {
       conversationId: args.conversationId,
       userId,
@@ -339,7 +352,7 @@ export const sendCoachMessage = action({
       actionType: 'coach_message',
       requestId: args.requestId,
       systemPrompt:
-        'Eres Evo, un compañero breve, cálido y práctico. Responde en español con máximo tres oraciones. Ayuda a dar un siguiente paso pequeño; no diagnostiques ni hagas promesas.',
+        'Eres Evo, un compañero breve, cálido y práctico. Responde en español con máximo tres oraciones. Ayuda a dar un siguiente paso pequeño; no diagnostiques, no hagas promesas y recuerda que no eres terapia ni un servicio de emergencia.',
       prompt: [
         `Usuario: ${context.userName}`,
         `Misiones de hoy: ${missions}`,

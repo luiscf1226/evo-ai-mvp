@@ -113,6 +113,14 @@ describe('Convex backend: account deletion', () => {
       conversationId: conversation._id,
       content: 'Hola Evo',
     });
+    await authenticated.mutation(api.feedback.submitFeedback, {
+      category: 'bug',
+      message: 'Delete me with the account',
+      appVersion: '0.1.0',
+      platform: 'ios',
+      appEnv: 'development',
+      clientRequestId: 'fb-delete-cascade-01',
+    });
 
     // A second user with its own data proves the deletion cascade is scoped.
     const { userId: otherUserId } = await bootstrapUser(t);
@@ -130,6 +138,10 @@ describe('Convex backend: account deletion', () => {
         .unique(),
       messages: await ctx.db
         .query('messages')
+        .withIndex('by_userId', (b) => b.eq('userId', userId))
+        .collect(),
+      feedbackReports: await ctx.db
+        .query('feedbackReports')
         .withIndex('by_userId', (b) => b.eq('userId', userId))
         .collect(),
       conversations: await ctx.db
@@ -166,6 +178,7 @@ describe('Convex backend: account deletion', () => {
 
     expect(remaining.profile).toBeNull();
     expect(remaining.messages).toEqual([]);
+    expect(remaining.feedbackReports).toEqual([]);
     expect(remaining.conversations).toEqual([]);
     expect(remaining.inventory).toEqual([]);
     expect(remaining.progress).toBeNull();

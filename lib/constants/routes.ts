@@ -15,6 +15,8 @@ export const ROUTES = {
     /** Pantalla 1 - Bienvenida. */
     welcome: '/(auth)/welcome',
     signIn: '/(auth)/sign-in',
+    /** Password-reset request + OTP verification. */
+    forgotPassword: '/(auth)/forgot-password',
   },
 
   onboarding: {
@@ -45,6 +47,8 @@ export const ROUTES = {
     notificationSettings: '/(tabs)/notification-settings',
     /** Visibilidad de perfil, leaderboard y eliminación de cuenta/datos. */
     privacySettings: '/(tabs)/privacy-settings',
+    /** Help, feedback reports, and support contact. */
+    helpFeedback: '/(tabs)/help-feedback',
     /** Comparación de planes Free/Pro/Max. */
     paywall: '/(tabs)/paywall',
   },

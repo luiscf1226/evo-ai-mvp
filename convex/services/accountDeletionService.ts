@@ -111,6 +111,13 @@ async function deleteOwnedRows(ctx: MutationCtx, userId: Id<'users'>) {
   await deleteAll(
     ctx,
     await ctx.db
+      .query('feedbackReports')
+      .withIndex('by_userId', (b) => b.eq('userId', userId))
+      .collect(),
+  );
+  await deleteAll(
+    ctx,
+    await ctx.db
       .query('aiUsage')
       .withIndex('by_userId', (b) => b.eq('userId', userId))
       .collect(),

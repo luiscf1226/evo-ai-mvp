@@ -33,13 +33,13 @@ describe('authentication screens', () => {
     expect(mockPush).toHaveBeenCalledWith('/(auth)/sign-in');
   });
 
-  it('navigates back and explains pending password recovery', () => {
+  it('navigates back and opens the password recovery screen', () => {
     const screen = render(<SignInScreen />);
     fireEvent.press(screen.getByText('← Volver'));
     expect(mockReplace).toHaveBeenCalledWith('/(auth)/welcome');
 
     fireEvent.press(screen.getByText('¿Olvidaste tu contraseña?'));
-    expect(screen.getByText(/La recuperación por correo se habilitará/)).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith('/(auth)/forgot-password');
   });
 
   it('validates sign-in email and password before calling the backend', () => {

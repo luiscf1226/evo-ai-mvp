@@ -48,15 +48,15 @@ describe('NotificationSettingsScreen', () => {
     });
   });
 
-  it('shows all notification types and the saved user timezone', async () => {
+  it('shows only deliverable reminder types and the saved user timezone', async () => {
     const screen = render(<NotificationSettingsScreen />);
     await waitFor(() => expect(screen.getByText('Permitidas en este dispositivo')).toBeTruthy());
     expect(screen.getByText('Check-in de mañana')).toBeTruthy();
-    expect(screen.getByText('Misiones pendientes')).toBeTruthy();
     expect(screen.getByText('Reflexión nocturna')).toBeTruthy();
-    expect(screen.getByText('Racha en riesgo')).toBeTruthy();
-    expect(screen.getByText('Recompensa desbloqueada')).toBeTruthy();
-    expect(screen.getByText('Resumen semanal')).toBeTruthy();
+    expect(screen.queryByText('Misiones pendientes')).toBeNull();
+    expect(screen.queryByText('Racha en riesgo')).toBeNull();
+    expect(screen.queryByText('Recompensa desbloqueada')).toBeNull();
+    expect(screen.queryByText('Resumen semanal')).toBeNull();
     expect(screen.getByText('Zona horaria: America/Tegucigalpa')).toBeTruthy();
   });
 
