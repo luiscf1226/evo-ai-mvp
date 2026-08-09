@@ -102,6 +102,85 @@ export const getMissionById = query({
   },
 });
 
+async function insertManualMission(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  args: {
+    title: string;
+    description: string;
+    estimatedMinutes: number;
+    difficulty: Doc<'missions'>['difficulty'];
+    importance: Doc<'missions'>['importance'];
+    goalId?: Id<'goals'>;
+    milestoneId?: Id<'milestones'>;
+    targetDate?: number;
+  },
+) {
+  const title = args.title.trim().replace(/\s+/g, ' ');
+  const description = args.description.trim().replace(/\s+/g, ' ');
+  if (title.length < 3 || title.length > 90) {
+    throw new ConvexError({ code: 'INVALID_MISSION_TITLE' });
+  }
+  if (description.length < 3 || description.length > 240) {
+    throw new ConvexError({ code: 'INVALID_MISSION_DESCRIPTION' });
+  }
+  if (
+    !Number.isFinite(args.estimatedMinutes) ||
+    args.estimatedMinutes < 5 ||
+    args.estimatedMinutes > 180
+  ) {
+    throw new ConvexError({ code: 'INVALID_ESTIMATED_MINUTES' });
+  }
+
+  if (args.goalId) {
+    const goal = await ctx.db.get(args.goalId);
+    if (!goal || goal.userId !== userId) throw new ConvexError({ code: 'GOAL_NOT_FOUND' });
+  }
+  if (args.milestoneId) {
+    const milestone = await ctx.db.get(args.milestoneId);
+    if (!milestone || milestone.userId !== userId) {
+      throw new ConvexError({ code: 'MILESTONE_NOT_FOUND' });
+    }
+    if (args.goalId && milestone.goalId !== args.goalId) {
+      throw new ConvexError({ code: 'MILESTONE_GOAL_MISMATCH' });
+    }
+  }
+
+  const now = Date.now();
+  const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
+  let date = todayStart;
+  if (args.targetDate !== undefined) {
+    date = getUsagePeriodStart(args.targetDate, 'day', timezone);
+    if (date < todayStart) throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
+  }
+
+  const { xpReward, coinReward } = calculateMissionRewards(args.difficulty, args.importance);
+  const missionId = await ctx.db.insert('missions', {
+    userId,
+    goalId: args.goalId,
+    milestoneId: args.milestoneId,
+    title,
+    description,
+    date,
+    estimatedMinutes: Math.round(args.estimatedMinutes),
+    difficulty: args.difficulty,
+    importance: args.importance,
+    xpReward,
+    coinReward,
+    status: date === todayStart ? 'active_today' : 'pending',
+    source: 'manual',
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  if (args.goalId) await recalculateGoalProgressForUser(ctx, args.goalId);
+  if (args.milestoneId) await recalculateMilestoneProgressForUser(ctx, args.milestoneId);
+
+  const mission = await ctx.db.get(missionId);
+  if (!mission) throw new ConvexError({ code: 'MISSION_CREATE_FAILED' });
+  return mission;
+}
+
 export const createManualMission = mutation({
   args: {
     title: v.string(),
@@ -116,70 +195,29 @@ export const createManualMission = mutation({
   returns: missionValidator,
   handler: async (ctx, args) => {
     const userId = await requireCurrentUserId(ctx);
+    return insertManualMission(ctx, userId, args);
+  },
+});
 
+/**
+ * Home quick-add: one title becomes today's mission/todo with safe defaults.
+ * Keeps the pet-mission engine; people who need a checklist can add items fast.
+ */
+export const createQuickTodo = mutation({
+  args: {
+    title: v.string(),
+  },
+  returns: missionValidator,
+  handler: async (ctx, args) => {
+    const userId = await requireCurrentUserId(ctx);
     const title = args.title.trim().replace(/\s+/g, ' ');
-    const description = args.description.trim().replace(/\s+/g, ' ');
-    if (title.length < 3 || title.length > 90) {
-      throw new ConvexError({ code: 'INVALID_MISSION_TITLE' });
-    }
-    if (description.length < 3 || description.length > 240) {
-      throw new ConvexError({ code: 'INVALID_MISSION_DESCRIPTION' });
-    }
-    if (
-      !Number.isFinite(args.estimatedMinutes) ||
-      args.estimatedMinutes < 5 ||
-      args.estimatedMinutes > 180
-    ) {
-      throw new ConvexError({ code: 'INVALID_ESTIMATED_MINUTES' });
-    }
-
-    if (args.goalId) {
-      const goal = await ctx.db.get(args.goalId);
-      if (!goal || goal.userId !== userId) throw new ConvexError({ code: 'GOAL_NOT_FOUND' });
-    }
-    if (args.milestoneId) {
-      const milestone = await ctx.db.get(args.milestoneId);
-      if (!milestone || milestone.userId !== userId) {
-        throw new ConvexError({ code: 'MILESTONE_NOT_FOUND' });
-      }
-      if (args.goalId && milestone.goalId !== args.goalId) {
-        throw new ConvexError({ code: 'MILESTONE_GOAL_MISMATCH' });
-      }
-    }
-
-    const now = Date.now();
-    const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
-    let date = todayStart;
-    if (args.targetDate !== undefined) {
-      date = getUsagePeriodStart(args.targetDate, 'day', timezone);
-      if (date < todayStart) throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
-    }
-
-    const { xpReward, coinReward } = calculateMissionRewards(args.difficulty, args.importance);
-    const missionId = await ctx.db.insert('missions', {
-      userId,
-      goalId: args.goalId,
-      milestoneId: args.milestoneId,
+    return insertManualMission(ctx, userId, {
       title,
-      description,
-      date,
-      estimatedMinutes: Math.round(args.estimatedMinutes),
-      difficulty: args.difficulty,
-      importance: args.importance,
-      xpReward,
-      coinReward,
-      status: date === todayStart ? 'active_today' : 'pending',
-      source: 'manual',
-      createdAt: now,
-      updatedAt: now,
+      description: title,
+      estimatedMinutes: 15,
+      difficulty: 'easy',
+      importance: 'medium',
     });
-
-    if (args.goalId) await recalculateGoalProgressForUser(ctx, args.goalId);
-    if (args.milestoneId) await recalculateMilestoneProgressForUser(ctx, args.milestoneId);
-
-    const mission = await ctx.db.get(missionId);
-    if (!mission) throw new ConvexError({ code: 'MISSION_CREATE_FAILED' });
-    return mission;
   },
 });
 
