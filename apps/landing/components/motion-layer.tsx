@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 
 export function HeroMotion({ children }: { children: ReactNode }) {
   const { scrollY } = useScroll();
-  const imageY = useTransform(scrollY, [0, 760], [0, 80]);
-  const orbitY = useTransform(scrollY, [0, 760], [0, -55]);
+  const imageY = useTransform(scrollY, [0, 760], [0, 68]);
+  const orbitY = useTransform(scrollY, [0, 760], [0, -38]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -16,18 +16,22 @@ export function HeroMotion({ children }: { children: ReactNode }) {
         animate={{ opacity: [0, 1], scale: [0.96, 1], y: [26, 0] }}
         transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
       >
-        <motion.div className="hero-stage__image" style={{ y: imageY }}>
+        <motion.div className="hero-stage__content" style={{ y: imageY }}>
           {children}
         </motion.div>
-        <motion.div className="orbit-chip orbit-chip--top" style={{ y: orbitY }}>
-          <span className="orbit-chip__icon">✦</span>
+        <motion.div className="hero-chip hero-chip--top" style={{ y: orbitY }}>
+          <span className="hero-chip__icon">✦</span>
           <span>
-            <strong>+20 XP</strong> por avanzar
+            <strong>+20 XP</strong>
+            por avanzar
           </span>
         </motion.div>
-        <motion.div className="orbit-chip orbit-chip--bottom" style={{ y: orbitY }}>
-          <span className="orbit-chip__pulse" />
-          <span>Orbit está contigo</span>
+        <motion.div className="hero-chip hero-chip--bottom" style={{ y: orbitY }}>
+          <span className="hero-chip__pulse" />
+          <span>
+            <strong>Misión lista</strong>
+            10 min · Salud
+          </span>
         </motion.div>
       </motion.div>
     </MotionConfig>
