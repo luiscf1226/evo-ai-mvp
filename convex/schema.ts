@@ -60,6 +60,7 @@ export default defineSchema({
     consentedAt: v.number(),
     source: v.literal('launch_landing'),
     locale: v.literal('es'),
+    welcomeEmailSentAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index('by_normalizedEmail', ['normalizedEmail']),

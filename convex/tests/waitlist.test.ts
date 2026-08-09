@@ -2,7 +2,7 @@ import { api, convexTest, modules, schema } from '../../tests/convex/backendTest
 
 async function flushScheduled(t: ReturnType<typeof convexTest>) {
   jest.useFakeTimers();
-  await t.finishAllScheduledFunctions(jest.runAllTimers);
+  await t.finishAllScheduledFunctions(jest.runAllTimersAsync);
   jest.useRealTimers();
 }
 
@@ -55,6 +55,24 @@ describe('Convex backend: launch waitlist', () => {
     ).resolves.toEqual({ accepted: true });
 
     // Without AUTH_RESEND_KEY the action logs and returns; signup stays accepted.
+    await expect(flushScheduled(t)).resolves.toBeUndefined();
+  });
+
+  it('retries the welcome email for a signup created before email delivery existed', async () => {
+    const t = convexTest(schema, modules);
+
+    await t.run((ctx) =>
+      ctx.db.insert('waitlistSignups', {
+        normalizedEmail: 'legacy@example.com',
+        consentedAt: Date.now(),
+        source: 'launch_landing',
+        locale: 'es',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      }),
+    );
+
+    await t.mutation(api.waitlist.join, { email: 'legacy@example.com', consent: true });
     await expect(flushScheduled(t)).resolves.toBeUndefined();
   });
 });
