@@ -16,20 +16,47 @@ function emailFromAddress() {
   return process.env.AUTH_EMAIL_FROM?.trim() || 'Evo AI <onboarding@resend.dev>';
 }
 
+function brevoSender(from: string) {
+  const match = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
+  return match ? { name: match[1]!.trim(), email: match[2]!.trim() } : { email: from };
+}
+
 async function sendAuthEmail(args: {
   email: string;
   apiKey: string | undefined;
   subject: string;
   text: string;
 }) {
-  if (!args.apiKey) {
+  const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+  if (!brevoApiKey && !args.apiKey) {
     // Local/dev without a transactional provider: keep the Auth flow usable.
     console.info(`[auth-email] ${args.subject} → ${args.email}`);
     console.info(`[auth-email] ${args.text}`);
     return;
   }
 
-  const resend = new ResendAPI(args.apiKey);
+  if (brevoApiKey) {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': brevoApiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: brevoSender(emailFromAddress()),
+        to: [{ email: args.email }],
+        subject: args.subject,
+        textContent: args.text,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Could not send authentication email.');
+    }
+    return;
+  }
+
+  const resend = new ResendAPI(args.apiKey!);
   const { error } = await resend.emails.send({
     from: emailFromAddress(),
     to: [args.email],

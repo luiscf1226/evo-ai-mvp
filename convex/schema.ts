@@ -61,6 +61,8 @@ export default defineSchema({
     source: v.literal('launch_landing'),
     locale: v.literal('es'),
     welcomeEmailSentAt: v.optional(v.number()),
+    inviteEmailQueuedAt: v.optional(v.number()),
+    inviteEmailSentAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index('by_normalizedEmail', ['normalizedEmail']),
