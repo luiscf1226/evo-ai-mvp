@@ -24,7 +24,7 @@ export function WaitlistForm({ compact = false }: { compact?: boolean }) {
           type="email"
         />
         <button disabled={pending} type="submit">
-          <span>{pending ? 'Guardando…' : 'Quiero empezar a mejorar'}</span>
+          <span>{pending ? 'Guardando…' : 'Quiero superar mis límites'}</span>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M5 12h13M13 6l6 6-6 6" />
           </svg>

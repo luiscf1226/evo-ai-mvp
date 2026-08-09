@@ -36,7 +36,7 @@ const structuredData = {
   applicationCategory: 'LifestyleApplication',
   operatingSystem: 'iOS, Android',
   description:
-    'Un companion de IA que te ayuda a mejorar cada día, superar tus límites y convertir tus metas en progreso real.',
+    'Un companion de IA que te ayuda a no conformarte, superar tus límites y convertir tus metas en progreso real con misiones diarias y Orbit.',
   inLanguage: 'es',
 };
 
@@ -85,7 +85,7 @@ export default async function HomePage() {
             <i /> Próximamente
           </span>
           <a className="header-cta" href="#lista-de-espera">
-            Quiero mejorar
+            Quiero superarme
           </a>
         </div>
       </header>
@@ -93,17 +93,30 @@ export default async function HomePage() {
       <section className="hero shell" id="inicio">
         <div className="hero-copy">
           <div className="eyebrow">
-            <span>✦</span> Mejora. Supera. Evoluciona.
+            <span>✦</span> No te conformes. Supera. Evoluciona.
           </div>
           <h1>
-            Sé más de lo que <em>eres hoy.</em>
+            Conviértete en quien <em>quieres ser.</em>
           </h1>
-          <p className="hero-lead">
-            Evo AI convierte tus ambiciones en misiones diarias para que mejores un poco cada día,
-            superes tus límites y veas tu evolución en movimiento.
+          <p className="hero-subline">
+            Menos estancarte. <strong>No te conformes</strong> con lo de ayer.
           </p>
+          <p className="hero-lead">
+            Evo AI es tu companion de IA para crecer de verdad: convierte metas ambiciosas en
+            misiones diarias, te reta a avanzar con Orbit a tu lado y hace visible cada paso con
+            XP, rachas y recompensas.
+          </p>
+          <ul className="hero-highlights" aria-label="Qué incluye Evo AI">
+            <li>Misiones diarias hechas para ti</li>
+            <li>Orbit, tu aliado que te empuja a más</li>
+            <li>Progreso visible: niveles, rachas y XP</li>
+          </ul>
           <div id="lista-de-espera">
             <ReleaseAction />
+          </div>
+          <div className="hero-links">
+            <a href="#como-funciona">Ver cómo funciona</a>
+            <a href="#acceso-anticipado">Unirme a la lista</a>
           </div>
           <div className="availability">
             <span className="availability__icons" aria-hidden="true">
