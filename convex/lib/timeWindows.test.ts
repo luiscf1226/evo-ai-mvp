@@ -1,4 +1,11 @@
-import { getLocalClock, getUsagePeriodEnd, getUsagePeriodStart } from './timeWindows';
+import {
+  getLocalClock,
+  getLocalDayRange,
+  getLocalTimestampForDay,
+  getNextLocalDayStart,
+  getUsagePeriodEnd,
+  getUsagePeriodStart,
+} from './timeWindows';
 
 describe('getLocalClock', () => {
   it('returns a stable local day key and weekday', () => {
@@ -54,6 +61,39 @@ describe('getUsagePeriodStart', () => {
 
   it('surfaces invalid IANA timezones', () => {
     expect(() => getUsagePeriodStart(Date.now(), 'day', 'Not/A_Timezone')).toThrow();
+  });
+});
+
+describe('local day boundaries', () => {
+  it('uses a 23-hour UTC interval across spring DST', () => {
+    const timezone = 'America/New_York';
+    const beforeDst = Date.parse('2026-03-08T12:00:00.000Z');
+    const start = getUsagePeriodStart(beforeDst, 'day', timezone);
+    const end = getNextLocalDayStart(start, timezone);
+
+    expect(new Date(start).toISOString()).toBe('2026-03-08T05:00:00.000Z');
+    expect(new Date(end).toISOString()).toBe('2026-03-09T04:00:00.000Z');
+    expect(end - start).toBe(23 * 60 * 60 * 1000);
+  });
+
+  it('uses a 25-hour UTC interval across autumn DST', () => {
+    const timezone = 'America/New_York';
+    const afterDst = Date.parse('2026-11-01T12:00:00.000Z');
+    const { start, end } = getLocalDayRange(afterDst, timezone);
+
+    expect(new Date(start).toISOString()).toBe('2026-11-01T04:00:00.000Z');
+    expect(new Date(end).toISOString()).toBe('2026-11-02T05:00:00.000Z');
+    expect(end - start).toBe(25 * 60 * 60 * 1000);
+  });
+
+  it('preserves the local clock when moving a scheduled mission across DST', () => {
+    const timezone = 'America/New_York';
+    const source = Date.parse('2026-03-07T15:30:00.000Z');
+    const targetDay = Date.parse('2026-03-08T12:00:00.000Z');
+
+    expect(new Date(getLocalTimestampForDay(targetDay, source, timezone)).toISOString()).toBe(
+      '2026-03-08T14:30:00.000Z',
+    );
   });
 });
 

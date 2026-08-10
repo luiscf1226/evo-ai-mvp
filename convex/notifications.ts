@@ -11,7 +11,7 @@ import {
   mutation,
   query,
 } from './_generated/server';
-import { getLocalClock, getUsagePeriodStart } from './lib/timeWindows';
+import { getLocalClock, getLocalDayRange, getUsagePeriodStart } from './lib/timeWindows';
 
 type DbReader = Pick<QueryCtx, 'db'>;
 
@@ -51,7 +51,6 @@ const preferenceValidator = v.object({
 
 const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const expoPushTokenPattern = /^(?:Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/;
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Soft daily cap for cron-style push reminders (excludes reward celebrations). */
 const DAILY_REMINDER_CAP = 3;
 
@@ -399,21 +398,13 @@ export async function queueRewardUnlockedPush(
   });
 }
 
-async function hasIncompleteMissionToday(ctx: DbReader, userId: Id<'users'>, todayStart: number) {
-  const todayEnd = todayStart + DAY_MS;
-  const missions = await ctx.db
-    .query('missions')
-    .withIndex('by_userId_and_date', (builder) =>
-      builder.eq('userId', userId).gte('date', todayStart).lt('date', todayEnd),
-    )
-    .take(20);
-  return missions.some(
-    (mission) => mission.status === 'active_today' || mission.status === 'pending',
-  );
-}
-
-async function hasEasyActionRemaining(ctx: DbReader, userId: Id<'users'>, todayStart: number) {
-  const todayEnd = todayStart + DAY_MS;
+async function hasIncompleteMissionToday(
+  ctx: DbReader,
+  userId: Id<'users'>,
+  todayStart: number,
+  timezone: string,
+) {
+  const { end: todayEnd } = getLocalDayRange(todayStart, timezone);
   const missions = await ctx.db
     .query('missions')
     .withIndex('by_userId_and_date', (builder) =>
@@ -422,7 +413,30 @@ async function hasEasyActionRemaining(ctx: DbReader, userId: Id<'users'>, todayS
     .take(20);
   return missions.some(
     (mission) =>
-      (mission.status === 'active_today' || mission.status === 'pending') &&
+      mission.status === 'active_today' ||
+      mission.status === 'pending' ||
+      mission.status === 'postponed',
+  );
+}
+
+async function hasEasyActionRemaining(
+  ctx: DbReader,
+  userId: Id<'users'>,
+  todayStart: number,
+  timezone: string,
+) {
+  const { end: todayEnd } = getLocalDayRange(todayStart, timezone);
+  const missions = await ctx.db
+    .query('missions')
+    .withIndex('by_userId_and_date', (builder) =>
+      builder.eq('userId', userId).gte('date', todayStart).lt('date', todayEnd),
+    )
+    .take(20);
+  return missions.some(
+    (mission) =>
+      (mission.status === 'active_today' ||
+        mission.status === 'pending' ||
+        mission.status === 'postponed') &&
       mission.difficulty === 'easy',
   );
 }
@@ -460,7 +474,7 @@ export const listReminderCandidates = internalQuery({
       const todayStart = getUsagePeriodStart(args.now, 'day', profile.timezone);
 
       if (pref.pendingMissions && clock.hour >= 14 && clock.hour < 18) {
-        if (await hasIncompleteMissionToday(ctx, pref.userId, todayStart)) {
+        if (await hasIncompleteMissionToday(ctx, pref.userId, todayStart, profile.timezone)) {
           candidates.push({
             userId: pref.userId,
             type: 'pending_missions',
@@ -478,7 +492,7 @@ export const listReminderCandidates = internalQuery({
           .unique();
         if (
           (progress?.currentStreak ?? 0) > 0 &&
-          (await hasEasyActionRemaining(ctx, pref.userId, todayStart))
+          (await hasEasyActionRemaining(ctx, pref.userId, todayStart, profile.timezone))
         ) {
           candidates.push({
             userId: pref.userId,

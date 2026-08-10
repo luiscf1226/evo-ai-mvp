@@ -49,6 +49,20 @@ export const missionSourceValidator = v.union(
   v.literal('challenge'),
 );
 
+export const missionReminderOffsetValidator = v.union(
+  v.literal(0),
+  v.literal(5),
+  v.literal(10),
+  v.literal(15),
+  v.literal(30),
+  v.literal(60),
+);
+
+export const missionScheduleValidator = v.object({
+  scheduledAt: v.optional(v.number()),
+  reminderOffsetMinutes: v.optional(missionReminderOffsetValidator),
+});
+
 export const missionValidator = v.object({
   _id: v.id('missions'),
   _creationTime: v.number(),
@@ -59,6 +73,8 @@ export const missionValidator = v.object({
   title: v.string(),
   description: v.string(),
   date: v.number(),
+  scheduledAt: v.optional(v.number()),
+  reminderOffsetMinutes: v.optional(missionReminderOffsetValidator),
   estimatedMinutes: v.number(),
   difficulty: missionDifficultyValidator,
   importance: missionImportanceValidator,

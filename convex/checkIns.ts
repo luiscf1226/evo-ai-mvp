@@ -11,7 +11,11 @@ import {
   internalQuery,
   mutation,
 } from './_generated/server';
-import { getUsagePeriodStart } from './lib/timeWindows';
+import {
+  getLocalTimestampForDay,
+  getNextLocalDayStart,
+  getUsagePeriodStart,
+} from './lib/timeWindows';
 import { AIService, type AIJsonValue } from './services/aiService';
 import { awardXpForUser, calculateMissionRewards } from './services/gamificationService';
 import {
@@ -517,7 +521,7 @@ export const applyMissionAdjustments = mutation({
       .withIndex('by_userId', (builder) => builder.eq('userId', userId))
       .unique();
     const timezone = profile?.timezone ?? 'UTC';
-    const tomorrow = getUsagePeriodStart(checkIn.date + 36 * 60 * 60 * 1000, 'day', timezone);
+    const tomorrow = getNextLocalDayStart(checkIn.date, timezone);
     const affectedGoalIds = new Set<Id<'goals'>>();
     const affectedMilestoneIds = new Set<Id<'milestones'>>();
 
@@ -562,6 +566,10 @@ export const applyMissionAdjustments = mutation({
       } else if (adjustment.action === 'move') {
         await ctx.db.patch(mission._id, {
           date: tomorrow,
+          scheduledAt:
+            mission.scheduledAt === undefined
+              ? undefined
+              : getLocalTimestampForDay(tomorrow, mission.scheduledAt, timezone),
           status: 'postponed',
           updatedAt: Date.now(),
         });

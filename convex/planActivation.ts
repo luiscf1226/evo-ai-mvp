@@ -5,6 +5,7 @@ import type { Id } from './_generated/dataModel';
 import type { MutationCtx } from './_generated/server';
 import { internalMutation, mutation } from './_generated/server';
 import { requireEntitlement } from './lib/entitlements';
+import { getUsagePeriodStart } from './lib/timeWindows';
 
 const activationResultValidator = v.object({
   goalId: v.id('goals'),
@@ -92,6 +93,7 @@ async function activatePlanForUser(
   await requireEntitlement(ctx, userId, 'activeGoals', activeGoals.length, 1);
 
   const now = Date.now();
+  const todayStart = getUsagePeriodStart(now, 'day', profile.timezone);
   const weekEnd = now + 7 * 24 * 60 * 60 * 1000;
   const monthEnd = now + 30 * 24 * 60 * 60 * 1000;
   await ctx.db.patch(goal._id, {
@@ -136,7 +138,7 @@ async function activatePlanForUser(
         milestoneId: weeklyMilestoneId,
         title: mission.title,
         description: mission.description,
-        date: now,
+        date: todayStart,
         estimatedMinutes: mission.estimatedMinutes,
         difficulty: mission.difficulty,
         importance: mission.importance,
