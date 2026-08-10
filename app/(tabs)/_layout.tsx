@@ -7,9 +7,9 @@ import { colors, fontFamily, shadows, spacing } from '@/lib/theme';
 /**
  * Main app tab group.
  *
- * Tab order follows the validation prototype: Home, Progreso, Amigos, Perfil.
- * Home becomes the pet mission hub in Issue 19, progress in Issue 24, friends in
- * Issues 28-29 and profile in Issue 06.
+ * Tab order keeps Home central while adding Calendar before the existing
+ * progress/social destinations. The five-tab layout is intentionally compact
+ * so dated missions stay one tap away on iOS and Android.
  */
 export default function TabsLayout() {
   return (
@@ -50,6 +50,15 @@ export default function TabsLayout() {
             title: 'Progreso',
             tabBarIcon: ({ color, focused }) => (
               <TabBarIcon color={color} focused={focused} name="progress" />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="calendar"
+          options={{
+            title: 'Calendario',
+            tabBarIcon: ({ color, focused }) => (
+              <TabBarIcon color={color} focused={focused} name="calendar" />
             ),
           }}
         />
