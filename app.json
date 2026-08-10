@@ -64,6 +64,7 @@
       ],
       "expo-localization",
       "posthog-react-native/expo",
+      "./plugins/with-posthog-cli-resilience.js",
       "expo-image",
       [
         "expo-calendar",

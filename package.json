@@ -92,6 +92,7 @@
     "resend": "^6.18.1"
   },
   "devDependencies": {
+    "@posthog/cli": "^0.10.0",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.20.1",
