@@ -1,19 +1,46 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { AppScreen, AppText } from '@/components/ui';
+import { AppButton, AppScreen, AppText } from '@/components/ui';
 import { colors, spacing } from '@/lib/theme';
 
-export function AuthLoadingScreen({ message = 'Preparando tu espacio…' }: { message?: string }) {
+type AuthLoadingScreenProps = {
+  message?: string;
+  detail?: string;
+  primaryAction?: { label: string; onPress: () => void };
+  secondaryAction?: { label: string; onPress: () => void };
+};
+
+export function AuthLoadingScreen({
+  message = 'Preparando tu espacio…',
+  detail,
+  primaryAction,
+  secondaryAction,
+}: AuthLoadingScreenProps) {
   return (
     <AppScreen tone="mint">
       <View style={styles.content}>
         <View style={styles.orbit}>
           <View style={styles.petFace} />
         </View>
-        <ActivityIndicator color={colors.navy} size="small" />
+        {!primaryAction ? <ActivityIndicator color={colors.navy} size="small" /> : null}
         <AppText align="center" tone="muted">
           {message}
         </AppText>
+        {detail ? (
+          <AppText align="center" tone="subtle" variant="caption">
+            {detail}
+          </AppText>
+        ) : null}
+        {primaryAction ? (
+          <AppButton label={primaryAction.label} onPress={primaryAction.onPress} variant="navy" />
+        ) : null}
+        {secondaryAction ? (
+          <AppButton
+            label={secondaryAction.label}
+            onPress={secondaryAction.onPress}
+            variant="ghost"
+          />
+        ) : null}
       </View>
     </AppScreen>
   );
@@ -25,6 +52,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   orbit: {
     width: 82,

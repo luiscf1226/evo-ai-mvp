@@ -21,7 +21,7 @@ describe('authentication screens', () => {
   beforeEach(() => {
     mockPush.mockReset();
     mockReplace.mockReset();
-    mockSignIn.mockReset().mockResolvedValue(undefined);
+    mockSignIn.mockReset().mockResolvedValue({ signingIn: true });
   });
 
   it('navigates from the welcome hero to sign in', () => {
@@ -84,6 +84,7 @@ describe('authentication screens', () => {
   });
 
   it('validates and submits account creation fields', async () => {
+    mockSignIn.mockResolvedValueOnce({ signingIn: false });
     const screen = render(<SignInScreen />);
     fireEvent.press(screen.getByRole('tab', { name: 'Crear cuenta' }));
     expect(screen.getByLabelText('Tu nombre')).toBeTruthy();
@@ -108,12 +109,45 @@ describe('authentication screens', () => {
         name: 'Ada',
       }),
     );
+    await waitFor(() => expect(screen.getByText('Revisa tu correo')).toBeTruthy());
+    expect(screen.getByText(/ada@example.test/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reenviar código' })).toBeTruthy();
+  });
+
+  it('resends the verification code from the OTP step', async () => {
+    mockSignIn
+      .mockResolvedValueOnce({ signingIn: false })
+      .mockResolvedValueOnce({ signingIn: false });
+    const screen = render(<SignInScreen />);
+    fireEvent.press(screen.getByRole('tab', { name: 'Crear cuenta' }));
+    fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'Ada');
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'letters1234');
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    await waitFor(() => expect(screen.getByText('Revisa tu correo')).toBeTruthy());
+
+    fireEvent.press(screen.getByRole('button', { name: 'Reenviar código' }));
+    await waitFor(() =>
+      expect(mockSignIn).toHaveBeenLastCalledWith('password', {
+        email: 'ada@example.test',
+        password: 'letters1234',
+        flow: 'signIn',
+      }),
+    );
+    expect(screen.getByText(/enviamos un código nuevo/i)).toBeTruthy();
   });
 
   it.each([
     ['Invalid credentials', 'El correo o la contraseña no coinciden.'],
     ['account already exists', 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.'],
-    ['unexpected', 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.'],
+    [
+      'unexpected',
+      'No pudimos completar la solicitud. Revisa tu conexión y tus datos e inténtalo de nuevo.',
+    ],
+    [
+      'Network request failed',
+      'Sin conexión o el servidor no responde. Revisa Wi‑Fi/datos e inténtalo de nuevo.',
+    ],
   ])('maps backend error %s to a friendly message', async (backendError, friendlyMessage) => {
     mockSignIn.mockRejectedValueOnce(new Error(backendError));
     const screen = render(<SignInScreen />);
