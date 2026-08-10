@@ -40,6 +40,7 @@ const preferenceFieldsValidator = {
   streakRisk: v.boolean(),
   rewardUnlocked: v.boolean(),
   weeklySummary: v.boolean(),
+  scheduledMissions: v.optional(v.boolean()),
 };
 
 const preferenceValidator = v.object({
@@ -62,6 +63,7 @@ const defaultPreferences = {
   streakRisk: false,
   rewardUnlocked: false,
   weeklySummary: false,
+  scheduledMissions: false,
 } as const;
 
 const preferenceKeyByType = {
@@ -137,6 +139,7 @@ export const getPreferences = query({
       streakRisk: effective.streakRisk,
       rewardUnlocked: effective.rewardUnlocked,
       weeklySummary: effective.weeklySummary,
+      scheduledMissions: effective.scheduledMissions ?? false,
       timezone: profile.timezone,
       morningReminderTime: profile.morningReminderTime ?? '08:00',
       nightReminderTime: profile.nightReminderTime ?? '21:00',
@@ -178,6 +181,7 @@ export const updatePreferences = mutation({
       streakRisk: args.streakRisk,
       rewardUnlocked: args.rewardUnlocked,
       weeklySummary: args.weeklySummary,
+      scheduledMissions: args.scheduledMissions ?? false,
       updatedAt,
     };
 

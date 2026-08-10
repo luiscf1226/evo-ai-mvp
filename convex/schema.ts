@@ -130,6 +130,8 @@ export default defineSchema({
     streakRisk: v.boolean(),
     rewardUnlocked: v.boolean(),
     weeklySummary: v.boolean(),
+    /** Native mission reminders remain opt-in even when the master switch is on. */
+    scheduledMissions: v.optional(v.boolean()),
     updatedAt: v.number(),
   }).index('by_userId', ['userId']),
 
@@ -260,6 +262,8 @@ export default defineSchema({
     date: v.number(),
     scheduledAt: v.optional(v.number()),
     reminderOffsetMinutes: v.optional(missionReminderOffsetValidator),
+    /** Increments whenever a timed mission reminder schedule changes. */
+    scheduleVersion: v.optional(v.number()),
     estimatedMinutes: v.number(),
     difficulty: missionDifficultyValidator,
     importance: missionImportanceValidator,

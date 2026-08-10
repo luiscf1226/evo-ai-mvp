@@ -7,6 +7,9 @@ import { Platform } from 'react-native';
 import { ROUTES } from '@/lib/constants/routes';
 
 export const REMINDER_CHANNEL_ID = 'evo-reminders';
+export const MISSION_REMINDER_PREFIX = 'evo-mission-reminder';
+export const MAX_MISSION_REMINDERS = 20;
+export const MISSION_REMINDER_WINDOW_DAYS = 14;
 
 export type NotificationPreferences = {
   enabled: boolean;
@@ -16,6 +19,7 @@ export type NotificationPreferences = {
   streakRisk: boolean;
   rewardUnlocked: boolean;
   weeklySummary: boolean;
+  scheduledMissions: boolean;
   timezone: string;
   morningReminderTime: string;
   nightReminderTime: string;
@@ -37,9 +41,37 @@ const reminderIdentifiers = {
 const knownRoutes = new Set<string>([
   ROUTES.tabs.home,
   ROUTES.tabs.progress,
+  ROUTES.tabs.calendar,
   ROUTES.tabs.morningCheckIn,
   ROUTES.tabs.nightReflection,
 ]);
+
+export type ScheduledMissionReminder = {
+  _id: string;
+  date: number;
+  scheduledAt?: number;
+  reminderOffsetMinutes?: 0 | 5 | 10 | 15 | 30 | 60;
+  scheduleVersion?: number;
+  status: 'active_today' | 'pending' | 'postponed' | 'completed' | 'skipped' | 'archived';
+};
+
+function isMissionReminderNotification(notification: Notifications.NotificationRequest) {
+  const data = notification.content.data;
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    (data as { kind?: unknown }).kind === 'mission_reminder' &&
+    typeof (data as { missionId?: unknown }).missionId === 'string'
+  );
+}
+
+export function missionReminderIdentifier(missionId: string, scheduleVersion: string | number) {
+  return `${MISSION_REMINDER_PREFIX}:${missionId}:v${scheduleVersion}`;
+}
+
+function missionScheduleVersion(mission: ScheduledMissionReminder) {
+  return mission.scheduleVersion ?? `${mission.scheduledAt}:${mission.reminderOffsetMinutes}`;
+}
 
 function parseTime(value: string) {
   const parts = value.split(':');
@@ -176,6 +208,99 @@ export async function syncDailyReminders(preferences: NotificationPreferences) {
     );
   }
   return scheduled;
+}
+
+/**
+ * Reconciles the bounded native queue for scheduled mission reminders.
+ *
+ * The app is the source of truth: stale versions are cancelled, one reminder
+ * is kept per mission schedule, and no more than the first 20 reminders in the
+ * next 14 local days are scheduled. Lock-screen copy is intentionally generic.
+ */
+export async function reconcileMissionReminders(
+  missions: ScheduledMissionReminder[],
+  now = Date.now(),
+) {
+  if (Platform.OS === 'web') return [];
+
+  const existing = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
+  const existingMissionReminders = existing.filter(isMissionReminderNotification);
+  const windowEnd = now + MISSION_REMINDER_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const desired = missions
+    .filter(
+      (mission) =>
+        mission.scheduledAt !== undefined &&
+        mission.reminderOffsetMinutes !== undefined &&
+        mission.status !== 'completed' &&
+        mission.status !== 'archived',
+    )
+    .map((mission) => ({
+      mission,
+      dueAt: mission.scheduledAt! - mission.reminderOffsetMinutes! * 60 * 1000,
+      identifier: missionReminderIdentifier(mission._id, missionScheduleVersion(mission)),
+    }))
+    .filter(({ dueAt }) => dueAt > now && dueAt <= windowEnd)
+    .sort((left, right) => left.dueAt - right.dueAt)
+    .slice(0, MAX_MISSION_REMINDERS);
+  const desiredIdentifiers = new Set(desired.map(({ identifier }) => identifier));
+
+  await Promise.all(
+    existingMissionReminders
+      .filter((notification) => !desiredIdentifiers.has(notification.identifier))
+      .map((notification) =>
+        Notifications.cancelScheduledNotificationAsync(notification.identifier),
+      ),
+  );
+
+  if ((await getNotificationPermissionState()) !== 'granted') return [];
+
+  await prepareAndroidChannel();
+  const existingIdentifiers = new Set(existingMissionReminders.map(({ identifier }) => identifier));
+  const scheduled: string[] = [];
+  for (const { mission, dueAt, identifier } of desired) {
+    if (existingIdentifiers.has(identifier)) {
+      scheduled.push(identifier);
+      continue;
+    }
+    try {
+      await Notifications.scheduleNotificationAsync({
+        identifier,
+        content: {
+          title: 'Un paso programado te espera',
+          body: 'Evo tiene un recordatorio breve para tu agenda.',
+          sound: 'default',
+          data: {
+            kind: 'mission_reminder',
+            missionId: mission._id,
+            date: mission.date,
+            route: ROUTES.tabs.calendar,
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          channelId: REMINDER_CHANNEL_ID,
+          date: new Date(dueAt),
+        },
+      });
+      scheduled.push(identifier);
+    } catch {
+      // A single invalid OS schedule must not prevent other missions from syncing.
+    }
+  }
+  return scheduled;
+}
+
+export function notificationNavigationFromData(data: Record<string, unknown>) {
+  const route = notificationRouteFromData(data);
+  if (!route) return null;
+  if (route !== ROUTES.tabs.calendar || typeof data.missionId !== 'string') return route;
+  return {
+    pathname: ROUTES.tabs.calendar,
+    params: {
+      missionId: data.missionId,
+      ...(typeof data.date === 'number' ? { date: String(data.date) } : {}),
+    },
+  } as const;
 }
 
 export function notificationRouteFromData(data: Record<string, unknown>) {

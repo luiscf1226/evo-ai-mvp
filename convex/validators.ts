@@ -75,6 +75,7 @@ export const missionValidator = v.object({
   date: v.number(),
   scheduledAt: v.optional(v.number()),
   reminderOffsetMinutes: v.optional(missionReminderOffsetValidator),
+  scheduleVersion: v.optional(v.number()),
   estimatedMinutes: v.number(),
   difficulty: missionDifficultyValidator,
   importance: missionImportanceValidator,

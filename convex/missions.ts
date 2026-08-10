@@ -271,6 +271,7 @@ async function insertManualMission(
     date: schedule.date,
     scheduledAt: schedule.scheduledAt,
     reminderOffsetMinutes: schedule.reminderOffsetMinutes,
+    scheduleVersion: schedule.scheduledAt === undefined ? undefined : 1,
     estimatedMinutes: Math.round(args.estimatedMinutes),
     difficulty: args.difficulty,
     importance: args.importance,
@@ -480,6 +481,8 @@ export const moveMission = mutation({
         mission.scheduledAt === undefined
           ? undefined
           : getLocalTimestampForDay(targetDayStart, mission.scheduledAt, timezone),
+      scheduleVersion:
+        mission.scheduledAt === undefined ? undefined : (mission.scheduleVersion ?? 0) + 1,
       status: targetDayStart === todayStart ? 'active_today' : 'pending',
       updatedAt: now,
     });
@@ -510,6 +513,8 @@ export const postponeMission = mutation({
         mission.scheduledAt === undefined
           ? undefined
           : getLocalTimestampForDay(targetDayStart, mission.scheduledAt, timezone),
+      scheduleVersion:
+        mission.scheduledAt === undefined ? undefined : (mission.scheduleVersion ?? 0) + 1,
       status: 'postponed',
       updatedAt: now,
     });
@@ -549,6 +554,8 @@ export const setMissionSchedule = mutation({
       date: schedule.date,
       scheduledAt: schedule.scheduledAt,
       reminderOffsetMinutes: schedule.reminderOffsetMinutes,
+      scheduleVersion:
+        schedule.scheduledAt === undefined ? undefined : (mission.scheduleVersion ?? 0) + 1,
       status: schedule.date === todayStart ? 'active_today' : 'pending',
       updatedAt: now,
     });

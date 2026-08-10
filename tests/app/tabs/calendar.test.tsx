@@ -13,6 +13,8 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
+
 const mockUseQuery = jest.fn();
 const mockCompleteMission = jest.fn();
 const mockMoveMission = jest.fn();

@@ -29,7 +29,7 @@ import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 /** MVP: only reminder types with real local scheduling are exposed. */
-type PreferenceKey = 'morningCheckIn' | 'nightReflection';
+type PreferenceKey = 'morningCheckIn' | 'nightReflection' | 'scheduledMissions';
 
 const reminderOptions: {
   key: PreferenceKey;
@@ -48,6 +48,12 @@ const reminderOptions: {
     title: 'Reflexión nocturna',
     description: 'Cierra el día, reconoce avances y suelta lo pendiente.',
     accent: colors.lavender,
+  },
+  {
+    key: 'scheduledMissions',
+    title: 'Misiones programadas',
+    description: 'Recibe un aviso opcional para los pasos con hora elegida.',
+    accent: colors.sky,
   },
 ];
 
@@ -164,7 +170,6 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
         }
       }
 
-      // Keep unfinished reminder types off until delivery triggers exist (#120).
       const persisted = {
         ...effective,
         pendingMissions: false,
@@ -177,6 +182,7 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
         morningCheckIn: persisted.morningCheckIn,
         pendingMissions: persisted.pendingMissions,
         nightReflection: persisted.nightReflection,
+        scheduledMissions: persisted.scheduledMissions,
         streakRisk: persisted.streakRisk,
         rewardUnlocked: persisted.rewardUnlocked,
         weeklySummary: persisted.weeklySummary,
@@ -249,14 +255,14 @@ function NotificationSettingsForm({ initial }: { initial: NotificationPreference
       <View style={styles.frequencyNote}>
         <View style={styles.frequencyDot} />
         <AppText tone="muted" variant="caption">
-          Por defecto: máximo dos avisos diarios, mañana y noche.
+          Los avisos de agenda solo cubren tus próximos 14 días y respetan un límite prudente.
         </AppText>
       </View>
 
       <View style={styles.sectionHeading}>
         <AppText variant="h2">Qué quieres recibir</AppText>
         <AppText tone="muted">
-          Solo mostramos avisos que ya se programan de verdad: mañana y noche.
+          Elige avisos diarios o recordatorios para las misiones a las que les pusiste hora.
         </AppText>
       </View>
 

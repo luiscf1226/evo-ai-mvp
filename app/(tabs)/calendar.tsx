@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
+import { useLocalSearchParams } from 'expo-router';
 import type { Id } from '@/convex/_generated/dataModel';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -113,10 +114,17 @@ function CalendarMissionRow({
 }
 
 function CalendarContent() {
+  const params = useLocalSearchParams<{ date?: string; missionId?: string }>();
   const today = useMemo(() => timestampForLocalDay(new Date()), []);
-  const [month, setMonth] = useState(() => startOfLocalMonth(today));
-  const [selectedDay, setSelectedDay] = useState(today);
-  const [selectedMissionId, setSelectedMissionId] = useState<Id<'missions'> | null>(null);
+  const notificationDate =
+    typeof params.date === 'string' && Number.isFinite(Number(params.date))
+      ? timestampForLocalDay(Number(params.date))
+      : today;
+  const [month, setMonth] = useState(() => startOfLocalMonth(notificationDate));
+  const [selectedDay, setSelectedDay] = useState(notificationDate);
+  const [selectedMissionId, setSelectedMissionId] = useState<Id<'missions'> | null>(() =>
+    typeof params.missionId === 'string' ? (params.missionId as Id<'missions'>) : null,
+  );
   const [pendingAction, setPendingAction] = useState<CalendarAction | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
