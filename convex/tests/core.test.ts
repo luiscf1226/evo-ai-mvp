@@ -369,6 +369,7 @@ describe('Convex backend: core', () => {
       streakRisk: false,
       rewardUnlocked: false,
       weeklySummary: false,
+      scheduledMissions: false,
       timezone: 'America/Tegucigalpa',
       morningReminderTime: '08:00',
       nightReminderTime: '21:00',

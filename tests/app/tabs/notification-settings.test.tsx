@@ -19,6 +19,7 @@ const mockPreferences = {
   streakRisk: false,
   rewardUnlocked: false,
   weeklySummary: false,
+  scheduledMissions: false,
   timezone: 'America/Tegucigalpa',
   morningReminderTime: '08:00',
   nightReminderTime: '21:00',
@@ -58,6 +59,7 @@ describe('NotificationSettingsScreen', () => {
     await waitFor(() => expect(screen.getByText('Permitidas en este dispositivo')).toBeTruthy());
     expect(screen.getByText('Check-in de mañana')).toBeTruthy();
     expect(screen.getByText('Reflexión nocturna')).toBeTruthy();
+    expect(screen.getByText('Misiones programadas')).toBeTruthy();
     expect(screen.queryByText('Misiones pendientes')).toBeNull();
     expect(screen.queryByText('Racha en riesgo')).toBeNull();
     expect(screen.queryByText('Recompensa desbloqueada')).toBeNull();
