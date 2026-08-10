@@ -31,8 +31,15 @@ function getFriendlyError(error: unknown) {
   if (message.includes('already exists') || message.includes('duplicate')) {
     return 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.';
   }
+  if (
+    message.includes('Could not send authentication email') ||
+    message.includes('authentication email') ||
+    message.includes('Resend')
+  ) {
+    return 'No pudimos enviar el correo de verificación. Revisa la dirección e inténtalo de nuevo en un minuto.';
+  }
   if (message.includes('Invalid') || message.includes('expired') || message.includes('code')) {
-    return 'El código no es válido o ya expiró. Solicita uno nuevo desde crear cuenta.';
+    return 'El código no es válido o ya expiró. Toca “Reenviar código” para pedir uno nuevo.';
   }
 
   return 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.';
@@ -50,6 +57,7 @@ function ConfiguredAuthForm() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const mode: AuthMode = typeof step === 'string' ? step : 'signUp';
 
@@ -58,6 +66,14 @@ function ConfiguredAuthForm() {
     setError(null);
     setInfo(null);
     setCode('');
+  };
+
+  const openVerificationStep = (normalizedEmail: string) => {
+    setStep({ email: normalizedEmail });
+    setCode('');
+    setInfo(
+      'Te enviamos un código de 8 dígitos. Revisa bandeja de entrada y spam; suele llegar en menos de un minuto.',
+    );
   };
 
   const submitCredentials = async () => {
@@ -86,7 +102,7 @@ function ConfiguredAuthForm() {
 
     setSubmitting(true);
     try {
-      await signIn('password', {
+      const result = await signIn('password', {
         email: normalizedEmail,
         password,
         flow: mode,
@@ -94,8 +110,11 @@ function ConfiguredAuthForm() {
       });
       if (mode === 'signUp') {
         trackEvent('signup_completed', { method: 'password' });
-        setStep({ email: normalizedEmail });
-        setInfo('Te enviamos un código para verificar tu correo.');
+      }
+      // Password + verify returns signingIn:false until the email OTP succeeds.
+      if (!result.signingIn) {
+        openVerificationStep(normalizedEmail);
+        return;
       }
     } catch (caughtError) {
       reportError('authentication');
@@ -117,11 +136,14 @@ function ConfiguredAuthForm() {
 
     setSubmitting(true);
     try {
-      await signIn('password', {
+      const result = await signIn('password', {
         email: step.email,
         code: code.trim(),
         flow: 'email-verification',
       });
+      if (!result.signingIn) {
+        setError('No pudimos verificar el código. Pide uno nuevo e inténtalo otra vez.');
+      }
     } catch (caughtError) {
       reportError('authentication');
       setError(getFriendlyError(caughtError));
@@ -130,12 +152,46 @@ function ConfiguredAuthForm() {
     }
   };
 
+  const resendVerificationCode = async () => {
+    if (typeof step === 'string') return;
+    if (password.length < 10) {
+      setError('Vuelve atrás, escribe tu contraseña y solicita el código de nuevo.');
+      return;
+    }
+
+    setError(null);
+    setResending(true);
+    try {
+      // Sign-in on an unverified account re-triggers the OTP email.
+      const result = await signIn('password', {
+        email: step.email,
+        password,
+        flow: 'signIn',
+      });
+      if (result.signingIn) {
+        return;
+      }
+      setInfo('Listo: enviamos un código nuevo. Revisa también la carpeta de spam.');
+    } catch (caughtError) {
+      reportError('authentication');
+      setError(getFriendlyError(caughtError));
+    } finally {
+      setResending(false);
+    }
+  };
+
   if (typeof step !== 'string') {
+    const verificationEmail = step.email;
     return (
       <GlassCard style={styles.formCard}>
-        <AppText variant="h3">Verifica tu correo</AppText>
-        <AppText tone="muted" variant="caption">
-          Escribe el código que enviamos a {step.email}.
+        <AppText variant="h3">Revisa tu correo</AppText>
+        <AppText tone="muted">
+          Orbit ya creó tu cuenta. Escribe el código de 8 dígitos que enviamos a {verificationEmail}
+          .
+        </AppText>
+        <AppText tone="subtle" variant="caption">
+          Esto no es una pantalla de carga: el anillo en Orbit es parte de su diseño. Necesitas el
+          código del correo para continuar.
         </AppText>
         <View style={styles.field}>
           <AppText variant="caption">Código</AppText>
@@ -172,6 +228,13 @@ function ConfiguredAuthForm() {
           loading={submitting}
           onPress={() => void submitVerification()}
           variant="navy"
+        />
+        <AppButton
+          fullWidth
+          label="Reenviar código"
+          loading={resending}
+          onPress={() => void resendVerificationCode()}
+          variant="ghost"
         />
         <AppButton label="Volver" onPress={() => selectMode('signUp')} variant="ghost" />
       </GlassCard>
@@ -335,7 +398,7 @@ export default function SignInScreen() {
       </Pressable>
 
       <View style={styles.heading}>
-        <OrbitPetImage mood="greeting" size={76} style={styles.miniPet} />
+        <OrbitPetImage mood="idle" size={76} style={styles.miniPet} />
         <AppText align="center" variant="display">
           Tu evolución te espera
         </AppText>

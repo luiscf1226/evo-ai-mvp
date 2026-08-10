@@ -109,7 +109,7 @@ describe('authentication components', () => {
       </AuthRouteGate>,
     );
 
-    expect(screen.getByText('Preparando tu espacio…')).toBeTruthy();
+    expect(screen.getByText('Preparando tu espacio… esto solo toma unos segundos.')).toBeTruthy();
     await waitFor(() => expect(ensureUser).toHaveBeenCalledTimes(1));
     expect(ensureUser).toHaveBeenCalledWith({ timezone: expect.any(String) });
   });

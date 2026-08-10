@@ -14,6 +14,9 @@ import { AuthLoadingScreen } from './auth-loading-screen';
 
 type GateMode = 'auth' | 'onboarding' | 'tabs';
 
+/** After this, show a recoverable error instead of an endless Orbit/loading wait. */
+const BOOTSTRAP_TIMEOUT_MS = 20_000;
+
 function getDeviceTimezone() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -68,12 +71,23 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
   }, [accountDeleted, isAuthenticated, runBootstrap, session]);
 
   useEffect(() => {
-    // A deleted account must never fall through to ensureCurrentUser above,
-    // which would silently recreate every table deleteAccount just cleared.
     if (accountDeleted) {
       void signOut();
     }
   }, [accountDeleted, signOut]);
+
+  useEffect(() => {
+    if (!isAuthenticated || session?.bootstrapComplete || bootstrapError || accountDeleted) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      attemptedBootstrap.current = false;
+      setBootstrapError(true);
+    }, BOOTSTRAP_TIMEOUT_MS);
+
+    return () => clearTimeout(timer);
+  }, [accountDeleted, bootstrapError, isAuthenticated, session]);
 
   if (isLoading) {
     return <AuthLoadingScreen message="Comprobando tu sesión…" />;
@@ -95,6 +109,7 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
             <AppText variant="h2">No pudimos preparar tu perfil</AppText>
             <AppText tone="muted">Revisa tu conexión e inténtalo de nuevo.</AppText>
             <AppButton label="Reintentar" onPress={runBootstrap} variant="navy" />
+            <AppButton label="Cerrar sesión" onPress={() => void signOut()} variant="ghost" />
           </GlassCard>
         </View>
       </AppScreen>
@@ -102,7 +117,7 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
   }
 
   if (!session?.bootstrapComplete) {
-    return <AuthLoadingScreen />;
+    return <AuthLoadingScreen message="Preparando tu espacio… esto solo toma unos segundos." />;
   }
 
   if (mode === 'auth') {
