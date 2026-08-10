@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.evoai.app",
       "buildNumber": "1",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Evo uses the microphone so you can speak your goals, check-ins, and reflections."
+        "NSMicrophoneUsageDescription": "Evo uses the microphone so you can speak your goals, check-ins, reflections, and quick todos.",
+        "NSSpeechRecognitionUsageDescription": "Evo uses on-device speech recognition so you can dictate quick todos without sending audio to AI."
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -74,10 +75,18 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, and reflections.",
+          "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, reflections, and quick todos.",
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, reflections, and quick todos.",
+          "speechRecognitionPermission": "Evo uses on-device speech recognition so you can dictate quick todos without sending audio to AI.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
         }
       ],
       "expo-asset",
