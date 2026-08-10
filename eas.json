@@ -12,6 +12,13 @@
         "EXPO_PUBLIC_APP_ENV": "development"
       }
     },
+    "ios-simulator": {
+      "extends": "development",
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      }
+    },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
@@ -22,6 +29,7 @@
         "buildType": "apk"
       }
     },
+
     "production": {
       "environment": "production",
       "autoIncrement": true,
