@@ -16,17 +16,24 @@ import {
 import { queueRewardUnlockedPush } from './notifications';
 import { checkUnlocksForUser } from './services/rewardService';
 import { awardCoinsForUser, getUserTimezone } from './services/usageLimitService';
-import { getUsagePeriodStart } from './lib/timeWindows';
+import {
+  getLocalClock,
+  getLocalDayRange,
+  getLocalTimestampForDay,
+  getNextLocalDayStart,
+  getUsagePeriodStart,
+} from './lib/timeWindows';
 import {
   missionDifficultyValidator,
   missionImportanceValidator,
+  missionScheduleValidator,
   missionValidator,
   catalogItemDocumentValidator,
 } from './validators';
 
 type DatabaseContext = Pick<QueryCtx | MutationCtx, 'db'>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_MISSION_RANGE_DAYS = 62;
 
 const progressResultValidator = v.object({
   mission: missionValidator,
@@ -58,6 +65,60 @@ async function getTodayStart(ctx: DatabaseContext, userId: Id<'users'>, now: num
   return { timezone, todayStart: getUsagePeriodStart(now, 'day', timezone) };
 }
 
+type MissionSchedule = {
+  scheduledAt?: number;
+  reminderOffsetMinutes?: 0 | 5 | 10 | 15 | 30 | 60;
+};
+
+/**
+ * Mission scheduling contract:
+ * - `date` is always the user's local-day midnight, stored as a UTC timestamp.
+ * - `scheduledAt` is an exact UTC instant and must belong to `date` in the user's timezone.
+ * - `reminderOffsetMinutes` is only valid with `scheduledAt` and uses the approved lead times.
+ * - Omitting `schedule` means an untimed mission with no reminder.
+ */
+function validateMissionSchedule(
+  targetDate: number | undefined,
+  schedule: MissionSchedule | undefined,
+  timezone: string,
+  todayStart: number,
+  now: number,
+) {
+  if (targetDate !== undefined && !Number.isFinite(targetDate)) {
+    throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
+  }
+  const date = getUsagePeriodStart(targetDate ?? now, 'day', timezone);
+  if (!Number.isFinite(date) || date < todayStart) {
+    throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
+  }
+
+  const scheduledAt = schedule?.scheduledAt;
+  const reminderOffsetMinutes = schedule?.reminderOffsetMinutes;
+  if (scheduledAt === undefined) {
+    if (reminderOffsetMinutes !== undefined) {
+      throw new ConvexError({ code: 'REMINDER_REQUIRES_SCHEDULE' });
+    }
+    return { date, scheduledAt: undefined, reminderOffsetMinutes: undefined };
+  }
+  if (!Number.isFinite(scheduledAt) || scheduledAt < now) {
+    throw new ConvexError({ code: 'INVALID_SCHEDULED_TIME' });
+  }
+  if (getUsagePeriodStart(scheduledAt, 'day', timezone) !== date) {
+    throw new ConvexError({ code: 'SCHEDULED_TIME_DATE_MISMATCH' });
+  }
+  return { date, scheduledAt, reminderOffsetMinutes };
+}
+
+function sortMissions(left: Doc<'missions'>, right: Doc<'missions'>) {
+  return (
+    left.date - right.date ||
+    (left.scheduledAt ?? Number.POSITIVE_INFINITY) -
+      (right.scheduledAt ?? Number.POSITIVE_INFINITY) ||
+    left.createdAt - right.createdAt ||
+    left._id.localeCompare(right._id)
+  );
+}
+
 async function recalculateMissionProgress(ctx: MutationCtx, mission: Doc<'missions'>) {
   const [goalProgressPercent, milestoneProgressPercent] = await Promise.all([
     mission.goalId ? recalculateGoalProgressForUser(ctx, mission.goalId) : Promise.resolve(null),
@@ -77,8 +138,8 @@ export const getTodayMissions = query({
   handler: async (ctx) => {
     const userId = await requireCurrentUserId(ctx);
     const now = Date.now();
-    const { todayStart } = await getTodayStart(ctx, userId, now);
-    const todayEnd = todayStart + DAY_MS;
+    const timezone = await getUserTimezone(ctx, userId);
+    const { start: todayStart, end: todayEnd } = getLocalDayRange(now, timezone);
 
     const missions = await ctx.db
       .query('missions')
@@ -87,9 +148,52 @@ export const getTodayMissions = query({
       )
       .collect();
 
+    return missions.filter((mission) => mission.status !== 'archived').sort(sortMissions);
+  },
+});
+
+/**
+ * Returns an owner-only, deterministic mission range for calendar surfaces.
+ * `startDate` is inclusive and `endDate` is exclusive; both are interpreted in the user's timezone.
+ * The range may span at most 62 local calendar days and excludes archived missions by default.
+ */
+export const getMissionsInRange = query({
+  args: {
+    startDate: v.number(),
+    endDate: v.number(),
+    includeArchived: v.optional(v.boolean()),
+  },
+  returns: v.array(missionValidator),
+  handler: async (ctx, args) => {
+    const userId = await requireCurrentUserId(ctx);
+    if (!Number.isFinite(args.startDate) || !Number.isFinite(args.endDate)) {
+      throw new ConvexError({ code: 'INVALID_MISSION_RANGE' });
+    }
+    const timezone = await getUserTimezone(ctx, userId);
+    const start = getUsagePeriodStart(args.startDate, 'day', timezone);
+    const end = getUsagePeriodStart(args.endDate, 'day', timezone);
+    const maxEnd = getUsagePeriodStart(
+      Date.UTC(
+        getLocalClock(start, timezone).year,
+        getLocalClock(start, timezone).month - 1,
+        getLocalClock(start, timezone).day + MAX_MISSION_RANGE_DAYS,
+      ),
+      'day',
+      timezone,
+    );
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > maxEnd) {
+      throw new ConvexError({ code: 'INVALID_MISSION_RANGE' });
+    }
+
+    const missions = await ctx.db
+      .query('missions')
+      .withIndex('by_userId_and_date', (builder) =>
+        builder.eq('userId', userId).gte('date', start).lt('date', end),
+      )
+      .collect();
     return missions
-      .filter((mission) => mission.status !== 'archived')
-      .sort((a, b) => a.createdAt - b.createdAt);
+      .filter((mission) => args.includeArchived === true || mission.status !== 'archived')
+      .sort(sortMissions);
   },
 });
 
@@ -114,6 +218,7 @@ async function insertManualMission(
     goalId?: Id<'goals'>;
     milestoneId?: Id<'milestones'>;
     targetDate?: number;
+    schedule?: MissionSchedule;
   },
 ) {
   const title = args.title.trim().replace(/\s+/g, ' ');
@@ -148,11 +253,13 @@ async function insertManualMission(
 
   const now = Date.now();
   const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
-  let date = todayStart;
-  if (args.targetDate !== undefined) {
-    date = getUsagePeriodStart(args.targetDate, 'day', timezone);
-    if (date < todayStart) throw new ConvexError({ code: 'INVALID_TARGET_DATE' });
-  }
+  const schedule = validateMissionSchedule(
+    args.targetDate,
+    args.schedule,
+    timezone,
+    todayStart,
+    now,
+  );
 
   const { xpReward, coinReward } = calculateMissionRewards(args.difficulty, args.importance);
   const missionId = await ctx.db.insert('missions', {
@@ -161,13 +268,15 @@ async function insertManualMission(
     milestoneId: args.milestoneId,
     title,
     description,
-    date,
+    date: schedule.date,
+    scheduledAt: schedule.scheduledAt,
+    reminderOffsetMinutes: schedule.reminderOffsetMinutes,
     estimatedMinutes: Math.round(args.estimatedMinutes),
     difficulty: args.difficulty,
     importance: args.importance,
     xpReward,
     coinReward,
-    status: date === todayStart ? 'active_today' : 'pending',
+    status: schedule.date === todayStart ? 'active_today' : 'pending',
     source: 'manual',
     createdAt: now,
     updatedAt: now,
@@ -191,6 +300,7 @@ export const createManualMission = mutation({
     goalId: v.optional(v.id('goals')),
     milestoneId: v.optional(v.id('milestones')),
     targetDate: v.optional(v.number()),
+    schedule: v.optional(missionScheduleValidator),
   },
   returns: missionValidator,
   handler: async (ctx, args) => {
@@ -206,6 +316,8 @@ export const createManualMission = mutation({
 export const createQuickTodo = mutation({
   args: {
     title: v.string(),
+    targetDate: v.optional(v.number()),
+    schedule: v.optional(missionScheduleValidator),
   },
   returns: missionValidator,
   handler: async (ctx, args) => {
@@ -217,6 +329,8 @@ export const createQuickTodo = mutation({
       estimatedMinutes: 15,
       difficulty: 'easy',
       importance: 'medium',
+      targetDate: args.targetDate,
+      schedule: args.schedule,
     });
   },
 });
@@ -362,6 +476,10 @@ export const moveMission = mutation({
 
     await ctx.db.patch(mission._id, {
       date: targetDayStart,
+      scheduledAt:
+        mission.scheduledAt === undefined
+          ? undefined
+          : getLocalTimestampForDay(targetDayStart, mission.scheduledAt, timezone),
       status: targetDayStart === todayStart ? 'active_today' : 'pending',
       updatedAt: now,
     });
@@ -384,9 +502,14 @@ export const postponeMission = mutation({
     }
 
     const now = Date.now();
-    const { todayStart } = await getTodayStart(ctx, userId, now);
+    const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
+    const targetDayStart = getNextLocalDayStart(todayStart, timezone);
     await ctx.db.patch(mission._id, {
-      date: todayStart + DAY_MS,
+      date: targetDayStart,
+      scheduledAt:
+        mission.scheduledAt === undefined
+          ? undefined
+          : getLocalTimestampForDay(targetDayStart, mission.scheduledAt, timezone),
       status: 'postponed',
       updatedAt: now,
     });
@@ -395,6 +518,43 @@ export const postponeMission = mutation({
     const updatedMission = await ctx.db.get(mission._id);
     if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
     return { mission: updatedMission, ...progress };
+  },
+});
+
+/** Set, change, or clear the optional time/reminder while keeping the mission day authoritative. */
+export const setMissionSchedule = mutation({
+  args: {
+    missionId: v.id('missions'),
+    targetDate: v.number(),
+    schedule: v.optional(missionScheduleValidator),
+  },
+  returns: missionValidator,
+  handler: async (ctx, args) => {
+    const userId = await requireCurrentUserId(ctx);
+    const mission = await requireOwnedMission(ctx, userId, args.missionId);
+    if (mission.status === 'completed' || mission.status === 'archived') {
+      throw new ConvexError({ code: 'MISSION_NOT_SCHEDULABLE' });
+    }
+
+    const now = Date.now();
+    const { timezone, todayStart } = await getTodayStart(ctx, userId, now);
+    const schedule = validateMissionSchedule(
+      args.targetDate,
+      args.schedule,
+      timezone,
+      todayStart,
+      now,
+    );
+    await ctx.db.patch(mission._id, {
+      date: schedule.date,
+      scheduledAt: schedule.scheduledAt,
+      reminderOffsetMinutes: schedule.reminderOffsetMinutes,
+      status: schedule.date === todayStart ? 'active_today' : 'pending',
+      updatedAt: now,
+    });
+    const updatedMission = await ctx.db.get(mission._id);
+    if (!updatedMission) throw new ConvexError({ code: 'MISSION_NOT_FOUND' });
+    return updatedMission;
   },
 });
 
@@ -460,8 +620,8 @@ export const verifyMissionEngineCases = internalQuery({
     const timezone = 'America/Tegucigalpa';
     const now = Date.UTC(2026, 5, 15, 18);
     const todayStart = getUsagePeriodStart(now, 'day', timezone);
-    const tomorrowStart = todayStart + DAY_MS;
-    if (tomorrowStart - todayStart !== DAY_MS || todayStart > now) {
+    const tomorrowStart = getNextLocalDayStart(todayStart, timezone);
+    if (tomorrowStart <= todayStart || todayStart > now) {
       throw new Error('INVALID_DAY_WINDOW');
     }
 

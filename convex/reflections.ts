@@ -11,7 +11,11 @@ import {
   internalQuery,
   mutation,
 } from './_generated/server';
-import { getUsagePeriodStart } from './lib/timeWindows';
+import {
+  getLocalTimestampForDay,
+  getNextLocalDayStart,
+  getUsagePeriodStart,
+} from './lib/timeWindows';
 import { completeMissionForUser } from './missions';
 import { AIService, type AIJsonValue } from './services/aiService';
 import {
@@ -522,7 +526,7 @@ export const applyReflectionSuggestions = mutation({
       .withIndex('by_userId', (builder) => builder.eq('userId', userId))
       .unique();
     const timezone = profile?.timezone ?? 'UTC';
-    const tomorrow = getUsagePeriodStart(checkIn.date + 36 * 60 * 60 * 1000, 'day', timezone);
+    const tomorrow = getNextLocalDayStart(checkIn.date, timezone);
     for (const index of moveIndexes) {
       const item = stored.suggestion.missionsToMove[index]!;
       const mission = await ctx.db.get(item.missionId as Id<'missions'>);
@@ -531,6 +535,10 @@ export const applyReflectionSuggestions = mutation({
       }
       await ctx.db.patch(mission._id, {
         date: tomorrow,
+        scheduledAt:
+          mission.scheduledAt === undefined
+            ? undefined
+            : getLocalTimestampForDay(tomorrow, mission.scheduledAt, timezone),
         status: 'postponed',
         updatedAt: Date.now(),
       });

@@ -4,7 +4,7 @@ import { ConvexError, v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import type { QueryCtx } from './_generated/server';
 import { query } from './_generated/server';
-import { getUsagePeriodStart } from './lib/timeWindows';
+import { getLocalDayRange } from './lib/timeWindows';
 import { getUserProgressSummary } from './services/gamificationService';
 import { clampPercent, getPrimaryActiveGoal } from './services/goalProgressService';
 import {
@@ -24,11 +24,11 @@ import {
   catalogUnlockRequirementValidator,
   missionDifficultyValidator,
   missionImportanceValidator,
+  missionReminderOffsetValidator,
   missionSourceValidator,
   petMoodValidator,
 } from './validators';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Home shows a practical daily checklist; AI plans still aim for ~3 focus missions. */
 const MAX_HOME_MISSIONS = 12;
 
@@ -39,6 +39,9 @@ const homeMissionValidator = v.object({
   challengeId: v.optional(v.id('challenges')),
   title: v.string(),
   description: v.string(),
+  date: v.number(),
+  scheduledAt: v.optional(v.number()),
+  reminderOffsetMinutes: v.optional(missionReminderOffsetValidator),
   estimatedMinutes: v.number(),
   difficulty: missionDifficultyValidator,
   importance: missionImportanceValidator,
@@ -120,21 +123,25 @@ function buildPetMessage(completedToday: number, actionableToday: number, curren
 
 async function getTodayMissionState(ctx: QueryCtx, userId: Id<'users'>, now: number) {
   const timezone = await getUserTimezone(ctx, userId);
-  const todayStart = getUsagePeriodStart(now, 'day', timezone);
+  const { start: todayStart, end: todayEnd } = getLocalDayRange(now, timezone);
   const todayMissions = await ctx.db
     .query('missions')
     .withIndex('by_userId_and_date', (builder) =>
-      builder
-        .eq('userId', userId)
-        .gte('date', todayStart)
-        .lt('date', todayStart + DAY_MS),
+      builder.eq('userId', userId).gte('date', todayStart).lt('date', todayEnd),
     )
     .collect();
   const actionable = todayMissions
-    .filter((mission) => mission.status === 'active_today')
+    .filter(
+      (mission) =>
+        mission.status === 'active_today' ||
+        mission.status === 'pending' ||
+        mission.status === 'postponed',
+    )
     .sort(
       (left, right) =>
         IMPORTANCE_ORDER[left.importance] - IMPORTANCE_ORDER[right.importance] ||
+        (left.scheduledAt ?? Number.POSITIVE_INFINITY) -
+          (right.scheduledAt ?? Number.POSITIVE_INFINITY) ||
         left.createdAt - right.createdAt ||
         left._id.localeCompare(right._id),
     );
@@ -231,6 +238,9 @@ export const getHomeState = query({
       challengeId: mission.challengeId,
       title: mission.title,
       description: mission.description,
+      date: mission.date,
+      scheduledAt: mission.scheduledAt,
+      reminderOffsetMinutes: mission.reminderOffsetMinutes,
       estimatedMinutes: mission.estimatedMinutes,
       difficulty: mission.difficulty,
       importance: mission.importance,

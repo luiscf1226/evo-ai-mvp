@@ -15,6 +15,7 @@ export type LocalClock = {
   day: number;
   hour: number;
   minute: number;
+  second: number;
   /** 0 = Sunday … 6 = Saturday in the user's timezone. */
   weekday: number;
   dayKey: string;
@@ -66,7 +67,19 @@ function getTimezoneOffset(timestamp: number, timezone: string) {
 }
 
 function localMidnightToUtc(year: number, month: number, day: number, timezone: string) {
-  const localAsUtc = Date.UTC(year, month - 1, day);
+  return localDateTimeToUtc(year, month, day, 0, 0, 0, timezone);
+}
+
+function localDateTimeToUtc(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  timezone: string,
+) {
+  const localAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
   const firstGuess = localAsUtc - getTimezoneOffset(localAsUtc, timezone);
   return localAsUtc - getTimezoneOffset(firstGuess, timezone);
 }
@@ -116,6 +129,36 @@ export function getUsagePeriodEnd(timestamp: number, period: UsagePeriod, timezo
     next.getUTCFullYear(),
     next.getUTCMonth() + 1,
     next.getUTCDate(),
+    timezone,
+  );
+}
+
+/** Returns the user's next local midnight without assuming every day is 24 hours. */
+export function getNextLocalDayStart(timestamp: number, timezone: string) {
+  return getUsagePeriodEnd(timestamp, 'day', timezone);
+}
+
+/** Returns the half-open UTC range for the local calendar day containing `timestamp`. */
+export function getLocalDayRange(timestamp: number, timezone: string) {
+  const start = getUsagePeriodStart(timestamp, 'day', timezone);
+  return { start, end: getNextLocalDayStart(start, timezone) };
+}
+
+/** Moves an exact instant to the same local clock time on another local calendar day. */
+export function getLocalTimestampForDay(
+  targetDayStart: number,
+  sourceTimestamp: number,
+  timezone: string,
+) {
+  const targetDay = getLocalClock(targetDayStart, timezone);
+  const sourceClock = getLocalClock(sourceTimestamp, timezone);
+  return localDateTimeToUtc(
+    targetDay.year,
+    targetDay.month,
+    targetDay.day,
+    sourceClock.hour,
+    sourceClock.minute,
+    sourceClock.second,
     timezone,
   );
 }
