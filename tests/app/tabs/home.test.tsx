@@ -2,12 +2,36 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import HomeTabScreen from '../../../app/(tabs)/index';
 
+jest.mock('@react-native-community/datetimepicker', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Pressable, Text } = require('react-native');
+  return function MockDateTimePicker({
+    mode,
+    onChange,
+  }: {
+    mode: string;
+    onChange: (event: { type: string }, date: Date) => void;
+  }) {
+    return React.createElement(
+      Pressable,
+      {
+        accessibilityLabel: `mock picker ${mode}`,
+        onPress: () => onChange({ type: 'set' }, new Date('2099-01-02T15:30:00.000Z')),
+      },
+      React.createElement(Text, null, `mock picker ${mode}`),
+    );
+  };
+});
+
 const mockPush = jest.fn();
 const mockUseQuery = jest.fn();
 const mockCompleteMission = jest.fn();
 const mockMoveMission = jest.fn();
 const mockDeleteMission = jest.fn();
 const mockCreateQuickTodo = jest.fn();
+const mockSetMissionSchedule = jest.fn();
 const mockUseMutation = jest.fn();
 
 jest.mock('convex/react', () => ({
@@ -105,11 +129,13 @@ describe('HomeTabScreen', () => {
       _id: 'mission-new',
       title: 'Comprar agua',
     });
+    mockSetMissionSchedule.mockReset().mockResolvedValue(undefined);
     const mutationFns = [
       mockCompleteMission,
       mockMoveMission,
       mockDeleteMission,
       mockCreateQuickTodo,
+      mockSetMissionSchedule,
     ];
     let mutationCall = 0;
     mockUseMutation
@@ -213,6 +239,52 @@ describe('HomeTabScreen', () => {
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar agua' }),
     );
     expect(screen.getByText('Orbit añadió tu tarea a la lista de hoy.')).toBeTruthy();
+  });
+
+  it('creates a quick todo with an optional time and reminder', async () => {
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Preparar reunión');
+    fireEvent.press(screen.getByRole('button', { name: 'Programar fecha y hora' }));
+    fireEvent.press(screen.getAllByRole('button', { name: 'Añadir hora' })[0]!);
+    fireEvent.press(screen.getByLabelText('mock picker time'));
+    fireEvent.press(screen.getAllByRole('radio', { name: '15 min antes' })[0]!);
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+
+    await waitFor(() =>
+      expect(mockCreateQuickTodo).toHaveBeenCalledWith({
+        title: 'Preparar reunión',
+        targetDate: expect.any(Number),
+        schedule: {
+          scheduledAt: expect.any(Number),
+          reminderOffsetMinutes: 15,
+        },
+      }),
+    );
+  });
+
+  it('saves a selected mission schedule through Convex', async () => {
+    const scheduledAt = new Date('2099-01-02T15:30:00.000Z').getTime();
+    mockUseQuery.mockReturnValue({
+      ...homeState,
+      missions: homeState.missions.map((mission) => ({
+        ...mission,
+        date: new Date('2099-01-02T12:00:00.000Z').getTime(),
+        scheduledAt,
+        reminderOffsetMinutes: 30,
+      })),
+    });
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Guardar programación' }));
+
+    await waitFor(() =>
+      expect(mockSetMissionSchedule).toHaveBeenCalledWith({
+        missionId: 'mission-1',
+        targetDate: new Date('2099-01-02T12:00:00.000Z').getTime(),
+        schedule: { scheduledAt, reminderOffsetMinutes: 30 },
+      }),
+    );
   });
 
   it('lets the user select and move a mission to tomorrow', async () => {

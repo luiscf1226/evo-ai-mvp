@@ -5,7 +5,12 @@ import { ActivityIndicator, StyleSheet, TextInput, View, useWindowDimensions } f
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
-import { MissionTodoRow } from '@/components/missions';
+import {
+  MissionSchedulingControls,
+  MissionTodoRow,
+  type MissionScheduleDraft,
+  validateMissionScheduleDraft,
+} from '@/components/missions';
 import { PetStage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
@@ -17,7 +22,7 @@ import { colors, radius, shadows, spacing } from '@/lib/theme';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-type MissionAction = 'complete' | 'delete' | 'move';
+type MissionAction = 'complete' | 'delete' | 'move' | 'schedule';
 
 type MissionFeedback = {
   message: string;
@@ -26,6 +31,11 @@ type MissionFeedback = {
 
 function getTomorrowTimestamp() {
   return Date.now() + DAY_MS;
+}
+
+function formatMissionDuration(estimatedMinutes: number, scheduledAt?: number) {
+  if (scheduledAt === undefined) return `${estimatedMinutes} min`;
+  return `${new Intl.DateTimeFormat('es', { hour: 'numeric', minute: '2-digit' }).format(new Date(scheduledAt))} · ${estimatedMinutes} min`;
 }
 
 const rewardRequirementLabels = {
@@ -62,6 +72,7 @@ function HomeContent() {
   const moveMission = useMutation(api.missions.moveMission);
   const deleteMission = useMutation(api.missions.deleteMission);
   const createQuickTodo = useMutation(api.missions.createQuickTodo);
+  const setMissionSchedule = useMutation(api.missions.setMissionSchedule);
   const router = useRouter();
   const { width } = useWindowDimensions();
   const compact = width <= 375;
@@ -70,6 +81,7 @@ function HomeContent() {
   const [pendingAction, setPendingAction] = useState<MissionAction | null>(null);
   const [pendingTodoAdd, setPendingTodoAdd] = useState(false);
   const [draftTodo, setDraftTodo] = useState('');
+  const [todoSchedule, setTodoSchedule] = useState<MissionScheduleDraft>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
   const trackedHome = useRef(false);
@@ -162,12 +174,36 @@ function HomeContent() {
 
   const addTodo = async () => {
     if (!draftReady || pendingTodoAdd) return;
+    const scheduleError = validateMissionScheduleDraft(todoSchedule);
+    if (scheduleError) {
+      setActionError(scheduleError);
+      return;
+    }
     setPendingTodoAdd(true);
     setActionError(null);
     try {
-      await createQuickTodo({ title: draftTodo.trim() });
+      const createArgs: {
+        title: string;
+        targetDate?: number;
+        schedule?: {
+          scheduledAt?: number;
+          reminderOffsetMinutes?: 0 | 5 | 10 | 15 | 30 | 60;
+        };
+      } = { title: draftTodo.trim() };
+      if (todoSchedule.targetDate !== undefined) createArgs.targetDate = todoSchedule.targetDate;
+      if (
+        todoSchedule.scheduledAt !== undefined ||
+        todoSchedule.reminderOffsetMinutes !== undefined
+      ) {
+        createArgs.schedule = {
+          scheduledAt: todoSchedule.scheduledAt,
+          reminderOffsetMinutes: todoSchedule.reminderOffsetMinutes,
+        };
+      }
+      await createQuickTodo(createArgs);
       trackEvent('mission_created', { source: 'quick_todo' });
       setDraftTodo('');
+      setTodoSchedule({});
       setFeedback({ message: `${home.pet.name} añadió tu tarea a la lista de hoy.` });
     } catch {
       reportError('mission_create');
@@ -261,7 +297,7 @@ function HomeContent() {
           <View style={styles.todoList}>
             {visibleMissions.map((mission) => (
               <MissionTodoRow
-                duration={`${mission.estimatedMinutes} min`}
+                duration={formatMissionDuration(mission.estimatedMinutes, mission.scheduledAt)}
                 key={mission._id}
                 pending={pendingAction !== null}
                 reward={`${mission.xpReward} XP · ${mission.coinReward} coins`}
@@ -308,6 +344,7 @@ function HomeContent() {
             variant="secondary"
           />
         </View>
+        <MissionSchedulingControls disabled={pendingTodoAdd} onDraftChange={setTodoSchedule} />
       </GlassCard>
 
       {selectedMission ? (
@@ -322,6 +359,38 @@ function HomeContent() {
               </AppText>
             </View>
           </View>
+          <MissionSchedulingControls
+            disabled={pendingAction !== null}
+            initialValue={{
+              targetDate: selectedMission.date,
+              scheduledAt: selectedMission.scheduledAt,
+              reminderOffsetMinutes: selectedMission.reminderOffsetMinutes,
+            }}
+            key={selectedMission._id}
+            mode="edit"
+            onSave={async (draft) => {
+              setPendingAction('schedule');
+              setActionError(null);
+              try {
+                await setMissionSchedule({
+                  missionId: selectedMission._id,
+                  targetDate: draft.targetDate ?? selectedMission.date,
+                  schedule: {
+                    scheduledAt: draft.scheduledAt,
+                    reminderOffsetMinutes: draft.reminderOffsetMinutes,
+                  },
+                });
+                setFeedback({ message: `${home.pet.name} actualizó el momento de esta misión.` });
+              } catch {
+                reportError('mission_update');
+                setActionError(
+                  'No pudimos guardar la programación. Revisa los datos e inténtalo de nuevo.',
+                );
+              } finally {
+                setPendingAction(null);
+              }
+            }}
+          />
           <AppButton
             disabled={pendingAction !== null}
             fullWidth
