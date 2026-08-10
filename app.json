@@ -65,6 +65,13 @@
       "posthog-react-native/expo",
       "expo-image",
       [
+        "expo-calendar",
+        {
+          "calendarPermission": "Evo usa tu calendario solo para añadir y actualizar las misiones que elijas.",
+          "remindersPermission": false
+        }
+      ],
+      [
         "expo-audio",
         {
           "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, and reflections.",

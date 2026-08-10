@@ -15,6 +15,21 @@ jest.mock('@react-native-community/datetimepicker', () => {
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
 
+jest.mock('../../../lib/calendar/device-calendar', () => ({
+  getDeviceCalendarPermission: jest.fn(async () => 'undetermined'),
+  getDeviceCalendarState: jest.fn(async () => ({
+    enabled: false,
+    includeUntimed: false,
+    mappings: {},
+  })),
+  listWritableDeviceCalendars: jest.fn(async () => []),
+  requestDeviceCalendarPermission: jest.fn(async () => 'undetermined'),
+  connectDeviceCalendar: jest.fn(),
+  disconnectDeviceCalendar: jest.fn(),
+  setDeviceCalendarIncludeUntimed: jest.fn(),
+  syncDeviceCalendar: jest.fn(),
+}));
+
 const mockUseQuery = jest.fn();
 const mockCompleteMission = jest.fn();
 const mockMoveMission = jest.fn();
@@ -70,9 +85,10 @@ describe('CalendarTabScreen', () => {
     mockUseMutation.mockReset().mockReturnValue(mockSetMissionSchedule);
   });
 
-  it('requests one bounded six-week visible range and renders the selected-day agenda', () => {
+  it('requests one bounded six-week visible range and renders the selected-day agenda', async () => {
     const screen = render(<CalendarTabScreen />);
 
+    await waitFor(() => expect(screen.getByText('CALENDARIO DEL DISPOSITIVO')).toBeTruthy());
     expect(screen.getByText('Calendario')).toBeTruthy();
     expect(screen.getByText('AGENDA DEL DÍA')).toBeTruthy();
     expect(screen.getByText('Caminar diez minutos')).toBeTruthy();
@@ -88,6 +104,7 @@ describe('CalendarTabScreen', () => {
 
   it('completes a mission from its agenda row', async () => {
     const screen = render(<CalendarTabScreen />);
+    await waitFor(() => expect(screen.getByText('CALENDARIO DEL DISPOSITIVO')).toBeTruthy());
 
     mockUseMutation.mockReturnValue(mockCompleteMission);
     fireEvent.press(screen.getByRole('button', { name: /Caminar diez minutos\./ }));
@@ -101,6 +118,7 @@ describe('CalendarTabScreen', () => {
 
   it('opens a selected mission action panel and archives it', async () => {
     const screen = render(<CalendarTabScreen />);
+    await waitFor(() => expect(screen.getByText('CALENDARIO DEL DISPOSITIVO')).toBeTruthy());
 
     mockUseMutation.mockReturnValue(mockDeleteMission);
     fireEvent.press(screen.getByRole('button', { name: /Caminar diez minutos\./ }));
@@ -112,8 +130,9 @@ describe('CalendarTabScreen', () => {
     expect(screen.getByText('Misión archivada.')).toBeTruthy();
   });
 
-  it('selects a different date and announces an empty agenda', () => {
+  it('selects a different date and announces an empty agenda', async () => {
     const screen = render(<CalendarTabScreen />);
+    await waitFor(() => expect(screen.getByText('CALENDARIO DEL DISPOSITIVO')).toBeTruthy());
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 

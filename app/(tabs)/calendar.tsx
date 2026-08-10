@@ -5,6 +5,7 @@ import type { Id } from '@/convex/_generated/dataModel';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
+import { DeviceCalendarSyncCard } from '@/components/calendar/device-calendar-sync-card';
 import { MissionSchedulingControls, type MissionScheduleDraft } from '@/components/missions';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
@@ -377,6 +378,8 @@ function CalendarContent() {
           </View>
         )}
       </GlassCard>
+
+      <DeviceCalendarSyncCard missions={missions} />
 
       {!selectedMission && feedback ? (
         <AppText accessibilityLiveRegion="polite" tone="mint" variant="caption">
