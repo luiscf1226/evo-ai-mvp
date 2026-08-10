@@ -126,17 +126,19 @@ describe('route modules', () => {
     expect(screen.getByText('stack')).toBeTruthy();
   });
 
-  it('declares all four main tabs and their icons', () => {
+  it('declares all five main tabs and their icons', () => {
     const screen = render(<TabsLayout />);
     expect(screen.getByText('gate:tabs')).toBeTruthy();
     expect(screen.getByText('tab:index:Home')).toBeTruthy();
     expect(screen.getByText('tab:progress:Progreso')).toBeTruthy();
+    expect(screen.getByText('tab:calendar:Calendario')).toBeTruthy();
     expect(screen.getByText('tab:friends:Amigos')).toBeTruthy();
     expect(screen.getByText('tab:profile:Perfil')).toBeTruthy();
     expect(screen.getByText('tab:notification-settings:Recordatorios')).toBeTruthy();
     expect(screen.getByText('tab:privacy-settings:Privacidad')).toBeTruthy();
     expect(screen.getByLabelText('Home')).toBeTruthy();
     expect(screen.getByLabelText('Progreso')).toBeTruthy();
+    expect(screen.getByLabelText('Calendario')).toBeTruthy();
     expect(screen.getByLabelText('Amigos')).toBeTruthy();
     expect(screen.getByLabelText('Perfil')).toBeTruthy();
   });

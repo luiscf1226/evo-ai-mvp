@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { colors } from '@/lib/theme';
 
-export type TabBarIconName = 'home' | 'progress' | 'friends' | 'profile';
+export type TabBarIconName = 'home' | 'progress' | 'calendar' | 'friends' | 'profile';
 
 type TabBarIconProps = {
   color: ColorValue;
@@ -60,6 +60,37 @@ function ProgressIcon({ color, focused }: Omit<TabBarIconProps, 'name'>) {
   );
 }
 
+/** Date grid for the native mission agenda. */
+function CalendarIcon({ color, focused }: Omit<TabBarIconProps, 'name'>) {
+  const sw = strokeWidth(focused);
+  return (
+    <>
+      <Rect
+        x={4.25}
+        y={5.5}
+        width={15.5}
+        height={14.25}
+        rx={2.5}
+        fill="none"
+        stroke={color}
+        strokeWidth={sw}
+      />
+      <Path
+        d="M4.75 9.5h14.5M8 3.75v3.5M16 3.75v3.5"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={sw}
+      />
+      {focused ? (
+        <Circle cx={12} cy={14.25} fill={colors.mint} r={1.6} />
+      ) : (
+        <Circle cx={12} cy={14.25} fill={color} r={1.15} />
+      )}
+    </>
+  );
+}
+
 /** Social circle — friends and challenges. */
 function FriendsIcon({ color, focused }: Omit<TabBarIconProps, 'name'>) {
   const sw = strokeWidth(focused);
@@ -109,6 +140,7 @@ function ProfileIcon({ color, focused }: Omit<TabBarIconProps, 'name'>) {
 const labels: Record<TabBarIconName, string> = {
   home: 'Home',
   progress: 'Progreso',
+  calendar: 'Calendario',
   friends: 'Amigos',
   profile: 'Perfil',
 };
@@ -116,6 +148,7 @@ const labels: Record<TabBarIconName, string> = {
 const icons: Record<TabBarIconName, typeof HomeIcon> = {
   home: HomeIcon,
   progress: ProgressIcon,
+  calendar: CalendarIcon,
   friends: FriendsIcon,
   profile: ProfileIcon,
 };

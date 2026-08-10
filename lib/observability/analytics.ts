@@ -50,6 +50,7 @@ export type ObservabilityOperation =
   | 'plan_generation'
   | 'plan_activation'
   | 'home_render'
+  | 'calendar_render'
   | 'mission_update'
   | 'mission_create'
   | 'morning_checkin'

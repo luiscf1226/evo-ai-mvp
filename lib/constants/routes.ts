@@ -31,6 +31,8 @@ export const ROUTES = {
     home: '/(tabs)',
     /** Pantalla 5 - Progreso, XP, coins y personalizacion. */
     progress: '/(tabs)/progress',
+    /** Calendario nativo con agenda de misiones fechadas. */
+    calendar: '/(tabs)/calendar',
     /** Vestidor de avatar y pet (desde Perfil / Progreso). */
     customization: '/(tabs)/customization',
     /** Pantalla 6a - Amigos y retos. */
