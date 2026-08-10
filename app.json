@@ -28,7 +28,7 @@
     },
     "android": {
       "package": "com.evoai.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
@@ -62,7 +62,6 @@
         }
       ],
       "expo-localization",
-      "posthog-react-native/expo",
       "expo-image",
       [
         "expo-calendar",
