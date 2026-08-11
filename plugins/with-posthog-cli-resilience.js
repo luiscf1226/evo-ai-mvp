@@ -98,10 +98,7 @@ function patchPosthogAndroidGradle(projectRoot) {
     cloneCommand,
     '// EVO_POSTHOG_CLI_RESILIENCE: do not fail builds when symbol upload fails.\n                            args.addAll(["--no-fail", "hermes", "clone",',
   );
-  contents = contents.replace(
-    uploadCommand,
-    'args.addAll(["--no-fail", "hermes", "upload",',
-  );
+  contents = contents.replace(uploadCommand, 'args.addAll(["--no-fail", "hermes", "upload",');
   fs.writeFileSync(scriptPath, contents);
 }
 
