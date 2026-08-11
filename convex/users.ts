@@ -3,6 +3,7 @@ import { v } from 'convex/values';
 
 import type { MutationCtx } from './_generated/server';
 import { mutation, query } from './_generated/server';
+import { isValidTimezone } from './lib/timeWindows';
 import { checkUnlocksForUser } from './services/rewardService';
 
 const sessionStateValidator = v.union(
@@ -58,7 +59,14 @@ export const ensureCurrentUser = mutation({
       .unique();
 
     if (!profile) {
-      const timezone = args.timezone?.trim().slice(0, 100) || 'UTC';
+      // Every timezone-scoped query throws on an invalid IANA zone rather than
+      // silently bucketing missions into the wrong day (see `timeWindows.ts`),
+      // so a bad device-reported value must never reach storage: it would
+      // permanently crash the calendar, home, and check-in screens for this
+      // user on every load. `updateProfile` already guards this on edit;
+      // this is the only other place a timezone gets written.
+      const reportedTimezone = args.timezone?.trim().slice(0, 100) || 'UTC';
+      const timezone = isValidTimezone(reportedTimezone) ? reportedTimezone : 'UTC';
       await ctx.db.insert('profiles', {
         userId,
         country: '',

@@ -173,8 +173,24 @@ export function trackEvent<K extends AnalyticsEventName>(
   transport?.capture(event, sanitized);
 }
 
-export function reportError(operation: ObservabilityOperation) {
+/** Error constructor/class names never carry user text, so this is the one detail from a caught error safe to keep. */
+const errorNamePattern = /^[A-Za-z0-9 _.-]{1,60}$/;
+
+/**
+ * Reports that `operation` failed without the caught error's message or
+ * stack, which may echo back private user text (a goal, a reflection, a
+ * coach message). `errorName` is the one exception: an error's constructor
+ * name (`RangeError`, `TypeError`, a custom class) is never user-authored,
+ * and knowing it is often enough to tell "bad input data" apart from
+ * "network dropped" apart from "native module missing" without ever seeing
+ * the message itself.
+ */
+export function reportError(operation: ObservabilityOperation, errorName?: string) {
   const safeError = new Error(`Observed operation failed: ${operation}`);
   safeError.name = 'ObservedApplicationError';
-  transport?.captureException(safeError, { operation });
+  const properties: Record<string, string> = { operation };
+  if (errorName && errorNamePattern.test(errorName)) {
+    properties.error_name = errorName;
+  }
+  transport?.captureException(safeError, properties);
 }

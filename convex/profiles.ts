@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 
 import { mutation, query } from './_generated/server';
+import { isValidTimezone } from './lib/timeWindows';
 import {
   intensityLevelValidator,
   planValidator,
@@ -36,10 +37,7 @@ function assertTimezone(value: string) {
   if (value.length < 3 || value.length > 100) {
     throw new Error('La zona horaria no es válida.');
   }
-
-  try {
-    new Intl.DateTimeFormat('es', { timeZone: value }).format();
-  } catch {
+  if (!isValidTimezone(value)) {
     throw new Error('Usa una zona horaria IANA válida, por ejemplo America/Tegucigalpa.');
   }
 }

@@ -32,9 +32,9 @@ export class ScreenErrorBoundary extends Component<ScreenErrorBoundaryProps, Bou
     return { error: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
+  componentDidCatch(error: Error, _info: ErrorInfo) {
     if (this.props.reportOperation) {
-      reportError(this.props.reportOperation);
+      reportError(this.props.reportOperation, error.name);
     }
   }
 

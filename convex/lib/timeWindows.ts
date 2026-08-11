@@ -22,6 +22,28 @@ export type LocalClock = {
 };
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
+const timezoneValidity = new Map<string, boolean>();
+
+/**
+ * Whether `Intl` can resolve `value` as an IANA zone. Callers that persist a
+ * device-reported or user-submitted timezone should check this before
+ * writing it, since every date calculation here throws on an invalid zone by
+ * design (see `getUsagePeriodStart`'s "surfaces invalid IANA timezones"
+ * test) rather than silently bucketing missions into the wrong day.
+ */
+export function isValidTimezone(value: string): boolean {
+  const cached = timezoneValidity.get(value);
+  if (cached !== undefined) return cached;
+
+  let valid = true;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: value });
+  } catch {
+    valid = false;
+  }
+  timezoneValidity.set(value, valid);
+  return valid;
+}
 
 function getFormatter(timezone: string) {
   const cached = formatters.get(timezone);
