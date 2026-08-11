@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import HomeTabScreen from '../../../app/(tabs)/index';
 
@@ -254,6 +254,69 @@ describe('HomeTabScreen', () => {
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({
         title: 'Preparar reunión',
+        targetDate: expect.any(Number),
+        schedule: {
+          scheduledAt: expect.any(Number),
+          reminderOffsetMinutes: 15,
+        },
+      }),
+    );
+  });
+
+  it('requires confirmation after native voice fills the composer', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
+    await waitFor(() => expect(speech.start).toHaveBeenCalled());
+
+    act(() => {
+      speech.__emit('result', {
+        isFinal: true,
+        results: [{ transcript: 'Comprar pan', confidence: 0.95, segments: [] }],
+      });
+      speech.__emit('end');
+    });
+
+    await waitFor(() => expect(screen.getByDisplayValue('Comprar pan')).toBeTruthy());
+    expect(mockCreateQuickTodo).not.toHaveBeenCalled();
+    expect(screen.getByText(/Revisa el texto y pulsa Confirmar/)).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Comprar pan integral');
+    fireEvent.press(screen.getByRole('button', { name: 'Confirmar tarea dictada' }));
+
+    await waitFor(() =>
+      expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar pan integral' }),
+    );
+    expect(screen.getByText('Orbit guardó la tarea que dictaste.')).toBeTruthy();
+  });
+
+  it('propagates schedule controls for a voice-reviewed todo', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
+    await waitFor(() => expect(speech.start).toHaveBeenCalled());
+    act(() => {
+      speech.__emit('result', {
+        isFinal: true,
+        results: [{ transcript: 'Llamar al dentista', confidence: 0.9, segments: [] }],
+      });
+      speech.__emit('end');
+    });
+
+    await waitFor(() => expect(screen.getByDisplayValue('Llamar al dentista')).toBeTruthy());
+    fireEvent.press(screen.getByRole('button', { name: 'Programar fecha y hora' }));
+    fireEvent.press(screen.getAllByRole('button', { name: 'Añadir hora' })[0]!);
+    fireEvent.press(screen.getByLabelText('mock picker time'));
+    fireEvent.press(screen.getAllByRole('radio', { name: '15 min antes' })[0]!);
+    fireEvent.press(screen.getByRole('button', { name: 'Confirmar tarea dictada' }));
+
+    await waitFor(() =>
+      expect(mockCreateQuickTodo).toHaveBeenCalledWith({
+        title: 'Llamar al dentista',
         targetDate: expect.any(Number),
         schedule: {
           scheduledAt: expect.any(Number),

@@ -59,10 +59,10 @@
     "convex": "^1.42.3",
     "expo": "~57.0.12",
     "expo-application": "~57.0.2",
-    "expo-asset": "~57.0.9",
+    "expo-asset": "~57.0.10",
     "expo-audio": "~57.0.3",
     "expo-calendar": "~57.0.1",
-    "expo-constants": "~57.0.9",
+    "expo-constants": "~57.0.10",
     "expo-dev-client": "~57.0.11",
     "expo-device": "~57.0.1",
     "expo-file-system": "~57.0.1",
@@ -73,6 +73,7 @@
     "expo-notifications": "~57.0.10",
     "expo-router": "~57.0.12",
     "expo-secure-store": "~57.0.1",
+    "expo-speech-recognition": "^56.0.1",
     "expo-splash-screen": "~57.0.6",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.2",
@@ -91,6 +92,7 @@
     "resend": "^6.18.1"
   },
   "devDependencies": {
+    "@posthog/cli": "^0.10.0",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
     "@types/node": "^22.20.1",
