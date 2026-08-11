@@ -108,4 +108,19 @@ describe('privacy-safe observability', () => {
       /private report|private@example|secret-push-token/i,
     );
   });
+
+  it('records only allowlisted Apple auth lifecycle fields', () => {
+    trackEvent('social_auth', {
+      provider: 'apple',
+      outcome: 'succeeded',
+      email: 'private@example.com',
+      code: '12345678',
+    } as never);
+
+    expect(capture).toHaveBeenCalledWith('social_auth', {
+      provider: 'apple',
+      outcome: 'succeeded',
+    });
+    expect(JSON.stringify(capture.mock.calls)).not.toMatch(/private@example|12345678/);
+  });
 });

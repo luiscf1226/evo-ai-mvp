@@ -1,6 +1,7 @@
 describe('public environment configuration', () => {
   const originalAppEnv = process.env.EXPO_PUBLIC_APP_ENV;
   const originalConvexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
+  const originalAppleAuthEnabled = process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED;
   const originalPosthogApiKey = process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
   const originalPosthogHost = process.env.EXPO_PUBLIC_POSTHOG_HOST;
   const originalRcIos = process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
@@ -11,6 +12,8 @@ describe('public environment configuration', () => {
     else process.env.EXPO_PUBLIC_APP_ENV = originalAppEnv;
     if (originalConvexUrl === undefined) delete process.env.EXPO_PUBLIC_CONVEX_URL;
     else process.env.EXPO_PUBLIC_CONVEX_URL = originalConvexUrl;
+    if (originalAppleAuthEnabled === undefined) delete process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED;
+    else process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED = originalAppleAuthEnabled;
     if (originalPosthogApiKey === undefined) delete process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
     else process.env.EXPO_PUBLIC_POSTHOG_API_KEY = originalPosthogApiKey;
     if (originalPosthogHost === undefined) delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
@@ -32,6 +35,7 @@ describe('public environment configuration', () => {
   it('defaults unknown or absent app environments to development', () => {
     delete process.env.EXPO_PUBLIC_APP_ENV;
     delete process.env.EXPO_PUBLIC_CONVEX_URL;
+    delete process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED;
     delete process.env.EXPO_PUBLIC_POSTHOG_API_KEY;
     delete process.env.EXPO_PUBLIC_POSTHOG_HOST;
     delete process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY;
@@ -40,6 +44,7 @@ describe('public environment configuration', () => {
     expect(module.env).toEqual({
       appEnv: 'development',
       convexUrl: '',
+      appleAuthEnabled: false,
       posthogApiKey: '',
       posthogHost: '',
       revenueCatIosApiKey: '',
@@ -57,11 +62,13 @@ describe('public environment configuration', () => {
     (appEnv) => {
       process.env.EXPO_PUBLIC_APP_ENV = appEnv;
       process.env.EXPO_PUBLIC_CONVEX_URL = 'https://example.convex.cloud';
+      process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED = 'true';
       const module = loadEnvironment();
 
       expect(module.env).toEqual({
         appEnv,
         convexUrl: 'https://example.convex.cloud',
+        appleAuthEnabled: true,
         posthogApiKey: '',
         posthogHost: '',
         revenueCatIosApiKey: '',

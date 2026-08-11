@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuthActions } from '@convex-dev/auth/react';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useRouter } from 'expo-router';
-import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { isConvexConfigured } from '@/components/providers';
 import { OrbitPetImage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/lib/constants/legal';
 import { ROUTES } from '@/lib/constants/routes';
+import { env } from '@/lib/env';
 import { isTimeoutError, withTimeout } from '@/lib/network/with-timeout';
 import { reportError, trackEvent } from '@/lib/observability';
+import { startOAuthSignIn } from '@/lib/auth/oauth';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
 type AuthMode = 'signIn' | 'signUp';
@@ -68,8 +71,26 @@ function ConfiguredAuthForm() {
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  const [appleSubmitting, setAppleSubmitting] = useState(false);
+  const appleInFlight = useRef(false);
 
   const mode: AuthMode = typeof step === 'string' ? step : 'signUp';
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !env.appleAuthEnabled) return;
+    let mounted = true;
+    void AppleAuthentication.isAvailableAsync()
+      .then((available) => {
+        if (mounted) setAppleAvailable(available);
+      })
+      .catch(() => {
+        reportError('authentication');
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const selectMode = (nextMode: AuthMode) => {
     setStep(nextMode);
@@ -199,6 +220,32 @@ function ConfiguredAuthForm() {
     }
   };
 
+  const submitApple = async () => {
+    if (appleInFlight.current) return;
+    appleInFlight.current = true;
+    setAppleSubmitting(true);
+    setError(null);
+    setInfo(null);
+    trackEvent('social_auth', { provider: 'apple', outcome: 'started' });
+
+    try {
+      const result = await startOAuthSignIn('apple', signIn);
+      if (result === 'cancelled') {
+        trackEvent('social_auth', { provider: 'apple', outcome: 'cancelled' });
+        setInfo('Cancelaste el acceso con Apple. Puedes intentarlo de nuevo cuando quieras.');
+        return;
+      }
+      trackEvent('social_auth', { provider: 'apple', outcome: 'succeeded' });
+    } catch {
+      reportError('authentication');
+      trackEvent('social_auth', { provider: 'apple', outcome: 'failed' });
+      setError('No pudimos completar el acceso con Apple. Inténtalo de nuevo.');
+    } finally {
+      appleInFlight.current = false;
+      setAppleSubmitting(false);
+    }
+  };
+
   if (typeof step !== 'string') {
     const verificationEmail = step.email;
     return (
@@ -280,6 +327,23 @@ function ConfiguredAuthForm() {
           );
         })}
       </View>
+
+      {appleAvailable ? (
+        <View style={styles.socialAuthSection}>
+          <AppleAuthentication.AppleAuthenticationButton
+            accessibilityLabel="Continuar con Apple"
+            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+            cornerRadius={radius.md}
+            onPress={() => void submitApple()}
+            pointerEvents={appleSubmitting ? 'none' : 'auto'}
+            style={[styles.appleButton, appleSubmitting && styles.appleButtonDisabled]}
+          />
+          <AppText align="center" tone="subtle" variant="caption">
+            o continúa con correo
+          </AppText>
+        </View>
+      ) : null}
 
       {mode === 'signUp' ? (
         <View style={styles.field}>
@@ -471,6 +535,16 @@ const styles = StyleSheet.create({
   },
   segmentActive: {
     backgroundColor: colors.navy,
+  },
+  socialAuthSection: {
+    gap: spacing.sm,
+  },
+  appleButton: {
+    width: '100%',
+    height: 52,
+  },
+  appleButtonDisabled: {
+    opacity: 0.55,
   },
   field: {
     gap: spacing.xs,

@@ -58,19 +58,25 @@ Then fill in any remaining values in `.env`. Only non-secret values belong there
 | ---------------------------------------- | -------- | ---------------------------------------------------------------- |
 | `EXPO_PUBLIC_APP_ENV`                    | no       | `development` \| `preview` \| `production`                       |
 | `EXPO_PUBLIC_CONVEX_URL`                 | yes      | Public Convex URL; generated in `.env.local`                     |
+| `EXPO_PUBLIC_APPLE_AUTH_ENABLED`         | no       | `true` exposes Apple sign-in in configured iOS native builds     |
 | `EXPO_PUBLIC_POSTHOG_API_KEY`            | no       | Public PostHog project token; blank disables telemetry           |
 | `EXPO_PUBLIC_POSTHOG_HOST`               | no       | Regional ingestion host paired with the project token            |
 | `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`     | no       | RevenueCat public Apple SDK key; billing unavailable when blank  |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | no       | RevenueCat public Google SDK key; billing unavailable when blank |
 
-Convex deployment secrets (never `EXPO_PUBLIC_*`):
+Convex deployment settings and secrets (never `EXPO_PUBLIC_*`):
 
-| Variable                  | Required for live billing | Description                                                                |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------------- |
-| `REVENUECAT_WEBHOOK_AUTH` | yes                       | Exact `Authorization` header value from the RevenueCat webhook integration |
-| `ALLOW_PLAN_OVERRIDE`     | no                        | Set `true` only on non-prod deployments to enable Profile → setDevPlan     |
+| Variable                  | Required          | Description                                                                |
+| ------------------------- | ----------------- | -------------------------------------------------------------------------- |
+| `AUTH_APPLE_ID`           | for Apple sign-in | Apple Services ID; configure together with `AUTH_APPLE_SECRET`             |
+| `AUTH_APPLE_SECRET`       | for Apple sign-in | Server-only signed Apple client-secret JWT                                 |
+| `SITE_URL`                | for OAuth         | Trusted HTTPS web origin used to validate authentication redirects         |
+| `REVENUECAT_WEBHOOK_AUTH` | for live billing  | Exact `Authorization` header value from the RevenueCat webhook integration |
+| `ALLOW_PLAN_OVERRIDE`     | no                | Set `true` only on non-prod deployments to enable Profile → setDevPlan     |
 
 Read client env values through `lib/env.ts` instead of touching `process.env` directly.
+Apple Developer setup, secret rotation, device acceptance, and rollback are documented in
+[`docs/apple-auth-setup.md`](docs/apple-auth-setup.md).
 
 ### EAS environments and native builds
 
@@ -99,13 +105,14 @@ Expo embeds every `EXPO_PUBLIC_*` value in the installed app:
 
 ```bash
 npx eas-cli@latest env:set development --name EXPO_PUBLIC_CONVEX_URL --value https://YOUR-DEV.convex.cloud --visibility plaintext
+npx eas-cli@latest env:set development --name EXPO_PUBLIC_APPLE_AUTH_ENABLED --value false --visibility plaintext
 npx eas-cli@latest env:set development --name EXPO_PUBLIC_POSTHOG_API_KEY --value YOUR_DEV_POSTHOG_TOKEN --visibility plaintext
 npx eas-cli@latest env:set development --name EXPO_PUBLIC_POSTHOG_HOST --value https://us.i.posthog.com --visibility plaintext
 npx eas-cli@latest env:set development --name EXPO_PUBLIC_REVENUECAT_IOS_API_KEY --value YOUR_DEV_APPLE_PUBLIC_SDK_KEY --visibility plaintext
 npx eas-cli@latest env:set development --name EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY --value YOUR_DEV_GOOGLE_PUBLIC_SDK_KEY --visibility plaintext
 ```
 
-Repeat those five commands with `preview` and `production` as the first argument and the matching
+Repeat those six commands with `preview` and `production` as the first argument and the matching
 deployment values. `EXPO_PUBLIC_APP_ENV` is already fixed per profile in `eas.json`; do not create a
 competing EAS value. Confirm the mapping without starting or paying for a build:
 
@@ -115,8 +122,8 @@ npx eas-cli@latest config --platform android --profile preview --non-interactive
 npx eas-cli@latest config --platform ios --profile production --non-interactive
 ```
 
-Do not put `EVO_AI_API_KEY` or `REVENUECAT_WEBHOOK_AUTH` in EAS. Set them on the matching Convex
-deployment with `npx convex env set`; they must never enter a client bundle.
+Do not put `AUTH_APPLE_SECRET`, `EVO_AI_API_KEY`, or `REVENUECAT_WEBHOOK_AUTH` in EAS. Set them on
+the matching Convex deployment with `npx convex env set`; they must never enter a client bundle.
 
 #### Device build commands
 

@@ -22,11 +22,17 @@ function readAppEnv(): AppEnv {
   return 'development';
 }
 
+function readBooleanFlag(value: string | undefined) {
+  return value?.trim().toLowerCase() === 'true';
+}
+
 export const env = {
   /** Which environment this bundle targets. Defaults to `development`. */
   appEnv: readAppEnv(),
   /** Public Convex deployment URL written by `npx convex dev`. */
   convexUrl: process.env.EXPO_PUBLIC_CONVEX_URL ?? '',
+  /** Enables the iOS Apple OAuth button after the matching backend credentials are deployed. */
+  appleAuthEnabled: readBooleanFlag(process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED),
   /** Public PostHog project token. Analytics is a no-op when omitted. */
   posthogApiKey: process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? '',
   /** PostHog ingestion host selected for the project's data region. */

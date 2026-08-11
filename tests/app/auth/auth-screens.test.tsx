@@ -1,13 +1,46 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
 
 import SignInScreen from '../../../app/(auth)/sign-in';
 import WelcomeScreen from '../../../app/(auth)/welcome';
+import { startOAuthSignIn } from '../../../lib/auth/oauth';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const mockSignIn = jest.fn();
 
 jest.mock('@/components/providers', () => ({ isConvexConfigured: true }));
+jest.mock('@/lib/env', () => ({ env: { appleAuthEnabled: true } }));
+
+jest.mock('expo-apple-authentication', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Pressable, Text } = require('react-native');
+  return {
+    AppleAuthenticationButton: ({
+      accessibilityLabel,
+      onPress,
+      pointerEvents,
+    }: {
+      accessibilityLabel?: string;
+      onPress: () => void;
+      pointerEvents?: string;
+    }) =>
+      React.createElement(
+        Pressable,
+        { accessibilityLabel, accessibilityRole: 'button', onPress, pointerEvents },
+        React.createElement(Text, null, accessibilityLabel),
+      ),
+    AppleAuthenticationButtonStyle: { BLACK: 0 },
+    AppleAuthenticationButtonType: { CONTINUE: 1 },
+    isAvailableAsync: jest.fn(() => new Promise<boolean>(() => undefined)),
+  };
+});
+
+jest.mock('../../../lib/auth/oauth', () => ({
+  startOAuthSignIn: jest.fn(),
+}));
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
@@ -18,10 +51,26 @@ jest.mock('@convex-dev/auth/react', () => ({
 }));
 
 describe('authentication screens', () => {
+  async function renderAppleSignIn() {
+    let resolveAvailability: ((available: boolean) => void) | undefined;
+    jest.mocked(AppleAuthentication.isAvailableAsync).mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        resolveAvailability = resolve;
+      }),
+    );
+    const screen = render(<SignInScreen />);
+    await act(async () => resolveAvailability?.(true));
+    return screen;
+  }
+
   beforeEach(() => {
     mockPush.mockReset();
     mockReplace.mockReset();
     mockSignIn.mockReset().mockResolvedValue({ signingIn: true });
+    jest.mocked(startOAuthSignIn).mockReset().mockResolvedValue('signedIn');
+    jest
+      .mocked(AppleAuthentication.isAvailableAsync)
+      .mockImplementation(() => new Promise<boolean>(() => undefined));
   });
 
   it('navigates from the welcome hero to sign in', () => {
@@ -49,6 +98,36 @@ describe('authentication screens', () => {
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Política de privacidad' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Términos de uso' })).toBeTruthy();
+  });
+
+  it('offers retryable Apple sign-in and blocks duplicate taps', async () => {
+    let completeApple: ((value: 'signedIn') => void) | undefined;
+    jest.mocked(startOAuthSignIn).mockReturnValueOnce(
+      new Promise<'signedIn'>((resolve) => {
+        completeApple = resolve;
+      }),
+    );
+    const screen = await renderAppleSignIn();
+    const appleButton = await screen.findByRole('button', { name: 'Continuar con Apple' });
+
+    fireEvent.press(appleButton);
+    fireEvent.press(appleButton);
+    expect(startOAuthSignIn).toHaveBeenCalledTimes(1);
+    expect(startOAuthSignIn).toHaveBeenCalledWith('apple', mockSignIn);
+    await act(async () => completeApple?.('signedIn'));
+  });
+
+  it('recovers cleanly from Apple cancellation and provider failure', async () => {
+    jest.mocked(startOAuthSignIn).mockResolvedValueOnce('cancelled');
+    const cancelled = await renderAppleSignIn();
+    fireEvent.press(await cancelled.findByRole('button', { name: 'Continuar con Apple' }));
+    await cancelled.findByText(/Cancelaste el acceso con Apple/);
+    cancelled.unmount();
+
+    jest.mocked(startOAuthSignIn).mockRejectedValueOnce(new Error('private provider details'));
+    const failed = await renderAppleSignIn();
+    fireEvent.press(await failed.findByRole('button', { name: 'Continuar con Apple' }));
+    await failed.findByText('No pudimos completar el acceso con Apple. Inténtalo de nuevo.');
   });
 
   it('validates sign-in email and password before calling the backend', () => {
