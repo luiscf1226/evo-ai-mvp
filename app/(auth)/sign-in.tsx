@@ -27,32 +27,49 @@ const AUTH_REQUEST_TIMEOUT_MS = 25_000;
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
+  const normalizedMessage = message.toLowerCase();
 
   if (
     isTimeoutError(error) ||
     message.includes('TIMEOUT') ||
-    message.includes('Network request failed')
+    normalizedMessage.includes('network request failed')
   ) {
     return 'Sin conexión o el servidor no responde. Revisa Wi‑Fi/datos e inténtalo de nuevo.';
   }
-  if (message.includes('Invalid credentials')) {
+  if (normalizedMessage.includes('invalid credentials')) {
     return 'El correo o la contraseña no coinciden.';
   }
-  if (message.includes('already exists') || message.includes('duplicate')) {
+  if (normalizedMessage.includes('already exists') || normalizedMessage.includes('duplicate')) {
     return 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.';
   }
   if (
-    message.includes('Could not send authentication email') ||
-    message.includes('authentication email') ||
-    message.includes('Resend')
+    normalizedMessage.includes('could not send authentication email') ||
+    normalizedMessage.includes('authentication email') ||
+    normalizedMessage.includes('resend')
   ) {
     return 'No pudimos enviar el correo de verificación. Revisa la dirección e inténtalo de nuevo en un minuto.';
   }
-  if (message.includes('Invalid') || message.includes('expired') || message.includes('code')) {
+  if (
+    normalizedMessage.includes('invalid') ||
+    normalizedMessage.includes('expired') ||
+    normalizedMessage.includes('code')
+  ) {
     return 'El código no es válido o ya expiró. Toca “Reenviar código” para pedir uno nuevo.';
   }
 
   return 'No pudimos completar la solicitud. Revisa tu conexión y tus datos e inténtalo de nuevo.';
+}
+
+function isUncertainSignUpDelivery(error: unknown) {
+  const message = error instanceof Error ? error.message : '';
+  const normalizedMessage = message.toLowerCase();
+  return (
+    isTimeoutError(error) ||
+    normalizedMessage.includes('timeout') ||
+    normalizedMessage.includes('network request failed') ||
+    normalizedMessage.includes('authentication email') ||
+    normalizedMessage.includes('resend')
+  );
 }
 
 function ConfiguredAuthForm() {
@@ -78,11 +95,12 @@ function ConfiguredAuthForm() {
     setCode('');
   };
 
-  const openVerificationStep = (normalizedEmail: string) => {
+  const openVerificationStep = (normalizedEmail: string, message?: string) => {
     setStep({ email: normalizedEmail });
     setCode('');
     setInfo(
-      'Te enviamos un código de 8 dígitos. Revisa bandeja de entrada y spam; suele llegar en menos de un minuto.',
+      message ??
+        'Te enviamos un código de 8 dígitos. Revisa bandeja de entrada y spam; suele llegar en menos de un minuto.',
     );
   };
 
@@ -131,6 +149,17 @@ function ConfiguredAuthForm() {
       }
     } catch (caughtError) {
       reportError('authentication');
+      // Account creation happens before email delivery. A provider/network
+      // failure can therefore leave a valid unverified account behind. Keep
+      // the user in the recoverable OTP flow instead of making sign-up retry
+      // fail with "account already exists".
+      if (mode === 'signUp' && isUncertainSignUpDelivery(caughtError)) {
+        openVerificationStep(
+          normalizedEmail,
+          'Tu cuenta puede haberse creado, pero no confirmamos la entrega. Toca “Reenviar código” cuantas veces necesites y usa siempre el correo más reciente.',
+        );
+        return;
+      }
       setError(getFriendlyError(caughtError));
     } finally {
       setSubmitting(false);
@@ -190,7 +219,10 @@ function ConfiguredAuthForm() {
       if (result.signingIn) {
         return;
       }
-      setInfo('Listo: enviamos un código nuevo. Revisa también la carpeta de spam.');
+      setCode('');
+      setInfo(
+        'Listo: enviamos un código nuevo. Revisa también spam y usa el código del correo más reciente; puedes reenviarlo otra vez si hace falta.',
+      );
     } catch (caughtError) {
       reportError('authentication');
       setError(getFriendlyError(caughtError));
@@ -207,6 +239,9 @@ function ConfiguredAuthForm() {
         <AppText tone="muted">
           Orbit ya creó tu cuenta. Escribe el código de 8 dígitos que enviamos a {verificationEmail}
           .
+        </AppText>
+        <AppText tone="subtle" variant="caption">
+          Cada código dura 30 minutos. Al reenviar, el código anterior deja de funcionar.
         </AppText>
         <AppText tone="subtle" variant="caption">
           Esto no es una pantalla de carga: el anillo en Orbit es parte de su diseño. Necesitas el

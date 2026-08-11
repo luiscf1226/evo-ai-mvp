@@ -61,4 +61,22 @@ describe('ForgotPasswordScreen', () => {
     );
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
   });
+
+  it('allows repeated password-reset OTP requests and clears the stale code', async () => {
+    const screen = render(<ForgotPasswordScreen />);
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
+    await waitFor(() => expect(screen.getByLabelText('Código de restablecimiento')).toBeTruthy());
+
+    fireEvent.changeText(screen.getByLabelText('Código de restablecimiento'), '87654321');
+    fireEvent.press(screen.getByRole('button', { name: 'Reenviar código' }));
+
+    await waitFor(() => expect(mockSignIn).toHaveBeenCalledTimes(2));
+    expect(mockSignIn).toHaveBeenLastCalledWith('password', {
+      email: 'ada@example.test',
+      flow: 'reset',
+    });
+    expect(screen.getByLabelText('Código de restablecimiento').props.value).toBe('');
+    expect(screen.getAllByText(/correo más reciente/i)).not.toHaveLength(0);
+  });
 });
