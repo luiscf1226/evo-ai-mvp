@@ -7,6 +7,7 @@ import { isConvexConfigured } from '@/components/providers';
 import { OrbitPetImage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { ROUTES } from '@/lib/constants/routes';
+import { isTimeoutError, withTimeout } from '@/lib/network/with-timeout';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
@@ -14,14 +15,22 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 128;
 const CODE_MAX_LENGTH = 8;
+const AUTH_REQUEST_TIMEOUT_MS = 25_000;
 
 const RESET_REQUEST_ACK =
-  'Si existe una cuenta con ese correo, enviamos un código. Revisa tu bandeja e intenta en unos minutos si no llega.';
+  'Si existe una cuenta con ese correo, enviamos un código. Revisa tu bandeja y spam. Puedes reenviarlo cuantas veces necesites.';
 
 type Step = 'request' | 'verify';
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
+  if (
+    isTimeoutError(error) ||
+    message.includes('TIMEOUT') ||
+    message.includes('Network request failed')
+  ) {
+    return 'Sin conexión o el servidor no responde. Revisa Wi‑Fi/datos e inténtalo de nuevo.';
+  }
   if (message.includes('Invalid') || message.includes('expired') || message.includes('code')) {
     return 'El código no es válido o ya expiró. Solicita uno nuevo.';
   }
@@ -42,8 +51,9 @@ function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
 
-  const requestReset = async () => {
+  const requestReset = async (isResend = false) => {
     const normalizedEmail = email.trim().toLowerCase();
     setError(null);
     setInfo(null);
@@ -53,25 +63,36 @@ function ForgotPasswordForm() {
       return;
     }
 
-    setSubmitting(true);
+    if (isResend) setResending(true);
+    else setSubmitting(true);
     try {
-      await signIn('password', {
-        email: normalizedEmail,
-        flow: 'reset',
-      });
+      await withTimeout(
+        signIn('password', {
+          email: normalizedEmail,
+          flow: 'reset',
+        }),
+        AUTH_REQUEST_TIMEOUT_MS,
+      );
       trackEvent('password_reset_requested', {});
       setEmail(normalizedEmail);
+      setCode('');
       setStep('verify');
-      setInfo(RESET_REQUEST_ACK);
+      setInfo(
+        isResend
+          ? `${RESET_REQUEST_ACK} Usa únicamente el código del correo más reciente.`
+          : RESET_REQUEST_ACK,
+      );
     } catch {
       // Anti-enumeration: same acknowledgement whether the account exists or not.
       reportError('authentication');
       trackEvent('password_reset_requested', {});
       setEmail(normalizedEmail);
+      setCode('');
       setStep('verify');
       setInfo(RESET_REQUEST_ACK);
     } finally {
-      setSubmitting(false);
+      if (isResend) setResending(false);
+      else setSubmitting(false);
     }
   };
 
@@ -94,12 +115,15 @@ function ForgotPasswordForm() {
 
     setSubmitting(true);
     try {
-      await signIn('password', {
-        email,
-        code: code.trim(),
-        newPassword,
-        flow: 'reset-verification',
-      });
+      await withTimeout(
+        signIn('password', {
+          email,
+          code: code.trim(),
+          newPassword,
+          flow: 'reset-verification',
+        }),
+        AUTH_REQUEST_TIMEOUT_MS,
+      );
       router.replace(ROUTES.tabs.home);
     } catch (caught) {
       reportError('authentication');
@@ -134,7 +158,7 @@ function ForgotPasswordForm() {
             fullWidth
             label="Enviar código"
             loading={submitting}
-            onPress={() => void requestReset()}
+            onPress={() => void requestReset(false)}
             variant="navy"
           />
         </>
@@ -162,6 +186,9 @@ function ForgotPasswordForm() {
               value={code}
             />
           </View>
+          <AppText tone="subtle" variant="caption">
+            Cada código dura 30 minutos. Si reenvías, usa el código del correo más reciente.
+          </AppText>
           <View style={styles.field}>
             <AppText variant="caption">Nueva contraseña</AppText>
             <View style={styles.passwordField}>
@@ -196,6 +223,13 @@ function ForgotPasswordForm() {
             loading={submitting}
             onPress={() => void confirmReset()}
             variant="navy"
+          />
+          <AppButton
+            fullWidth
+            label="Reenviar código"
+            loading={resending}
+            onPress={() => void requestReset(true)}
+            variant="ghost"
           />
           <AppButton
             label="Usar otro correo"
