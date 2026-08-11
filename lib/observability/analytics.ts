@@ -53,6 +53,7 @@ export type ObservabilityOperation =
   | 'calendar_render'
   | 'mission_update'
   | 'mission_create'
+  | 'mission_reminder_setup'
   | 'morning_checkin'
   | 'night_reflection'
   | 'friend_update'

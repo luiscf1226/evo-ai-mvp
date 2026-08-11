@@ -198,6 +198,39 @@ export const updatePreferences = mutation({
   },
 });
 
+/** Enables explicit per-mission reminders without rewriting the user's other choices. */
+export const enableScheduledMissionReminders = mutation({
+  args: {},
+  returns: v.object({ updatedAt: v.number() }),
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    const current = await ctx.db
+      .query('notificationPreferences')
+      .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+      .unique();
+    const updatedAt = Date.now();
+
+    if (current) {
+      await ctx.db.patch(current._id, { enabled: true, scheduledMissions: true, updatedAt });
+    } else {
+      await ctx.db.insert('notificationPreferences', {
+        userId,
+        enabled: true,
+        morningCheckIn: false,
+        pendingMissions: false,
+        nightReflection: false,
+        streakRisk: false,
+        rewardUnlocked: false,
+        weeklySummary: false,
+        scheduledMissions: true,
+        updatedAt,
+      });
+    }
+
+    return { updatedAt };
+  },
+});
+
 export const registerPushToken = mutation({
   args: {
     token: v.string(),

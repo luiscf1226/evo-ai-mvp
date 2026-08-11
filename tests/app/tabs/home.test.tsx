@@ -32,7 +32,9 @@ const mockMoveMission = jest.fn();
 const mockDeleteMission = jest.fn();
 const mockCreateQuickTodo = jest.fn();
 const mockSetMissionSchedule = jest.fn();
+const mockEnableScheduledMissionReminders = jest.fn();
 const mockUseMutation = jest.fn();
+const mockRequestNotificationSetup = jest.fn();
 
 jest.mock('convex/react', () => ({
   useMutation: (...args: unknown[]) => mockUseMutation(...args),
@@ -41,6 +43,10 @@ jest.mock('convex/react', () => ({
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
+}));
+
+jest.mock('@/lib/notifications/notifications', () => ({
+  requestNotificationSetup: (...args: unknown[]) => mockRequestNotificationSetup(...args),
 }));
 
 const homeState = {
@@ -130,12 +136,15 @@ describe('HomeTabScreen', () => {
       title: 'Comprar agua',
     });
     mockSetMissionSchedule.mockReset().mockResolvedValue(undefined);
+    mockEnableScheduledMissionReminders.mockReset().mockResolvedValue(undefined);
+    mockRequestNotificationSetup.mockReset().mockResolvedValue({ permission: 'granted' });
     const mutationFns = [
       mockCompleteMission,
       mockMoveMission,
       mockDeleteMission,
       mockCreateQuickTodo,
       mockSetMissionSchedule,
+      mockEnableScheduledMissionReminders,
     ];
     let mutationCall = 0;
     mockUseMutation
@@ -263,6 +272,35 @@ describe('HomeTabScreen', () => {
         },
       }),
     );
+    await waitFor(() => expect(mockRequestNotificationSetup).toHaveBeenCalledTimes(1));
+    expect(mockEnableScheduledMissionReminders).toHaveBeenCalledWith({});
+  });
+
+  it('detects a typed a.m./p.m. suffix and creates an at-start reminder', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 7, 11, 10).getTime());
+    const screen = render(<HomeTabScreen />);
+
+    fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Llamar a mamá a las 5 p. m.');
+    fireEvent(screen.getByLabelText('Nueva tarea'), 'endEditing', {
+      nativeEvent: { text: 'Llamar a mamá a las 5 p. m.' },
+    });
+
+    expect(screen.getByDisplayValue('Llamar a mamá')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+
+    await waitFor(() =>
+      expect(mockCreateQuickTodo).toHaveBeenCalledWith({
+        title: 'Llamar a mamá',
+        targetDate: expect.any(Number),
+        schedule: {
+          scheduledAt: expect.any(Number),
+          reminderOffsetMinutes: 0,
+        },
+      }),
+    );
+    expect(mockRequestNotificationSetup).toHaveBeenCalledTimes(1);
+    expect(mockEnableScheduledMissionReminders).toHaveBeenCalledWith({});
+    now.mockRestore();
   });
 
   it('requires confirmation after native voice fills the composer', async () => {
