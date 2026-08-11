@@ -71,11 +71,53 @@ fi`,
   fs.writeFileSync(scriptPath, contents);
 }
 
+/**
+ * Android invokes the PostHog CLI directly from posthog.gradle. Unlike the
+ * iOS shell integration, it has no non-fatal fallback by default. Keep an
+ * unavailable PostHog API (or intentionally absent symbol-upload credentials)
+ * from failing an otherwise valid Android binary.
+ */
+function patchPosthogAndroidGradle(projectRoot) {
+  const scriptPath = path.join(
+    projectRoot,
+    'node_modules/posthog-react-native/tooling/posthog.gradle',
+  );
+  if (!fs.existsSync(scriptPath)) return;
+
+  let contents = fs.readFileSync(scriptPath, 'utf8');
+  if (contents.includes('EVO_POSTHOG_CLI_RESILIENCE')) return;
+
+  const cloneCommand = 'args.addAll(["hermes", "clone",';
+  const uploadCommand = 'args.addAll(["hermes", "upload",';
+  if (!contents.includes(cloneCommand) || !contents.includes(uploadCommand)) {
+    console.warn('Unable to patch PostHog Android CLI upload task; upstream format changed.');
+    return;
+  }
+
+  contents = contents.replace(
+    cloneCommand,
+    '// EVO_POSTHOG_CLI_RESILIENCE: do not fail builds when symbol upload fails.\n                            args.addAll(["--no-fail", "hermes", "clone",',
+  );
+  contents = contents.replace(
+    uploadCommand,
+    'args.addAll(["--no-fail", "hermes", "upload",',
+  );
+  fs.writeFileSync(scriptPath, contents);
+}
+
 function withPosthogCliResilience(config) {
-  return withDangerousMod(config, [
+  config = withDangerousMod(config, [
     'ios',
     async (config) => {
       patchPosthogXcodeScript(config.modRequest.projectRoot);
+      return config;
+    },
+  ]);
+
+  return withDangerousMod(config, [
+    'android',
+    async (config) => {
+      patchPosthogAndroidGradle(config.modRequest.projectRoot);
       return config;
     },
   ]);
