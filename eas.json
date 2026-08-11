@@ -1,10 +1,11 @@
 {
   "cli": {
     "version": ">= 21.5.0",
-    "appVersionSource": "local"
+    "appVersionSource": "remote"
   },
   "build": {
     "development": {
+      "autoIncrement": true,
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
@@ -20,6 +21,7 @@
       }
     },
     "ios-simulator-preview": {
+      "autoIncrement": true,
       "distribution": "internal",
       "environment": "preview",
       "env": {
@@ -30,6 +32,7 @@
       }
     },
     "preview": {
+      "autoIncrement": true,
       "distribution": "internal",
       "environment": "preview",
       "env": {
