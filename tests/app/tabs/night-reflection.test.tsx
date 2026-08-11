@@ -77,7 +77,7 @@ describe('NightReflectionScreen', () => {
         requestId: expect.stringMatching(/^reflection-/),
       }),
     );
-    expect(screen.getByText('Preparar presentación')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Preparar presentación')).toBeTruthy());
     expect(screen.getByText('Leer informe')).toBeTruthy();
     expect(screen.getByText('Organizar notas')).toBeTruthy();
     expect(screen.getByText('Reportaste avances y bloqueos concretos.')).toBeTruthy();
@@ -122,7 +122,7 @@ describe('NightReflectionScreen', () => {
         simplifyIndexes: [],
       }),
     );
-    expect(screen.getByText('+10 XP · +2 coins')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('+10 XP · +2 coins')).toBeTruthy());
   });
 
   it('renders a partial mock and applies only confirmed detections', async () => {
@@ -161,7 +161,7 @@ describe('NightReflectionScreen', () => {
         simplifyIndexes: [],
       }),
     );
-    expect(screen.getByText(/1 completada/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/1 completada/)).toBeTruthy());
   });
 
   it('shows and retries a mockFailureCode product state without losing text', async () => {
@@ -197,7 +197,7 @@ describe('NightReflectionScreen', () => {
     expect(screen.getByDisplayValue('Este texto debe conservarse.')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
     await waitFor(() => expect(mockNightReflection).toHaveBeenCalledTimes(2));
-    expect(screen.getByText('Ahora sí.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Ahora sí.')).toBeTruthy());
   });
 
   it('offers a private non-AI reflection prompt at the limit', () => {

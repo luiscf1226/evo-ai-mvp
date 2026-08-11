@@ -171,14 +171,13 @@ describe('authentication components', () => {
       disabled: true,
     });
 
-    resolveSignOut?.();
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Cerrar sesión' }).props.accessibilityState,
-      ).toEqual({
-        busy: false,
-        disabled: false,
-      }),
-    );
+    // Resolve inside `act` so React flushes the continuation before we assert.
+    await act(async () => {
+      resolveSignOut?.();
+    });
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' }).props.accessibilityState).toEqual({
+      busy: false,
+      disabled: false,
+    });
   });
 });

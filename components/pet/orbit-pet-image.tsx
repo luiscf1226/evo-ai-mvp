@@ -24,7 +24,11 @@ export function OrbitPetImage({
   size,
   style,
 }: OrbitPetImageProps) {
-  const dimensionStyle = size ? { width: size, height: size } : undefined;
+  // `size` and the fill fallback are mutually exclusive rather than layered, so
+  // no ordering of the style array can let the fallback swallow an explicit
+  // size. Layering them is what once rendered the 76px sign-in avatar at
+  // 100%×100%, pushing the whole auth form below the fold.
+  const dimensionStyle = size === undefined ? styles.fill : { width: size, height: size };
 
   return (
     <Image
@@ -32,13 +36,13 @@ export function OrbitPetImage({
       contentFit={contentFit}
       contentPosition={contentPosition}
       source={getOrbitMoodAsset(mood)}
-      style={[dimensionStyle, styles.image, style]}
+      style={[dimensionStyle, style]}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  image: {
+  fill: {
     width: '100%',
     height: '100%',
   },

@@ -105,7 +105,11 @@ describe('MorningCheckInScreen', () => {
         requestId: expect.stringMatching(/^morning-/),
       }),
     );
-    expect(screen.getByText('Versión corta: Preparar presentación')).toBeTruthy();
+    // The mutation resolving is a step ahead of the render it triggers, so wait
+    // on the first adjustment before asserting the rest of the payload.
+    await waitFor(() =>
+      expect(screen.getByText('Versión corta: Preparar presentación')).toBeTruthy(),
+    );
     expect(screen.getByText('Mover: Leer informe')).toBeTruthy();
     expect(screen.getByText('Primero: Preparar presentación')).toBeTruthy();
     expect(screen.getByText('Preparar el primer minuto')).toBeTruthy();
@@ -134,7 +138,7 @@ describe('MorningCheckInScreen', () => {
         acceptedAdjustmentIndexes: [],
       }),
     );
-    expect(screen.getByText('+5 XP')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('+5 XP')).toBeTruthy());
   });
 
   it('renders a partial mock and applies only the confirmed suggestions', async () => {
@@ -162,7 +166,7 @@ describe('MorningCheckInScreen', () => {
         acceptedAdjustmentIndexes: [0],
       }),
     );
-    expect(screen.getByText(/1 ajuste aplicado/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/1 ajuste aplicado/)).toBeTruthy());
   });
 
   it('shows a retryable mock failure and retries with the preserved answers', async () => {
@@ -187,7 +191,7 @@ describe('MorningCheckInScreen', () => {
     await waitFor(() => expect(screen.getByText('Evo necesita otro intento.')).toBeTruthy());
     fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
     await waitFor(() => expect(mockMorningCheckIn).toHaveBeenCalledTimes(2));
-    expect(screen.getByText('Ahora sí.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Ahora sí.')).toBeTruthy());
   });
 
   it('offers a non-AI action when the allowance is exhausted', () => {

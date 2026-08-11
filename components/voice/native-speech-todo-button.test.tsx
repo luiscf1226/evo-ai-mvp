@@ -61,7 +61,10 @@ describe('NativeSpeechTodoButton', () => {
     expect(speech.requestPermissionsAsync).not.toHaveBeenCalled();
     fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
 
+    // Permission resolving is a step ahead of the listening state it unlocks,
+    // so wait on the stop affordance before asserting how `start` was called.
     await waitFor(() => expect(speech.requestPermissionsAsync).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByLabelText('Detener dictado de tarea')).toBeTruthy());
     expect(speech.start).toHaveBeenCalledWith(
       expect.objectContaining({
         lang: 'es-ES',
@@ -69,7 +72,6 @@ describe('NativeSpeechTodoButton', () => {
         continuous: false,
       }),
     );
-    expect(screen.getByLabelText('Detener dictado de tarea')).toBeTruthy();
   });
 
   it('uses Spanish recognition on Android', async () => {

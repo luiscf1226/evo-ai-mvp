@@ -93,7 +93,9 @@ describe('PrivacySettingsScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar historial de conversaciones' }));
 
     await waitFor(() => expect(mockDeleteConversationHistory).toHaveBeenCalledWith({}));
-    expect(screen.getByText('Tu historial de conversaciones fue eliminado.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Tu historial de conversaciones fue eliminado.')).toBeTruthy(),
+    );
   });
 
   it('opens the delete-account modal and calls deleteAccount on confirm', async () => {

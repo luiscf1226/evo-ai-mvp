@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import CoachScreen from '../../../app/(tabs)/coach';
 
@@ -60,7 +60,9 @@ describe('CoachScreen', () => {
     const screen = render(<CoachScreen />);
 
     await waitFor(() => expect(mockCreateConversation).toHaveBeenCalledWith({ type: 'coach' }));
-    expect(screen.getByText('Me cuesta empezar.')).toBeTruthy();
+    // The mock resolving is a step ahead of the render it triggers, so wait on
+    // the message itself before asserting the rest of the conversation.
+    await waitFor(() => expect(screen.getByText('Me cuesta empezar.')).toBeTruthy());
     expect(screen.getByText('Hagamos solo dos minutos.')).toBeTruthy();
     expect(screen.getByText('3 mensajes disponibles')).toBeTruthy();
   });
@@ -68,7 +70,9 @@ describe('CoachScreen', () => {
   it('shows a non-clinical disclaimer with a concrete crisis resource link', async () => {
     const screen = render(<CoachScreen />);
     await waitFor(() => expect(mockCreateConversation).toHaveBeenCalled());
-    expect(screen.getByText(/Evo no es terapia ni un servicio de emergencia/)).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText(/Evo no es terapia ni un servicio de emergencia/)).toBeTruthy(),
+    );
     expect(screen.getByRole('link', { name: 'Abrir recursos de ayuda (IASP)' })).toBeTruthy();
   });
 
@@ -87,7 +91,7 @@ describe('CoachScreen', () => {
         requestId: expect.stringMatching(/^coach-/),
       }),
     );
-    expect(screen.getByDisplayValue('')).toBeTruthy();
+    await waitFor(() => expect(screen.getByDisplayValue('')).toBeTruthy());
   });
 
   it('shows the thinking state while Evo prepares a response', async () => {
@@ -102,9 +106,15 @@ describe('CoachScreen', () => {
     fireEvent.changeText(screen.getByLabelText('Mensaje para Evo'), 'Necesito ayuda');
     fireEvent.press(screen.getByRole('button', { name: 'Enviar a Evo' }));
 
-    expect(screen.getByText('Evo está pensando…')).toBeTruthy();
-    resolveSend?.({ ok: true, assistantMessage: 'Vamos paso a paso.' });
-    await waitFor(() => expect(screen.queryByText('Evo está pensando…')).toBeNull());
+    await waitFor(() => expect(screen.getByText('Evo está pensando…')).toBeTruthy());
+
+    // Resolve inside `act` so React flushes the continuation before we assert.
+    // Resolving outside it leaves the update pending under a loaded worker,
+    // which is what made this spec fail intermittently in full-suite runs.
+    await act(async () => {
+      resolveSend?.({ ok: true, assistantMessage: 'Vamos paso a paso.' });
+    });
+    expect(screen.queryByText('Evo está pensando…')).toBeNull();
   });
 
   it('shows clear non-AI actions when the message limit is exhausted', async () => {
