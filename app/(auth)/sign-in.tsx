@@ -8,6 +8,7 @@ import { OrbitPetImage } from '@/components/pet';
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/lib/constants/legal';
 import { ROUTES } from '@/lib/constants/routes';
+import { isTimeoutError, withTimeout } from '@/lib/network/with-timeout';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
@@ -21,10 +22,19 @@ const NAME_MAX_LENGTH = 80;
 const EMAIL_MAX_LENGTH = 254;
 const PASSWORD_MAX_LENGTH = 128;
 const CODE_MAX_LENGTH = 8;
+/** Keep the button from spinning forever on dead networks. */
+const AUTH_REQUEST_TIMEOUT_MS = 25_000;
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
 
+  if (
+    isTimeoutError(error) ||
+    message.includes('TIMEOUT') ||
+    message.includes('Network request failed')
+  ) {
+    return 'Sin conexión o el servidor no responde. Revisa Wi‑Fi/datos e inténtalo de nuevo.';
+  }
   if (message.includes('Invalid credentials')) {
     return 'El correo o la contraseña no coinciden.';
   }
@@ -42,7 +52,7 @@ function getFriendlyError(error: unknown) {
     return 'El código no es válido o ya expiró. Toca “Reenviar código” para pedir uno nuevo.';
   }
 
-  return 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.';
+  return 'No pudimos completar la solicitud. Revisa tu conexión y tus datos e inténtalo de nuevo.';
 }
 
 function ConfiguredAuthForm() {
@@ -102,12 +112,15 @@ function ConfiguredAuthForm() {
 
     setSubmitting(true);
     try {
-      const result = await signIn('password', {
-        email: normalizedEmail,
-        password,
-        flow: mode,
-        ...(mode === 'signUp' ? { name: normalizedName } : {}),
-      });
+      const result = await withTimeout(
+        signIn('password', {
+          email: normalizedEmail,
+          password,
+          flow: mode,
+          ...(mode === 'signUp' ? { name: normalizedName } : {}),
+        }),
+        AUTH_REQUEST_TIMEOUT_MS,
+      );
       if (mode === 'signUp') {
         trackEvent('signup_completed', { method: 'password' });
       }
@@ -136,11 +149,14 @@ function ConfiguredAuthForm() {
 
     setSubmitting(true);
     try {
-      const result = await signIn('password', {
-        email: step.email,
-        code: code.trim(),
-        flow: 'email-verification',
-      });
+      const result = await withTimeout(
+        signIn('password', {
+          email: step.email,
+          code: code.trim(),
+          flow: 'email-verification',
+        }),
+        AUTH_REQUEST_TIMEOUT_MS,
+      );
       if (!result.signingIn) {
         setError('No pudimos verificar el código. Pide uno nuevo e inténtalo otra vez.');
       }
@@ -163,11 +179,14 @@ function ConfiguredAuthForm() {
     setResending(true);
     try {
       // Sign-in on an unverified account re-triggers the OTP email.
-      const result = await signIn('password', {
-        email: step.email,
-        password,
-        flow: 'signIn',
-      });
+      const result = await withTimeout(
+        signIn('password', {
+          email: step.email,
+          password,
+          flow: 'signIn',
+        }),
+        AUTH_REQUEST_TIMEOUT_MS,
+      );
       if (result.signingIn) {
         return;
       }

@@ -70,6 +70,52 @@ jest.mock('expo-audio', () => {
   };
 });
 
+jest.mock('expo-speech-recognition', () => {
+  const listeners = new Map<string, Set<(event: unknown) => void>>();
+  const emit = (event: string, payload: unknown = null) => {
+    const set = listeners.get(event);
+    if (!set) return;
+    for (const listener of set) listener(payload);
+  };
+
+  return {
+    ExpoSpeechRecognitionModule: {
+      isRecognitionAvailable: jest.fn(() => true),
+      requestPermissionsAsync: jest.fn(async () => ({ granted: true, status: 'granted' })),
+      start: jest.fn(() => {
+        emit('start');
+      }),
+      stop: jest.fn(() => {
+        emit('end');
+      }),
+      abort: jest.fn(() => {
+        emit('error', { error: 'aborted', message: 'aborted' });
+        emit('end');
+      }),
+      addListener: jest.fn((event: string, listener: (payload: unknown) => void) => {
+        const set = listeners.get(event) ?? new Set();
+        set.add(listener);
+        listeners.set(event, set);
+        return { remove: () => set.delete(listener) };
+      }),
+      __emit: emit,
+      __resetListeners: () => listeners.clear(),
+    },
+    useSpeechRecognitionEvent: (event: string, listener: (payload: unknown) => void) => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const React = require('react');
+      React.useEffect(() => {
+        const set = listeners.get(event) ?? new Set();
+        set.add(listener);
+        listeners.set(event, set);
+        return () => {
+          set.delete(listener);
+        };
+      }, [event, listener]);
+    },
+  };
+});
+
 jest.mock('expo-file-system/legacy', () => ({
   EncodingType: { Base64: 'base64', UTF8: 'utf8' },
   readAsStringAsync: jest.fn(async () => ''),

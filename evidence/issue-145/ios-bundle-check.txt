@@ -1,0 +1,32 @@
+## iOS standalone bundle checks
+
+Build: a78c4771-6529-4026-9904-2d35bc479d74
+
+### UI strings in main.jsbundle
+Confirmar tarea dictada
+createQuickTodo
+Dictar nueva tarea
+Nueva tarea
+Revisa el texto
+
+### Native speech module markers
+_TtC21ExpoSpeechRecognition19MicrophoneRequester
+_TtC21ExpoSpeechRecognition19PermissionException
+_TtC21ExpoSpeechRecognition20ExpoSpeechRecognizer
+_TtC21ExpoSpeechRecognition22NilRecognizerException
+_TtC21ExpoSpeechRecognition22NotAuthorizedException
+_TtC21ExpoSpeechRecognition25InvalidAudioModeException
+_TtC21ExpoSpeechRecognition25SpeechRecognizerRequester
+_TtC21ExpoSpeechRecognition27ExpoSpeechRecognitionModule
+_TtC21ExpoSpeechRecognition29NotPermittedToRecordException
+_TtC21ExpoSpeechRecognition29RecognizerUnavilableException
+_TtC21ExpoSpeechRecognition38EXSpeechRecognitionPermissionRequester
+[expo-speech-recognition] Unsupported encoding: 
+[expo-speech-recognition]: Audio streaming ended
+[expo-speech-recognition]: Error feeding audio file: 
+expo-speech-recognition: ERROR - Failed to create audio file: 
+expo-speech-recognition: ERROR - Failed to create AVAudioEngine
+expo-speech-recognition: ERROR - Failed to create AVAudioFormat from given sample rate
+expo-speech-recognition: ERROR - Failed to create output directory: 
+expo-speech-recognition: ERROR - input is busy 
+expo-speech-recognition: ERROR - Invalid outputDirectory: 

@@ -14,6 +14,7 @@ import {
 import { PetStage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
+import { NativeSpeechTodoButton } from '@/components/voice';
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
@@ -82,6 +83,7 @@ function HomeContent() {
   const [pendingTodoAdd, setPendingTodoAdd] = useState(false);
   const [draftTodo, setDraftTodo] = useState('');
   const [todoSchedule, setTodoSchedule] = useState<MissionScheduleDraft>({});
+  const [voiceReviewPending, setVoiceReviewPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
   const trackedHome = useRef(false);
@@ -201,10 +203,17 @@ function HomeContent() {
         };
       }
       await createQuickTodo(createArgs);
-      trackEvent('mission_created', { source: 'quick_todo' });
+      trackEvent('mission_created', {
+        source: voiceReviewPending ? 'quick_todo_voice' : 'quick_todo',
+      });
       setDraftTodo('');
       setTodoSchedule({});
-      setFeedback({ message: `${home.pet.name} añadió tu tarea a la lista de hoy.` });
+      setVoiceReviewPending(false);
+      setFeedback({
+        message: voiceReviewPending
+          ? `${home.pet.name} guardó la tarea que dictaste.`
+          : `${home.pet.name} añadió tu tarea a la lista de hoy.`,
+      });
     } catch {
       reportError('mission_create');
       setActionError('No pudimos añadir la tarea. Revisa el texto e inténtalo de nuevo.');
@@ -335,15 +344,30 @@ function HomeContent() {
             style={styles.addTodoInput}
             value={draftTodo}
           />
+          <NativeSpeechTodoButton
+            disabled={pendingTodoAdd}
+            maxLength={90}
+            onChangeText={setDraftTodo}
+            onTranscriptReady={() => setVoiceReviewPending(true)}
+            value={draftTodo}
+          />
           <AppButton
+            accessibilityLabel={voiceReviewPending ? 'Confirmar tarea dictada' : 'Añadir'}
             disabled={!draftReady || pendingTodoAdd}
-            label="Añadir"
+            label={voiceReviewPending ? 'Confirmar' : 'Añadir'}
             loading={pendingTodoAdd}
             onPress={() => void addTodo()}
             size="compact"
             variant="secondary"
           />
         </View>
+        {voiceReviewPending ? (
+          <View accessibilityLiveRegion="polite" style={styles.voiceReviewHint}>
+            <AppText tone="sky" variant="caption">
+              Revisa el texto y pulsa Confirmar para guardar la tarea.
+            </AppText>
+          </View>
+        ) : null}
         <MissionSchedulingControls disabled={pendingTodoAdd} onDraftChange={setTodoSchedule} />
       </GlassCard>
 
@@ -618,6 +642,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     color: colors.text,
     fontSize: 15,
+  },
+  voiceReviewHint: {
+    paddingHorizontal: spacing.xs,
   },
   missionActions: {
     gap: spacing.sm,

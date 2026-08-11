@@ -140,7 +140,14 @@ describe('authentication screens', () => {
   it.each([
     ['Invalid credentials', 'El correo o la contraseña no coinciden.'],
     ['account already exists', 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.'],
-    ['unexpected', 'No pudimos completar la solicitud. Revisa tus datos e inténtalo de nuevo.'],
+    [
+      'unexpected',
+      'No pudimos completar la solicitud. Revisa tu conexión y tus datos e inténtalo de nuevo.',
+    ],
+    [
+      'Network request failed',
+      'Sin conexión o el servidor no responde. Revisa Wi‑Fi/datos e inténtalo de nuevo.',
+    ],
   ])('maps backend error %s to a friendly message', async (backendError, friendlyMessage) => {
     mockSignIn.mockRejectedValueOnce(new Error(backendError));
     const screen = render(<SignInScreen />);

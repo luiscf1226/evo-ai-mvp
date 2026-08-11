@@ -1,0 +1,39 @@
+
+> evo-ai-mvp@0.1.0 test
+> jest --runInBand components/voice/native-speech-todo-button.test.tsx tests/app/tabs/home.test.tsx --verbose
+
+PASS tests/app/tabs/home.test.tsx
+  HomeTabScreen
+    ✓ renders loading before the Home state arrives (30 ms)
+    ✓ recovers from a Home query error (273 ms)
+    ✓ keeps the pet central and renders missions as a todo checklist (38 ms)
+    ✓ shows more than three missions on the Home checklist (27 ms)
+    ✓ shows a celebratory empty state when no missions remain (21 ms)
+    ✓ completes from the checkbox and from the selected action card (127 ms)
+    ✓ adds a quick todo from Home (118 ms)
+    ✓ creates a quick todo with an optional time and reminder (189 ms)
+    ✓ requires confirmation after native voice fills the composer (107 ms)
+    ✓ propagates schedule controls for a voice-reviewed todo (203 ms)
+    ✓ saves a selected mission schedule through Convex (105 ms)
+    ✓ lets the user select and move a mission to tomorrow (111 ms)
+    ✓ archives a mission and keeps it visible when an action fails (194 ms)
+    ✓ renders the no-goal state and keeps chat available to explain an empty allowance (44 ms)
+    ✓ opens the pet conversation from Home (32 ms)
+    ✓ opens the morning check-in from Home (16 ms)
+    ✓ opens the night reflection from Home (15 ms)
+    ✓ opens the progress and profile quick actions (20 ms)
+
+PASS components/voice/native-speech-todo-button.test.tsx
+  NativeSpeechTodoButton
+    ✓ requests permission and starts native listening when Dictar is tapped (10 ms)
+    ✓ shows a clear denied path without starting recognition (55 ms)
+    ✓ surfaces unsupported platforms without starting recognition (3 ms)
+    ✓ fills the composer from a final transcript without creating a mission (54 ms)
+    ✓ handles empty or no-speech transcripts without writing text (53 ms)
+    ✓ stops listening when Detener is tapped (54 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       24 passed, 24 total
+Snapshots:   0 total
+Time:        3.663 s
+Ran all test suites matching /components\/voice\/native-speech-todo-button.test.tsx|tests\/app\/tabs\/home.test.tsx/i.
