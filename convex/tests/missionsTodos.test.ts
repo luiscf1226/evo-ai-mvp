@@ -88,6 +88,27 @@ describe('Convex backend: mission todos', () => {
     }
   });
 
+  it('enables only scheduled mission reminders for a first-time preference record', async () => {
+    const t = convexTest(schema, modules);
+    const { authenticated, userId } = await bootstrapUser(t);
+
+    await authenticated.mutation(api.notifications.enableScheduledMissionReminders, {});
+
+    const preferences = await t.run(async (ctx) =>
+      ctx.db
+        .query('notificationPreferences')
+        .withIndex('by_userId', (builder) => builder.eq('userId', userId))
+        .unique(),
+    );
+    expect(preferences).toMatchObject({
+      enabled: true,
+      scheduledMissions: true,
+      morningCheckIn: false,
+      nightReflection: false,
+      pendingMissions: false,
+    });
+  });
+
   it('validates reminder and scheduled-time consistency', async () => {
     const t = convexTest(schema, modules);
     const { authenticated } = await bootstrapUser(t);

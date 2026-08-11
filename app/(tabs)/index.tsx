@@ -17,6 +17,8 @@ import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/compone
 import { NativeSpeechTodoButton } from '@/components/voice';
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
+import { parseTodoNaturalTime } from '@/lib/missions/natural-time';
+import { requestNotificationSetup } from '@/lib/notifications/notifications';
 import { reportError, trackEvent } from '@/lib/observability';
 import { getOrbitMoodAsset, resolveHomeOrbitMood, type BackendPetMood } from '@/lib/pet/orbit-mood';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
@@ -74,6 +76,9 @@ function HomeContent() {
   const deleteMission = useMutation(api.missions.deleteMission);
   const createQuickTodo = useMutation(api.missions.createQuickTodo);
   const setMissionSchedule = useMutation(api.missions.setMissionSchedule);
+  const enableScheduledMissionReminders = useMutation(
+    api.notifications.enableScheduledMissionReminders,
+  );
   const router = useRouter();
   const { width } = useWindowDimensions();
   const compact = width <= 375;
@@ -174,9 +179,30 @@ function HomeContent() {
     }
   };
 
+  const detectTodoTime = (text: string) => {
+    const detected = parseTodoNaturalTime(text);
+    if (!detected) return null;
+    setDraftTodo(detected.title);
+    setTodoSchedule({
+      targetDate: detected.targetDate,
+      scheduledAt: detected.scheduledAt,
+      reminderOffsetMinutes: detected.reminderOffsetMinutes,
+    });
+    return detected;
+  };
+
   const addTodo = async () => {
     if (!draftReady || pendingTodoAdd) return;
-    const scheduleError = validateMissionScheduleDraft(todoSchedule);
+    const detected = parseTodoNaturalTime(draftTodo);
+    const effectiveTitle = detected?.title ?? draftTodo.trim();
+    const effectiveSchedule = detected
+      ? {
+          targetDate: detected.targetDate,
+          scheduledAt: detected.scheduledAt,
+          reminderOffsetMinutes: detected.reminderOffsetMinutes,
+        }
+      : todoSchedule;
+    const scheduleError = validateMissionScheduleDraft(effectiveSchedule);
     if (scheduleError) {
       setActionError(scheduleError);
       return;
@@ -191,18 +217,32 @@ function HomeContent() {
           scheduledAt?: number;
           reminderOffsetMinutes?: 0 | 5 | 10 | 15 | 30 | 60;
         };
-      } = { title: draftTodo.trim() };
-      if (todoSchedule.targetDate !== undefined) createArgs.targetDate = todoSchedule.targetDate;
+      } = { title: effectiveTitle };
+      if (effectiveSchedule.targetDate !== undefined) {
+        createArgs.targetDate = effectiveSchedule.targetDate;
+      }
       if (
-        todoSchedule.scheduledAt !== undefined ||
-        todoSchedule.reminderOffsetMinutes !== undefined
+        effectiveSchedule.scheduledAt !== undefined ||
+        effectiveSchedule.reminderOffsetMinutes !== undefined
       ) {
         createArgs.schedule = {
-          scheduledAt: todoSchedule.scheduledAt,
-          reminderOffsetMinutes: todoSchedule.reminderOffsetMinutes,
+          scheduledAt: effectiveSchedule.scheduledAt,
+          reminderOffsetMinutes: effectiveSchedule.reminderOffsetMinutes,
         };
       }
       await createQuickTodo(createArgs);
+      let reminderPermission: 'granted' | 'denied' | 'undetermined' | 'unavailable' | null = null;
+      if (effectiveSchedule.reminderOffsetMinutes !== undefined) {
+        try {
+          const setup = await requestNotificationSetup();
+          reminderPermission = setup.permission;
+          if (setup.permission === 'granted') await enableScheduledMissionReminders({});
+        } catch {
+          // The task is already saved; a notification setup failure must not invite a duplicate.
+          reminderPermission = 'unavailable';
+          reportError('mission_reminder_setup');
+        }
+      }
       trackEvent('mission_created', {
         source: voiceReviewPending ? 'quick_todo_voice' : 'quick_todo',
       });
@@ -210,9 +250,14 @@ function HomeContent() {
       setTodoSchedule({});
       setVoiceReviewPending(false);
       setFeedback({
-        message: voiceReviewPending
-          ? `${home.pet.name} guardó la tarea que dictaste.`
-          : `${home.pet.name} añadió tu tarea a la lista de hoy.`,
+        message:
+          reminderPermission && reminderPermission !== 'granted'
+            ? `${home.pet.name} guardó la hora. Activa las notificaciones del dispositivo para recibir el aviso.`
+            : effectiveSchedule.reminderOffsetMinutes !== undefined
+              ? `${home.pet.name} programó la tarea y su recordatorio.`
+              : voiceReviewPending
+                ? `${home.pet.name} guardó la tarea que dictaste.`
+                : `${home.pet.name} añadió tu tarea a la lista de hoy.`,
       });
     } catch {
       reportError('mission_create');
@@ -337,6 +382,7 @@ function HomeContent() {
             accessibilityLabel="Nueva tarea"
             maxLength={90}
             onChangeText={setDraftTodo}
+            onEndEditing={(event) => detectTodoTime(event.nativeEvent.text)}
             onSubmitEditing={() => void addTodo()}
             placeholder="Añadir tarea rápida…"
             placeholderTextColor={colors.textMuted}
@@ -348,7 +394,10 @@ function HomeContent() {
             disabled={pendingTodoAdd}
             maxLength={90}
             onChangeText={setDraftTodo}
-            onTranscriptReady={() => setVoiceReviewPending(true)}
+            onTranscriptReady={(text) => {
+              detectTodoTime(text);
+              setVoiceReviewPending(true);
+            }}
             value={draftTodo}
           />
           <AppButton
@@ -368,7 +417,11 @@ function HomeContent() {
             </AppText>
           </View>
         ) : null}
-        <MissionSchedulingControls disabled={pendingTodoAdd} onDraftChange={setTodoSchedule} />
+        <MissionSchedulingControls
+          disabled={pendingTodoAdd}
+          onDraftChange={setTodoSchedule}
+          value={todoSchedule}
+        />
       </GlassCard>
 
       {selectedMission ? (

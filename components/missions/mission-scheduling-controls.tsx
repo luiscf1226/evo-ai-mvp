@@ -16,6 +16,7 @@ export type MissionScheduleDraft = {
 type MissionSchedulingControlsProps = {
   disabled?: boolean;
   initialValue?: MissionScheduleDraft;
+  value?: MissionScheduleDraft;
   mode?: 'create' | 'edit';
   onDraftChange?: (draft: MissionScheduleDraft) => void;
   onSave?: (draft: MissionScheduleDraft) => Promise<void> | void;
@@ -80,19 +81,21 @@ export function validateMissionScheduleDraft(draft: MissionScheduleDraft, now = 
 export function MissionSchedulingControls({
   disabled = false,
   initialValue = {},
+  value,
   mode = 'create',
   onDraftChange,
   onSave,
 }: MissionSchedulingControlsProps) {
   const [expanded, setExpanded] = useState(mode === 'edit');
-  const [draft, setDraft] = useState<MissionScheduleDraft>(initialValue);
+  const [internalDraft, setInternalDraft] = useState<MissionScheduleDraft>(initialValue);
+  const draft = value ?? internalDraft;
   const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const today = useMemo(() => new Date(), []);
 
   const updateDraft = (next: MissionScheduleDraft) => {
-    setDraft(next);
+    setInternalDraft(next);
     setError(null);
     onDraftChange?.(next);
   };
