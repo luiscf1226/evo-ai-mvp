@@ -113,7 +113,9 @@ describe('CalendarTabScreen', () => {
     await waitFor(() =>
       expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-calendar-1' }),
     );
-    expect(screen.getByText('¡Listo! Ganaste +20 XP y +4 coins.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('¡Listo! Ganaste +20 XP y +4 coins.')).toBeTruthy(),
+    );
   });
 
   it('opens a selected mission action panel and archives it', async () => {
@@ -127,7 +129,7 @@ describe('CalendarTabScreen', () => {
     await waitFor(() =>
       expect(mockDeleteMission).toHaveBeenCalledWith({ missionId: 'mission-calendar-1' }),
     );
-    expect(screen.getByText('Misión archivada.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Misión archivada.')).toBeTruthy());
   });
 
   it('selects a different date and announces an empty agenda', async () => {

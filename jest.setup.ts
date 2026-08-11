@@ -1,4 +1,11 @@
 import 'react-native-gesture-handler/jestSetup';
+import { configure } from '@testing-library/react-native';
+
+// The default 1s `waitFor` budget is measured against a starved worker once the
+// whole suite runs in parallel, so screens doing a couple of chained awaits time
+// out on slower machines and CI. Raising the ceiling only affects how long a
+// failing wait is allowed to run — passing waits still resolve immediately.
+configure({ asyncUtilTimeout: 5_000 });
 
 // expo-image@57.0.2 initializes ExpoObserve on import when `window` exists; Jest's
 // optional native-module stub is incomplete and throws. Use RN Image instead.

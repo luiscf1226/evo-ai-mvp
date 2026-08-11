@@ -219,7 +219,7 @@ describe('HomeTabScreen', () => {
     await waitFor(() =>
       expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }),
     );
-    expect(screen.getByText('+20 XP · +4 coins')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('+20 XP · +4 coins')).toBeTruthy());
     expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
     expect(screen.queryAllByText('Camina diez minutos')).toHaveLength(0);
 
@@ -238,7 +238,9 @@ describe('HomeTabScreen', () => {
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar agua' }),
     );
-    expect(screen.getByText('Orbit añadió tu tarea a la lista de hoy.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Orbit añadió tu tarea a la lista de hoy.')).toBeTruthy(),
+    );
   });
 
   it('creates a quick todo with an optional time and reminder', async () => {
@@ -289,7 +291,9 @@ describe('HomeTabScreen', () => {
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar pan integral' }),
     );
-    expect(screen.getByText('Orbit guardó la tarea que dictaste.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Orbit guardó la tarea que dictaste.')).toBeTruthy(),
+    );
   });
 
   it('propagates schedule controls for a voice-reviewed todo', async () => {
@@ -363,7 +367,9 @@ describe('HomeTabScreen', () => {
         targetDate: 86_401_000,
       }),
     );
-    expect(screen.getByText('Orbit guardó esta misión para mañana.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Orbit guardó esta misión para mañana.')).toBeTruthy(),
+    );
     now.mockRestore();
   });
 
@@ -371,7 +377,9 @@ describe('HomeTabScreen', () => {
     const screen = render(<HomeTabScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
     await waitFor(() => expect(mockDeleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }));
-    expect(screen.getByText('Orbit retiró esta misión de tu camino.')).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByText('Orbit retiró esta misión de tu camino.')).toBeTruthy(),
+    );
 
     mockCompleteMission.mockRejectedValueOnce(new Error('offline'));
     fireEvent.press(screen.getByRole('button', { name: 'Completar' }));

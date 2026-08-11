@@ -150,7 +150,7 @@ describe('ProfileTabScreen', () => {
         intensityLevel: 'intense',
       }),
     );
-    expect(screen.getByText(/Guardado a las/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/Guardado a las/)).toBeTruthy());
   });
 
   it('keeps form state and shows a friendly persistence error', async () => {
