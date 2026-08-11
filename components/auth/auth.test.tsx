@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { AuthLoadingScreen } from './auth-loading-screen';
@@ -145,7 +145,9 @@ describe('authentication components', () => {
     );
 
     expect(screen.getByText('Comprobando tu sesión…')).toBeTruthy();
-    await jest.advanceTimersByTimeAsync(12_000);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(12_000);
+    });
     expect(screen.getByText('Sin conexión')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Continuar de todos modos' }));
     expect(screen.getByText('Pantalla de bienvenida')).toBeTruthy();

@@ -80,7 +80,10 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
   const ensureCurrentUser = useMutation(api.users.ensureCurrentUser);
   const attemptedBootstrap = useRef(false);
   const [bootstrapError, setBootstrapError] = useState(false);
-  const [authCheckTimedOut, setAuthCheckTimedOut] = useState(false);
+  // Retain the retry number that timed out instead of resetting state from an
+  // effect. A new retry gets a new number, so an older timeout can never keep
+  // the replacement attempt stuck on the error screen.
+  const [timedOutAuthCheckKey, setTimedOutAuthCheckKey] = useState<number | null>(null);
   const [continueOfflineAuth, setContinueOfflineAuth] = useState(false);
   const [bootstrapRetryKey, setBootstrapRetryKey] = useState(0);
   const accountDeleted = Boolean(session && 'accountDeleted' in session);
@@ -99,11 +102,11 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
   }, [ensureCurrentUser]);
 
   useEffect(() => {
-    if (!isLoading) {
-      setAuthCheckTimedOut(false);
-      return;
-    }
-    const timer = setTimeout(() => setAuthCheckTimedOut(true), AUTH_CHECK_TIMEOUT_MS);
+    if (!isLoading) return;
+    const timer = setTimeout(
+      () => setTimedOutAuthCheckKey(bootstrapRetryKey),
+      AUTH_CHECK_TIMEOUT_MS,
+    );
     return () => clearTimeout(timer);
   }, [isLoading, bootstrapRetryKey]);
 
@@ -141,13 +144,14 @@ function ConfiguredGate({ children, mode }: { children: ReactNode; mode: GateMod
   const retryConnection = () => {
     attemptedBootstrap.current = false;
     setBootstrapError(false);
-    setAuthCheckTimedOut(false);
     setContinueOfflineAuth(false);
     setBootstrapRetryKey((value) => value + 1);
     if (isAuthenticated) {
       runBootstrap();
     }
   };
+
+  const authCheckTimedOut = isLoading && timedOutAuthCheckKey === bootstrapRetryKey;
 
   if (isLoading && !authCheckTimedOut && !continueOfflineAuth) {
     return (
