@@ -4,6 +4,10 @@ type RewardSource = 'mission' | 'morning_checkin' | 'night_reflection' | 'challe
 
 export type AnalyticsEventMap = {
   signup_completed: { method: 'password' };
+  social_auth: {
+    provider: 'apple';
+    outcome: 'started' | 'succeeded' | 'cancelled' | 'failed';
+  };
   onboarding_started: { resumed: boolean };
   area_selected: { area: GrowthArea; selected: boolean };
   goal_submitted: { area_count: number };
@@ -89,6 +93,10 @@ const rewardSources = ['mission', 'morning_checkin', 'night_reflection', 'challe
 
 const eventSchemas: { [K in AnalyticsEventName]: EventSchema } = {
   signup_completed: { method: stringEnum(['password']) },
+  social_auth: {
+    provider: stringEnum(['apple']),
+    outcome: stringEnum(['started', 'succeeded', 'cancelled', 'failed']),
+  },
   onboarding_started: { resumed: booleanValue },
   area_selected: {
     area: stringEnum([

@@ -9,6 +9,7 @@
     "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "bundleIdentifier": "com.evoai.app",
       "buildNumber": "1",
       "infoPlist": {
@@ -91,7 +92,9 @@
         }
       ],
       "expo-asset",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-apple-authentication",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
