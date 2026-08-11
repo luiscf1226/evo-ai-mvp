@@ -44,6 +44,8 @@ import type * as rewards from "../rewards.js";
 import type * as seed from "../seed.js";
 import type * as services_accountDeletionService from "../services/accountDeletionService.js";
 import type * as services_aiService from "../services/aiService.js";
+import type * as services_authRedirectService from "../services/authRedirectService.js";
+import type * as services_authUserService from "../services/authUserService.js";
 import type * as services_customizationService from "../services/customizationService.js";
 import type * as services_gamificationService from "../services/gamificationService.js";
 import type * as services_goalProgressService from "../services/goalProgressService.js";
@@ -101,6 +103,8 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   "services/accountDeletionService": typeof services_accountDeletionService;
   "services/aiService": typeof services_aiService;
+  "services/authRedirectService": typeof services_authRedirectService;
+  "services/authUserService": typeof services_authUserService;
   "services/customizationService": typeof services_customizationService;
   "services/gamificationService": typeof services_gamificationService;
   "services/goalProgressService": typeof services_goalProgressService;
