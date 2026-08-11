@@ -87,6 +87,27 @@ describe('Convex backend: core', () => {
     expect(state.avatars[0]).toMatchObject({ baseForm: 'evo-mint', evolutionStage: 1 });
   });
 
+  it('falls back to UTC instead of persisting a device timezone Intl cannot resolve', async () => {
+    // A stored timezone that isn't valid IANA data would crash calendar, home,
+    // and check-in queries on every load for this user, forever — every
+    // date-scoped query throws rather than silently bucketing missions into
+    // the wrong day. `ensureCurrentUser` only writes the profile once, so it
+    // must reject the bad value up front instead of leaving it to be caught later.
+    const t = convexTest(schema, modules);
+    const userId = await insertUser(t);
+    const authenticated = t.withIdentity({ subject: userId });
+
+    await authenticated.mutation(api.users.ensureCurrentUser, { timezone: 'GMT+0530' });
+
+    const profile = await t.run((ctx) =>
+      ctx.db
+        .query('profiles')
+        .withIndex('by_userId', (query) => query.eq('userId', userId))
+        .unique(),
+    );
+    expect(profile?.timezone).toBe('UTC');
+  });
+
   it('returns a null session when unauthenticated or when the user is missing', async () => {
     const t = convexTest(schema, modules);
     await expect(t.query(api.users.getSessionState)).resolves.toBeNull();

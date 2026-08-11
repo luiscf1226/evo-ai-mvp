@@ -53,12 +53,30 @@ describe('privacy-safe observability', () => {
   it('reports a generic operation error without the caught error or its message', () => {
     const privateError = new Error('Conversation text: I feel overwhelmed');
 
-    // The public API intentionally cannot accept the original error.
+    // The public API intentionally cannot accept the original error's message or stack.
     reportError('night_reflection');
 
     const sentError = captureException.mock.calls[0][0] as Error;
     expect(sentError.message).toBe('Observed operation failed: night_reflection');
     expect(JSON.stringify(captureException.mock.calls)).not.toContain(privateError.message);
+  });
+
+  it('includes the caught error name, which cannot carry user text', () => {
+    reportError('calendar_render', 'RangeError');
+
+    expect(captureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({ operation: 'calendar_render', error_name: 'RangeError' }),
+    );
+  });
+
+  it('drops an error name shaped like leaked free text instead of a class name', () => {
+    reportError('calendar_render', 'Conversation text: I feel overwhelmed');
+
+    expect(captureException).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.not.objectContaining({ error_name: expect.anything() }),
+    );
   });
 
   it('sends nothing when no provider is configured', () => {

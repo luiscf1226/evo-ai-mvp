@@ -5,6 +5,7 @@ import {
   getNextLocalDayStart,
   getUsagePeriodEnd,
   getUsagePeriodStart,
+  isValidTimezone,
 } from './timeWindows';
 
 describe('getLocalClock', () => {
@@ -61,6 +62,17 @@ describe('getUsagePeriodStart', () => {
 
   it('surfaces invalid IANA timezones', () => {
     expect(() => getUsagePeriodStart(Date.now(), 'day', 'Not/A_Timezone')).toThrow();
+  });
+});
+
+describe('isValidTimezone', () => {
+  it('accepts real IANA zones', () => {
+    expect(isValidTimezone('UTC')).toBe(true);
+    expect(isValidTimezone('America/Tegucigalpa')).toBe(true);
+  });
+
+  it('rejects a zone Intl cannot resolve, without throwing', () => {
+    expect(isValidTimezone('Not/A_Timezone')).toBe(false);
   });
 });
 
