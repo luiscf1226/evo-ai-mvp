@@ -72,6 +72,20 @@ describe('NativeSpeechTodoButton', () => {
     expect(screen.getByLabelText('Detener dictado de tarea')).toBeTruthy();
   });
 
+  it('uses Spanish recognition on Android', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    const speech = getSpeechMock();
+    const screen = render(
+      <NativeSpeechTodoButton maxLength={90} onChangeText={onChangeText} value="" />,
+    );
+
+    fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
+
+    await waitFor(() =>
+      expect(speech.start).toHaveBeenCalledWith(expect.objectContaining({ lang: 'es-ES' })),
+    );
+  });
+
   it('shows a clear denied path without starting recognition', async () => {
     const speech = getSpeechMock();
     speech.requestPermissionsAsync.mockResolvedValueOnce({ granted: false, status: 'denied' });

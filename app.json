@@ -12,8 +12,8 @@
       "bundleIdentifier": "com.evoai.app",
       "buildNumber": "1",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Evo uses the microphone so you can speak your goals, check-ins, reflections, and quick todos.",
-        "NSSpeechRecognitionUsageDescription": "Evo uses on-device speech recognition so you can dictate quick todos without sending audio to AI."
+        "NSMicrophoneUsageDescription": "Evo usa el micrófono para que puedas expresar tus metas, avances, reflexiones y tareas rápidas.",
+        "NSSpeechRecognitionUsageDescription": "Evo usa el reconocimiento de voz del dispositivo para que puedas dictar tareas rápidas sin enviar audio a la IA."
       },
       "config": {
         "usesNonExemptEncryption": false
@@ -76,7 +76,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, reflections, and quick todos.",
+          "microphonePermission": "Evo usa el micrófono para que puedas expresar tus metas, avances, reflexiones y tareas rápidas.",
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
@@ -85,8 +85,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Evo uses the microphone so you can speak your goals, check-ins, reflections, and quick todos.",
-          "speechRecognitionPermission": "Evo uses on-device speech recognition so you can dictate quick todos without sending audio to AI.",
+          "microphonePermission": "Evo usa el micrófono para que puedas expresar tus metas, avances, reflexiones y tareas rápidas.",
+          "speechRecognitionPermission": "Evo usa el reconocimiento de voz del dispositivo para que puedas dictar tareas rápidas sin enviar audio a la IA.",
           "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
         }
       ],
