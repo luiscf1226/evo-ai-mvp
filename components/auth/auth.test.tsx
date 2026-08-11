@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { AuthLoadingScreen } from './auth-loading-screen';
@@ -110,6 +110,7 @@ describe('authentication components', () => {
     );
 
     expect(screen.getByText('Preparando tu espacio…')).toBeTruthy();
+    expect(screen.getByText('Esto solo debería tomar unos segundos.')).toBeTruthy();
     await waitFor(() => expect(ensureUser).toHaveBeenCalledTimes(1));
     expect(ensureUser).toHaveBeenCalledWith({ timezone: expect.any(String) });
   });
@@ -129,8 +130,28 @@ describe('authentication components', () => {
     );
 
     await waitFor(() => expect(screen.getByText('No pudimos preparar tu perfil')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(ensureUser).toHaveBeenCalledTimes(2));
+  });
+
+  it('surfaces a connection error when the auth check never finishes', async () => {
+    jest.useFakeTimers();
+    mockUseConvexAuth.mockReturnValue({ isAuthenticated: false, isLoading: true });
+    const screen = render(
+      <AuthRouteGate mode="auth">
+        <Text>Pantalla de bienvenida</Text>
+      </AuthRouteGate>,
+    );
+
+    expect(screen.getByText('Comprobando tu sesión…')).toBeTruthy();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(12_000);
+    });
+    expect(screen.getByText('Sin conexión')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Continuar de todos modos' }));
+    expect(screen.getByText('Pantalla de bienvenida')).toBeTruthy();
+    jest.useRealTimers();
   });
 
   it('keeps the sign-out button busy until the request settles', async () => {

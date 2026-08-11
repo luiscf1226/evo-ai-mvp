@@ -1,0 +1,107 @@
+name: EAS Android Preview APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'assets/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'convex/**'
+      - 'app.json'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'plugins/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eas-android-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_SKIP_AUTO_FINGERPRINT: '1'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Require EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing GitHub secret EXPO_TOKEN. Create an access token at https://expo.dev/settings/access-tokens and add it as a repository secret named EXPO_TOKEN."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Android APK on EAS
+        id: build
+        run: |
+          PROFILE="${{ github.event.inputs.profile || 'preview' }}"
+          echo "Building profile=$PROFILE"
+          eas build --platform android --profile "$PROFILE" --non-interactive --json --no-wait > eas-build.json
+          python3 - <<'PY'
+          import json, pathlib, os
+          raw = pathlib.Path('eas-build.json').read_text().strip()
+          # eas may print a JSON object or array
+          data = json.loads(raw)
+          build = data[0] if isinstance(data, list) else data
+          build_id = build.get('id', '')
+          status = build.get('status', '')
+          url = f"https://expo.dev/accounts/luiscf1226/projects/evo-ai/builds/{build_id}" if build_id else ''
+          print(f"Build id: {build_id}")
+          print(f"Status: {status}")
+          print(f"URL: {url}")
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as fh:
+              fh.write(f"build_id={build_id}\n")
+              fh.write(f"build_url={url}\n")
+              fh.write(f"status={status}\n")
+          if not build_id:
+              raise SystemExit('EAS did not return a build id')
+          PY
+
+      - name: Summarize build
+        run: |
+          {
+            echo "## EAS Android build queued"
+            echo ""
+            echo "- Profile: \`${{ github.event.inputs.profile || 'preview' }}\`"
+            echo "- Build ID: \`${{ steps.build.outputs.build_id }}\`"
+            echo "- Status: \`${{ steps.build.outputs.status }}\`"
+            echo "- Track progress / install: ${{ steps.build.outputs.build_url }}"
+            echo ""
+            echo "CI submits the build and exits; the APK finishes on Expo's builders (usually 10–25 min)."
+          } >> "$GITHUB_STEP_SUMMARY"
