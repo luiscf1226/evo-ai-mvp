@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import {
@@ -15,7 +15,7 @@ import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/components/ui';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
-import type { Id } from '@/convex/_generated/dataModel';
+import type { Doc, Id } from '@/convex/_generated/dataModel';
 import { CRISIS_RESOURCE_URL } from '@/lib/constants/legal';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError } from '@/lib/observability';
@@ -30,6 +30,36 @@ const MESSAGE_MAX_LENGTH = 1_000;
 function createCoachRequestId() {
   return `coach-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+// Memoized so the composer TextInput's keystroke re-renders don't re-render every
+// historical message bubble in a long-running conversation.
+const CoachMessages = memo(function CoachMessages({
+  messages,
+}: {
+  messages: Doc<'messages'>[];
+}) {
+  return (
+    <>
+      {messages.map((message) => (
+        <View
+          accessibilityLabel={`${message.role === 'assistant' ? 'Evo' : 'Tú'}: ${message.content}`}
+          key={message._id}
+          style={[
+            styles.message,
+            message.role === 'assistant' ? styles.assistantMessage : styles.userMessage,
+          ]}
+        >
+          <AppText variant="caption" tone={message.role === 'assistant' ? 'sky' : 'inverse'}>
+            {message.role === 'assistant' ? 'EVO' : 'TÚ'}
+          </AppText>
+          <AppText tone={message.role === 'assistant' ? 'default' : 'inverse'}>
+            {message.content}
+          </AppText>
+        </View>
+      ))}
+    </>
+  );
+});
 
 function CoachContent() {
   const router = useRouter();
@@ -153,23 +183,7 @@ function CoachContent() {
             <AppText>Estoy aquí. Cuéntame qué se siente difícil hoy.</AppText>
           </View>
         ) : (
-          messages.map((message) => (
-            <View
-              accessibilityLabel={`${message.role === 'assistant' ? 'Evo' : 'Tú'}: ${message.content}`}
-              key={message._id}
-              style={[
-                styles.message,
-                message.role === 'assistant' ? styles.assistantMessage : styles.userMessage,
-              ]}
-            >
-              <AppText variant="caption" tone={message.role === 'assistant' ? 'sky' : 'inverse'}>
-                {message.role === 'assistant' ? 'EVO' : 'TÚ'}
-              </AppText>
-              <AppText tone={message.role === 'assistant' ? 'default' : 'inverse'}>
-                {message.content}
-              </AppText>
-            </View>
-          ))
+          <CoachMessages messages={messages} />
         )}
 
         {thinking ? (

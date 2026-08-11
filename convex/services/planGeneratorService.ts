@@ -359,15 +359,17 @@ export async function generatePlanPreview(
     );
   }
 
-  const readyPreview: PlanPreviewResult | null = await ctx.runQuery(
-    internal.planPreviewStore.getReadyForGoal,
-    {
-      userId: input.userId,
-      draftGoalId: context.draftGoalId,
-    },
-  );
-  if (readyPreview && !input.regenerate) {
-    return { ok: true as const, preview: readyPreview, reused: true };
+  if (!input.regenerate) {
+    const readyPreview: PlanPreviewResult | null = await ctx.runQuery(
+      internal.planPreviewStore.getReadyForGoal,
+      {
+        userId: input.userId,
+        draftGoalId: context.draftGoalId,
+      },
+    );
+    if (readyPreview) {
+      return { ok: true as const, preview: readyPreview, reused: true };
+    }
   }
   const previewHistory: PlanPreviewResult | null = await ctx.runQuery(
     internal.planPreviewStore.getLatestForGoal,

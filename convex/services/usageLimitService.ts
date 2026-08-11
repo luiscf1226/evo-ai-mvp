@@ -179,6 +179,8 @@ export type CanUseAIOptions = {
   durationSeconds?: number;
   goalId?: Id<'goals'>;
   now?: number;
+  /** Skip the plan lookup when the caller already resolved it (e.g. for AI model selection). */
+  plan?: Plan;
 };
 
 export async function canUseAI(
@@ -189,7 +191,7 @@ export async function canUseAI(
 ) {
   const now = options.now ?? Date.now();
   const [plan, timezone] = await Promise.all([
-    getCurrentPlan(ctx, userId),
+    options.plan ? Promise.resolve(options.plan) : getCurrentPlan(ctx, userId),
     getUserTimezone(ctx, userId),
   ]);
   const creditCost = getAIActionCreditCost(actionType, options.durationSeconds);

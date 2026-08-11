@@ -91,6 +91,8 @@ export const reserveAIUsage = internalMutation({
     modelUsed: v.string(),
     goalId: v.optional(v.id('goals')),
     durationSeconds: v.optional(v.number()),
+    /** Plan already resolved by the caller while picking an AI model, to avoid re-querying it. */
+    plan: v.optional(planValidator),
   },
   returns: v.object({
     usageId: v.id('aiUsage'),

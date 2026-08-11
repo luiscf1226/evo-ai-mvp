@@ -161,10 +161,10 @@ export const getLatestForGoal = internalQuery({
   handler: async (ctx, args) => {
     const previews = await ctx.db
       .query('planPreviews')
-      .withIndex('by_userId', (builder) => builder.eq('userId', args.userId))
+      .withIndex('by_draftGoalId', (builder) => builder.eq('draftGoalId', args.draftGoalId))
       .collect();
     const latest = previews
-      .filter((preview) => preview.draftGoalId === args.draftGoalId)
+      .filter((preview) => preview.userId === args.userId)
       .sort((left, right) => right.generationNumber - left.generationNumber)[0];
     return latest ? toPreviewResult(latest) : null;
   },
@@ -221,11 +221,11 @@ export const savePreview = internalMutation({
       }
     }
 
-    const allPreviews = await ctx.db
+    const previewsForGoal = await ctx.db
       .query('planPreviews')
-      .withIndex('by_userId', (builder) => builder.eq('userId', args.userId))
+      .withIndex('by_draftGoalId', (builder) => builder.eq('draftGoalId', args.draftGoalId))
       .collect();
-    const goalPreviews = allPreviews.filter((preview) => preview.draftGoalId === args.draftGoalId);
+    const goalPreviews = previewsForGoal.filter((preview) => preview.userId === args.userId);
     const now = Date.now();
     for (const preview of goalPreviews.filter((candidate) => candidate.status === 'ready')) {
       await ctx.db.patch(preview._id, { status: 'superseded', updatedAt: now });

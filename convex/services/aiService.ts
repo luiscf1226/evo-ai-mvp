@@ -64,6 +64,9 @@ type ProviderConfig = {
   model: string;
   apiKey?: string;
   endpoint?: string;
+  /** Set when we already resolved the user's plan while picking a model, so downstream
+   * usage-limit checks can reuse it instead of re-querying. */
+  plan?: Plan;
 };
 
 type ProviderResult = {
@@ -127,11 +130,13 @@ async function getProviderConfig(
   }
 
   let model = configuredModel;
+  let resolvedPlan: Plan | undefined;
   if (!model) {
     if (provider === 'anthropic') {
       let plan: Plan = 'free';
       try {
         plan = await ctx.runQuery(internal.ai.getUserPlanForAI, { userId });
+        resolvedPlan = plan;
       } catch {
         // Never fail an AI action over model selection — fall back to Haiku.
         plan = 'free';
@@ -142,7 +147,7 @@ async function getProviderConfig(
     }
   }
 
-  return { provider, model, apiKey, endpoint };
+  return { provider, model, apiKey, endpoint, plan: resolvedPlan };
 }
 
 function computeCostEstimate(model: string, inputTokens: number, outputTokens: number): number {
@@ -469,6 +474,7 @@ export async function callAIService(
       modelUsed: config.model,
       goalId: input.goalId,
       durationSeconds: input.durationSeconds,
+      plan: config.plan,
     });
 
     if (reservation.reused) {
