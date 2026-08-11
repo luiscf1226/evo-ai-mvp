@@ -308,7 +308,9 @@ export const getMorningContext = internalQuery({
         .unique(),
       ctx.db
         .query('missions')
-        .withIndex('by_userId', (builder) => builder.eq('userId', args.userId))
+        .withIndex('by_userId_and_status_and_date', (builder) =>
+          builder.eq('userId', args.userId).eq('status', 'active_today'),
+        )
         .collect(),
     ]);
     if (!user || !pet || !profile) throw new ConvexError({ code: 'PROFILE_NOT_FOUND' });
@@ -317,17 +319,14 @@ export const getMorningContext = internalQuery({
       petName: pet.name,
       timezone: profile.timezone,
       intensityLevel: profile.intensityLevel,
-      missions: missions
-        .filter((mission) => mission.status === 'active_today')
-        .slice(0, 3)
-        .map((mission) => ({
-          _id: mission._id,
-          title: mission.title,
-          description: mission.description,
-          estimatedMinutes: mission.estimatedMinutes,
-          difficulty: mission.difficulty,
-          importance: mission.importance,
-        })),
+      missions: missions.slice(0, 3).map((mission) => ({
+        _id: mission._id,
+        title: mission.title,
+        description: mission.description,
+        estimatedMinutes: mission.estimatedMinutes,
+        difficulty: mission.difficulty,
+        importance: mission.importance,
+      })),
     };
   },
 });

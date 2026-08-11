@@ -210,7 +210,8 @@ export default defineSchema({
   })
     .index('by_userId', ['userId'])
     .index('by_userId_and_requestId', ['userId', 'requestId'])
-    .index('by_draftGoalId_and_status', ['draftGoalId', 'status']),
+    .index('by_draftGoalId_and_status', ['draftGoalId', 'status'])
+    .index('by_draftGoalId', ['draftGoalId']),
 
   goals: defineTable({
     userId: v.id('users'),

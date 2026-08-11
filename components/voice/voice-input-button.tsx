@@ -12,11 +12,14 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-
 import { showToast } from '@/components/providers/toast-provider';
 import { AppText } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { isTimeoutError, withTimeout } from '@/lib/network/with-timeout';
 import { mergeTranscript, voiceRequestId } from '@/lib/voice/mergeTranscript';
 import { readRecordingAsBase64 } from '@/lib/voice/readRecording';
 import { colors, radius, spacing } from '@/lib/theme';
 
 type VoicePhase = 'idle' | 'recording' | 'transcribing';
+
+const TRANSCRIBE_TIMEOUT_MS = 20_000;
 
 type VoiceInputButtonProps = {
   value: string;
@@ -78,12 +81,15 @@ export function VoiceInputButton({
         }
 
         const { audioBase64, mimeType } = await readRecordingAsBase64(uri);
-        const result = await transcribeAudio({
-          audioBase64,
-          mimeType,
-          durationSeconds,
-          requestId: voiceRequestId(),
-        });
+        const result = await withTimeout(
+          transcribeAudio({
+            audioBase64,
+            mimeType,
+            durationSeconds,
+            requestId: voiceRequestId(),
+          }),
+          TRANSCRIBE_TIMEOUT_MS,
+        );
 
         if (!result.ok) {
           showToast({
@@ -100,10 +106,12 @@ export function VoiceInputButton({
           body: 'Revisa lo que escuchó Evo y edítalo si quieres.',
           tone: 'success',
         });
-      } catch {
+      } catch (voiceError) {
         showToast({
           title: 'No se pudo usar la voz',
-          body: 'Revisa el micrófono e inténtalo de nuevo.',
+          body: isTimeoutError(voiceError)
+            ? 'Evo tardó demasiado en transcribir. Inténtalo de nuevo.'
+            : 'Revisa el micrófono e inténtalo de nuevo.',
           tone: 'error',
         });
       } finally {

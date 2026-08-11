@@ -154,12 +154,14 @@ export const getConversationMessages = query({
     if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
     await requireConversation(ctx, userId, args.conversationId);
 
-    return ctx.db
+    const recent = await ctx.db
       .query('messages')
       .withIndex('by_conversationId_and_createdAt', (builder) =>
         builder.eq('conversationId', args.conversationId),
       )
-      .collect();
+      .order('desc')
+      .take(100);
+    return recent.reverse();
   },
 });
 
@@ -237,7 +239,9 @@ export const getCoachContext = internalQuery({
         .unique(),
       ctx.db
         .query('missions')
-        .withIndex('by_userId', (builder) => builder.eq('userId', args.userId))
+        .withIndex('by_userId_and_status_and_date', (builder) =>
+          builder.eq('userId', args.userId).eq('status', 'active_today'),
+        )
         .collect(),
       ctx.db
         .query('messages')
@@ -252,10 +256,7 @@ export const getCoachContext = internalQuery({
     return {
       userName: user.name,
       petName: pet.name,
-      missionTitles: missions
-        .filter((mission) => mission.status === 'active_today')
-        .slice(0, 3)
-        .map((mission) => mission.title),
+      missionTitles: missions.slice(0, 3).map((mission) => mission.title),
       messages: messages.reverse().map((message) => ({
         role: message.role,
         content: message.content,
