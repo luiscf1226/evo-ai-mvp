@@ -216,6 +216,30 @@ describe('authentication screens', () => {
     expect(screen.getByText(/enviamos un código nuevo/i)).toBeTruthy();
   });
 
+  it('keeps an uncertain sign-up email failure in a retryable OTP flow', async () => {
+    mockSignIn
+      .mockRejectedValueOnce(new Error('Could not send authentication email.'))
+      .mockResolvedValueOnce({ signingIn: false });
+    const screen = render(<SignInScreen />);
+    fireEvent.press(screen.getByRole('tab', { name: 'Crear cuenta' }));
+    fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'Ada');
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.changeText(screen.getByLabelText('Contraseña'), 'letters1234');
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+
+    await waitFor(() => expect(screen.getByText('Revisa tu correo')).toBeTruthy());
+    expect(screen.getByText(/cuantas veces necesites/i)).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Reenviar código' }));
+    await waitFor(() =>
+      expect(mockSignIn).toHaveBeenLastCalledWith('password', {
+        email: 'ada@example.test',
+        password: 'letters1234',
+        flow: 'signIn',
+      }),
+    );
+  });
+
   it.each([
     ['Invalid credentials', 'El correo o la contraseña no coinciden.'],
     ['account already exists', 'Ya existe una cuenta con ese correo. Prueba iniciar sesión.'],
