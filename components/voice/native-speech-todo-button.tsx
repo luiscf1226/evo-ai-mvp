@@ -4,6 +4,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-
 
 import { showToast } from '@/components/providers/toast-provider';
 import { AppText } from '@/components/ui';
+import { trackEvent } from '@/lib/observability';
 import { mergeTranscript } from '@/lib/voice/mergeTranscript';
 import { colors, radius, spacing } from '@/lib/theme';
 
@@ -14,10 +15,17 @@ type NativeSpeechTodoButtonProps = {
   maxLength: number;
   onChangeText: (text: string) => void;
   onTranscriptReady?: (text: string) => void;
+  onAutoSubmit?: (text: string) => void;
   disabled?: boolean;
+  accessibilityLabel?: string;
+  flow?: 'todo' | 'response';
+  /** Android recognizers use this natural-pause threshold before finalizing. */
+  androidSilenceThresholdMillis?: number;
 };
 
 const SPEECH_LANG = 'es-ES';
+const MIN_CONFIDENCE = 0.6;
+const DEFAULT_ANDROID_SILENCE_THRESHOLD_MS = 2_200;
 
 function isNativeSpeechSupported() {
   if (Platform.OS === 'web') return false;
@@ -33,12 +41,17 @@ export function NativeSpeechTodoButton({
   maxLength,
   onChangeText,
   onTranscriptReady,
+  onAutoSubmit,
   disabled = false,
+  accessibilityLabel: idleAccessibilityLabel = 'Dictar nueva tarea',
+  flow = 'todo',
+  androidSilenceThresholdMillis = DEFAULT_ANDROID_SILENCE_THRESHOLD_MS,
 }: NativeSpeechTodoButtonProps) {
   const [phase, setPhase] = useState<NativeSpeechPhase>('idle');
   const busyRef = useRef(false);
   const baseValueRef = useRef(value);
   const valueRef = useRef(value);
+  const finalizedRef = useRef(false);
 
   useEffect(() => {
     valueRef.current = value;
@@ -60,14 +73,34 @@ export function NativeSpeechTodoButton({
     const next = mergeTranscript(baseValueRef.current, transcript, maxLength);
     onChangeText(next);
 
-    if (!event.isFinal) return;
+    if (!event.isFinal || finalizedRef.current) return;
+    finalizedRef.current = true;
+
+    if (
+      typeof event.results[0]?.confidence === 'number' &&
+      event.results[0].confidence < MIN_CONFIDENCE
+    ) {
+      trackEvent('voice_failed', { flow, reason: 'low_confidence' });
+      onTranscriptReady?.(next);
+      showToast({
+        title: 'Confirma lo que escuché',
+        body: 'La transcripción no fue totalmente clara. Revísala antes de enviarla.',
+        tone: 'warning',
+      });
+      return;
+    }
 
     onTranscriptReady?.(next);
-    showToast({
-      title: 'Revisa tu tarea',
-      body: 'Edita el texto si quieres y pulsa Confirmar para guardarla.',
-      tone: 'success',
-    });
+    if (onAutoSubmit) {
+      trackEvent('voice_auto_submitted', { flow });
+      onAutoSubmit(next);
+    } else {
+      showToast({
+        title: 'Revisa tu tarea',
+        body: 'Edita el texto si quieres y pulsa Confirmar para guardarla.',
+        tone: 'success',
+      });
+    }
   });
 
   useSpeechRecognitionEvent('error', (event) => {
@@ -86,6 +119,7 @@ export function NativeSpeechTodoButton({
     }
 
     if (event.error === 'no-speech' || event.error === 'speech-timeout') {
+      trackEvent('voice_failed', { flow, reason: 'empty' });
       showToast({
         title: 'No escuchamos nada',
         body: 'Intenta de nuevo y habla un poco más cerca del micrófono.',
@@ -94,6 +128,7 @@ export function NativeSpeechTodoButton({
       return;
     }
 
+    trackEvent('voice_failed', { flow, reason: 'recognition' });
     showToast({
       title: 'Voz no disponible',
       body: event.message || 'No pudimos usar el reconocimiento de voz ahora.',
@@ -102,6 +137,7 @@ export function NativeSpeechTodoButton({
   });
 
   useSpeechRecognitionEvent('nomatch', () => {
+    trackEvent('voice_failed', { flow, reason: 'empty' });
     showToast({
       title: 'Transcripción vacía',
       body: 'No reconocimos texto. Inténtalo de nuevo.',
@@ -114,7 +150,7 @@ export function NativeSpeechTodoButton({
       ? 'Detener dictado de tarea'
       : phase === 'finalizing'
         ? 'Procesando dictado de tarea'
-        : 'Dictar nueva tarea';
+        : idleAccessibilityLabel;
 
   const label =
     phase === 'listening' ? 'Escuchando…' : phase === 'finalizing' ? 'Listo…' : 'Dictar';
@@ -123,6 +159,7 @@ export function NativeSpeechTodoButton({
     if (disabled || phase === 'finalizing') return;
 
     if (!isNativeSpeechSupported()) {
+      trackEvent('voice_permission_result', { permission: 'unavailable' });
       showToast({
         title: 'Voz no disponible',
         body: 'El dictado nativo funciona en iOS y Android con un development build.',
@@ -152,6 +189,7 @@ export function NativeSpeechTodoButton({
     try {
       const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if (!permission.granted) {
+        trackEvent('voice_permission_result', { permission: 'denied' });
         showToast({
           title: 'Permiso denegado',
           body: 'Activa el micrófono y el reconocimiento de voz en los ajustes del dispositivo.',
@@ -160,11 +198,18 @@ export function NativeSpeechTodoButton({
         return;
       }
 
+      trackEvent('voice_permission_result', { permission: 'granted' });
+      trackEvent('voice_recording_started', { flow });
+      finalizedRef.current = false;
       ExpoSpeechRecognitionModule.start({
         lang: SPEECH_LANG,
         interimResults: true,
         continuous: false,
         addsPunctuation: false,
+        androidIntentOptions: {
+          EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: androidSilenceThresholdMillis,
+          EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: androidSilenceThresholdMillis,
+        },
         iosTaskHint: 'dictation',
       });
       setPhase('listening');
@@ -185,7 +230,7 @@ export function NativeSpeechTodoButton({
       accessibilityHint={
         phase === 'listening'
           ? 'Detiene el dictado y deja el texto listo para revisar'
-          : 'Usa el micrófono del dispositivo para dictar el título de la tarea'
+          : 'Al tocar, Evo pedirá permiso si hace falta y escuchará hasta que termines de hablar'
       }
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
