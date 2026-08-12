@@ -1,11 +1,19 @@
 import { Image, type ImageSource } from 'expo-image';
+import { useState } from 'react';
 import { useQuery } from 'convex/react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
 import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
-import { AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
+import {
+  AppIcon,
+  AppScreen,
+  AppText,
+  DisclosureCard,
+  GlassCard,
+  ProgressBar,
+} from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { mapBackendMoodToOrbitMood, type BackendPetMood } from '@/lib/pet/orbit-mood';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
@@ -23,13 +31,13 @@ const rewardRequirementLabels = {
 } as const;
 
 const rewardIcons = {
-  skin: '✨',
-  accessory: '🎀',
-  aura: '🌟',
-  background: '🖼',
-  badge: '🏅',
-  effect: '💫',
-  animation: '🎬',
+  skin: <AppIcon color={colors.lavenderDeep} name="sparkle" size={24} />,
+  accessory: <AppIcon color={colors.lavenderDeep} name="gift" size={24} />,
+  aura: <AppIcon color={colors.lavenderDeep} name="sparkle" size={24} />,
+  background: <AppIcon color={colors.lavenderDeep} name="gift" size={24} />,
+  badge: <AppIcon color={colors.lavenderDeep} name="target" size={24} />,
+  effect: <AppIcon color={colors.lavenderDeep} name="sparkle" size={24} />,
+  animation: <AppIcon color={colors.lavenderDeep} name="sparkle" size={24} />,
 } as const;
 
 function ProgressLoading() {
@@ -47,6 +55,8 @@ function ProgressLoading() {
 
 function ProgressContent() {
   const overview = useQuery(api.progress.getProgressOverview);
+  const [rewardsExpanded, setRewardsExpanded] = useState(false);
+  const [evolutionExpanded, setEvolutionExpanded] = useState(false);
 
   if (overview === undefined) return <ProgressLoading />;
 
@@ -103,47 +113,54 @@ function ProgressContent() {
         />
       </View>
 
-      <View style={styles.evolutionRow}>
-        <GlassCard style={styles.evolutionCard} tone="lavender">
-          <AppText tone="lavender" variant="overline">
-            AVATAR EVO
-          </AppText>
-          <Image
-            accessibilityLabel="Tu avatar Evo, una forma no humana"
-            contentFit="contain"
-            source={avatarArtwork}
-            style={styles.evolutionImage}
-          />
-          <AppText variant="bodyStrong">{avatar.baseForm}</AppText>
-          <AppText tone="muted" variant="caption">
-            Etapa {avatar.evolutionStage} · {avatar.colorTheme}
-          </AppText>
-          <EquippedItemsRow
-            emptyLabel="Aún sin accesorios"
-            items={
-              avatar.currentAura
-                ? [...avatar.equippedItems, avatar.currentAura]
-                : avatar.equippedItems
-            }
-          />
-        </GlassCard>
+      <DisclosureCard
+        expanded={evolutionExpanded}
+        onToggle={() => setEvolutionExpanded((current) => !current)}
+        subtitle="Avatar, Orbit y accesorios equipados"
+        title="Tu evolución"
+      >
+        <View style={styles.evolutionRow}>
+          <GlassCard style={styles.evolutionCard} tone="lavender">
+            <AppText tone="lavender" variant="overline">
+              AVATAR EVO
+            </AppText>
+            <Image
+              accessibilityLabel="Tu avatar Evo, una forma no humana"
+              contentFit="contain"
+              source={avatarArtwork}
+              style={styles.evolutionImage}
+            />
+            <AppText variant="bodyStrong">{avatar.baseForm}</AppText>
+            <AppText tone="muted" variant="caption">
+              Etapa {avatar.evolutionStage} · {avatar.colorTheme}
+            </AppText>
+            <EquippedItemsRow
+              emptyLabel="Aún sin accesorios"
+              items={
+                avatar.currentAura
+                  ? [...avatar.equippedItems, avatar.currentAura]
+                  : avatar.equippedItems
+              }
+            />
+          </GlassCard>
 
-        <GlassCard style={styles.evolutionCard} tone="mint">
-          <AppText tone="mint" variant="overline">
-            PET
-          </AppText>
-          <OrbitPetImage
-            accessibilityLabel={`${pet.name}, tu pet companion`}
-            mood={orbitMood}
-            style={styles.evolutionImage}
-          />
-          <AppText variant="bodyStrong">{pet.name}</AppText>
-          <AppText tone="muted" variant="caption">
-            Etapa {pet.evolutionStage} · {pet.mood}
-          </AppText>
-          <EquippedItemsRow emptyLabel="Aún sin accesorios" items={pet.equippedItems} />
-        </GlassCard>
-      </View>
+          <GlassCard style={styles.evolutionCard} tone="mint">
+            <AppText tone="mint" variant="overline">
+              PET
+            </AppText>
+            <OrbitPetImage
+              accessibilityLabel={`${pet.name}, tu pet companion`}
+              mood={orbitMood}
+              style={styles.evolutionImage}
+            />
+            <AppText variant="bodyStrong">{pet.name}</AppText>
+            <AppText tone="muted" variant="caption">
+              Etapa {pet.evolutionStage} · {pet.mood}
+            </AppText>
+            <EquippedItemsRow emptyLabel="Aún sin accesorios" items={pet.equippedItems} />
+          </GlassCard>
+        </View>
+      </DisclosureCard>
 
       <View style={styles.section}>
         <View style={styles.sectionHeading}>
@@ -195,15 +212,14 @@ function ProgressContent() {
         </View>
       )}
 
-      <View style={styles.sectionBlock}>
-        <AppText tone="lavender" variant="overline">
-          RECOMPENSAS
-        </AppText>
-        <ScrollView
-          horizontal
-          contentContainerStyle={styles.rewardsRow}
-          showsHorizontalScrollIndicator={false}
-        >
+      <DisclosureCard
+        badge={`${rewards.filter((reward) => reward.unlocked).length}/${rewards.length}`}
+        expanded={rewardsExpanded}
+        onToggle={() => setRewardsExpanded((current) => !current)}
+        subtitle="Desbloqueos, hitos y premios disponibles"
+        title="Recompensas"
+      >
+        <View style={styles.rewardsRow}>
           {rewards.map((reward) => {
             const locked = !reward.unlocked;
             const isPlanLocked = locked && reward.lockedReason === 'plan';
@@ -227,8 +243,8 @@ function ProgressContent() {
               />
             );
           })}
-        </ScrollView>
-      </View>
+        </View>
+      </DisclosureCard>
     </AppScreen>
   );
 }
@@ -351,10 +367,8 @@ const styles = StyleSheet.create({
   },
   rewardsRow: {
     gap: spacing.sm,
-    paddingRight: spacing.md,
-    paddingBottom: spacing.xxs,
   },
   rewardCard: {
-    minWidth: 240,
+    minWidth: 0,
   },
 });

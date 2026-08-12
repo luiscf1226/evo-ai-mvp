@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useLocalSearchParams } from 'expo-router';
 import type { Id } from '@/convex/_generated/dataModel';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { DeviceCalendarSyncCard } from '@/components/calendar/device-calendar-sync-card';
 import { MissionSchedulingControls, type MissionScheduleDraft } from '@/components/missions';
-import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { AppButton, AppIcon, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import {
   addLocalDays,
@@ -129,6 +129,9 @@ function CalendarContent() {
   const [pendingAction, setPendingAction] = useState<CalendarAction | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [addingTodo, setAddingTodo] = useState(false);
 
   const range = useMemo(
     () => ({
@@ -143,6 +146,7 @@ function CalendarContent() {
   const moveMission = useMutation(api.missions.moveMission);
   const deleteMission = useMutation(api.missions.deleteMission);
   const setMissionSchedule = useMutation(api.missions.setMissionSchedule);
+  const createQuickTodo = useMutation(api.missions.createQuickTodo);
 
   const gridDays = useMemo(
     () => Array.from({ length: 42 }, (_, index) => addLocalDays(calendarGridStart(month), index)),
@@ -171,6 +175,23 @@ function CalendarContent() {
     setSelectedMissionId(null);
     setFeedback(null);
     setError(null);
+  };
+
+  const addTodo = async () => {
+    const title = draftTitle.trim();
+    if (title.length < 3 || addingTodo) return;
+    setAddingTodo(true);
+    setError(null);
+    try {
+      await createQuickTodo({ title, targetDate: selectedDay });
+      setDraftTitle('');
+      setAddOpen(false);
+      setFeedback('Tarea añadida a este día.');
+    } catch {
+      setError('No pudimos añadir la tarea. Revisa el texto e inténtalo de nuevo.');
+    } finally {
+      setAddingTodo(false);
+    }
   };
 
   const runAction = async (action: CalendarAction, missionOverride?: CalendarMission) => {
@@ -235,6 +256,49 @@ function CalendarContent() {
           </AppText>
         </View>
       </View>
+
+      {addOpen ? (
+        <GlassCard accessibilityLabel="Añadir tarea al calendario" style={styles.addCard}>
+          <AppText variant="h3">Añadir tarea</AppText>
+          <AppText tone="muted" variant="caption">
+            Se guardará en {formatLongDate(selectedDay)}.
+          </AppText>
+          <TextInput
+            accessibilityLabel="Título de la nueva tarea"
+            autoFocus
+            maxLength={90}
+            onChangeText={setDraftTitle}
+            onSubmitEditing={() => void addTodo()}
+            placeholder="¿Qué quieres hacer?"
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="done"
+            style={styles.addInput}
+            value={draftTitle}
+          />
+          <View style={styles.addActions}>
+            <AppButton
+              label="Cancelar"
+              onPress={() => setAddOpen(false)}
+              size="compact"
+              variant="ghost"
+            />
+            <AppButton
+              disabled={draftTitle.trim().length < 3}
+              label="Añadir tarea"
+              loading={addingTodo}
+              onPress={() => void addTodo()}
+              size="compact"
+            />
+          </View>
+        </GlassCard>
+      ) : (
+        <AppButton
+          fullWidth
+          iconLeft={<AppIcon color={colors.navy} name="plus" size={20} />}
+          label="Añadir tarea"
+          onPress={() => setAddOpen(true)}
+        />
+      )}
 
       <GlassCard accessibilityLabel="Navegador mensual" style={styles.calendarCard}>
         <View style={styles.monthHeader}>
@@ -505,6 +569,18 @@ const styles = StyleSheet.create({
     borderColor: '#DCCEFF',
   },
   calendarCard: { gap: spacing.md },
+  addCard: { gap: spacing.sm, borderColor: colors.mint },
+  addInput: {
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontSize: 16,
+  },
+  addActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.xs },
   monthHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   monthTitle: { flex: 1, textTransform: 'capitalize' },
   weekdayRow: { flexDirection: 'row', gap: spacing.xxs },

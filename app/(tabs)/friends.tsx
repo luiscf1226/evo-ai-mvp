@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  Share,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ChallengeHub } from '@/components/social';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
-import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { AppButton, AppIcon, AppScreen, AppText, GlassCard } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { reportError, trackEvent } from '@/lib/observability';
@@ -114,6 +122,26 @@ function FriendsContent() {
           </AppText>
         </View>
       </View>
+
+      <GlassCard style={styles.inviteCard} tone="mint">
+        <View style={styles.inviteIcon}>
+          <AppIcon color={colors.mintDeep} name="users" size={22} />
+        </View>
+        <View style={styles.inviteCopy}>
+          <AppText variant="bodyStrong">Invita a alguien a Evo</AppText>
+          <AppText tone="muted" variant="caption">
+            Comparte una invitación; cuando cree su cuenta podrás encontrarle por nombre.
+          </AppText>
+        </View>
+        <AppButton
+          label="Invitar"
+          onPress={() =>
+            void Share.share({ message: 'Acompáñame a crecer con pequeños pasos en Evo AI.' })
+          }
+          size="compact"
+          variant="secondary"
+        />
+      </GlassCard>
 
       <GlassCard style={styles.searchCard}>
         <AppText variant="h3">Encuentra a una persona</AppText>
@@ -399,6 +427,16 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xs,
   },
+  inviteCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  inviteIcon: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  inviteCopy: { flex: 1, gap: spacing.xxs },
   searchCard: {
     gap: spacing.md,
   },

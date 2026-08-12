@@ -211,7 +211,6 @@ describe('gamification and mission components', () => {
     );
 
     expect(screen.getByLabelText('Aura. Completa cinco misiones. Bloqueado')).toBeTruthy();
-    expect(screen.getByText('⌁')).toBeTruthy();
     expect(screen.getByText('Nivel 5')).toBeTruthy();
     expect(screen.getByLabelText('Progreso de Aura')).toBeTruthy();
   });
@@ -282,7 +281,7 @@ describe('gamification and mission components', () => {
     expect(screen.getByText('Nivel 3 · 0% para avanzar')).toBeTruthy();
     expect(screen.getByText('¡Vamos por una misión!')).toBeTruthy();
     expect(screen.getByText('Misión flotante')).toBeTruthy();
-    expect(screen.getByLabelText('EvoPet')).toBeTruthy();
+    expect(screen.getByLabelText('Orbit')).toBeTruthy();
     expect(screen.getByLabelText('Progreso al nivel 4')).toBeTruthy();
   });
 

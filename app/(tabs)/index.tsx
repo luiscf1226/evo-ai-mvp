@@ -2,18 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
 import {
   MissionSchedulingControls,
+  MissionBubble,
   MissionTodoRow,
   type MissionScheduleDraft,
   validateMissionScheduleDraft,
 } from '@/components/missions';
 import { PetStage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
-import { AppButton, AppScreen, AppText, GlassCard, ProgressBar } from '@/components/ui';
+import {
+  AppButton,
+  AppIcon,
+  AppScreen,
+  AppText,
+  DisclosureCard,
+  GlassCard,
+  ProgressBar,
+} from '@/components/ui';
 import { NativeSpeechTodoButton } from '@/components/voice';
 import { api } from '@/convex/_generated/api';
 import { ROUTES } from '@/lib/constants/routes';
@@ -81,6 +90,7 @@ function HomeContent() {
   );
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const compact = width <= 375;
   const [dismissedMissionIds, setDismissedMissionIds] = useState<Set<string>>(() => new Set());
   const [selectedMissionId, setSelectedMissionId] = useState<string | null>(null);
@@ -89,6 +99,9 @@ function HomeContent() {
   const [draftTodo, setDraftTodo] = useState('');
   const [todoSchedule, setTodoSchedule] = useState<MissionScheduleDraft>({});
   const [voiceReviewPending, setVoiceReviewPending] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [listExpanded, setListExpanded] = useState(false);
+  const [reflectionsExpanded, setReflectionsExpanded] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
   const trackedHome = useRef(false);
@@ -96,8 +109,7 @@ function HomeContent() {
   const visibleMissions = (home?.missions ?? []).filter(
     (mission) => !dismissedMissionIds.has(mission._id),
   );
-  const selectedMission =
-    visibleMissions.find((mission) => mission._id === selectedMissionId) ?? visibleMissions[0];
+  const selectedMission = visibleMissions.find((mission) => mission._id === selectedMissionId);
   const selectedMissionPosition = selectedMission
     ? visibleMissions.findIndex((mission) => mission._id === selectedMission._id) + 1
     : 0;
@@ -249,6 +261,7 @@ function HomeContent() {
       setDraftTodo('');
       setTodoSchedule({});
       setVoiceReviewPending(false);
+      setComposerOpen(false);
       setFeedback({
         message:
           reminderPermission && reminderPermission !== 'granted'
@@ -313,40 +326,163 @@ function HomeContent() {
         />
       </View>
 
-      <Animated.View entering={FadeInDown.duration(650).springify()}>
+      <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(320)}>
         <PetStage
           imageSource={petArtwork}
           level={home.progress.level}
           message={feedback?.message ?? home.petMessage}
-          onPetPress={() => trackEvent('pet_tapped', {})}
+          onPetPress={() => {
+            setComposerOpen(true);
+            trackEvent('pet_tapped', {});
+          }}
+          petAccessibilityHint="Abre el campo para añadir una tarea"
+          petAccessibilityLabel={`Añadir una tarea con ${home.pet.name}`}
           progress={xpPercent}
           style={[styles.petStage, compact && styles.petStageCompact]}
-          title={`${home.pet.name} está ${hasMissions ? 'listo' : 'orgulloso de ti'}`}
+          title={hasMissions ? 'Tus pasos de hoy' : `${home.pet.name} está orgulloso de ti`}
           xpToNextLevel={home.progress.xpToNextLevel}
-        />
+        >
+          {visibleMissions.slice(0, 3).map((mission, index) => (
+            <MissionBubble
+              duration={formatMissionDuration(mission.estimatedMinutes, mission.scheduledAt)}
+              key={mission._id}
+              onPress={() => {
+                setSelectedMissionId(mission._id);
+                setListExpanded(true);
+                setActionError(null);
+              }}
+              reward={`${mission.xpReward} XP`}
+              style={[
+                styles.orbitTodo,
+                index === 0
+                  ? styles.orbitTodoTop
+                  : index === 1
+                    ? styles.orbitTodoLeft
+                    : styles.orbitTodoRight,
+              ]}
+              title={mission.title}
+              tone={index === 0 ? 'mint' : index === 1 ? 'sky' : 'lavender'}
+            />
+          ))}
+        </PetStage>
       </Animated.View>
 
-      <GlassCard accessibilityLabel="Lista de hoy" style={styles.todoCard}>
-        <View style={styles.todoHeading}>
-          <View style={styles.todoHeadingCopy}>
-            <AppText tone="mint" variant="overline">
-              LISTA DE HOY
-            </AppText>
-            <AppText variant="h3">
-              {hasMissions
-                ? `${visibleMissions.length} tarea${visibleMissions.length === 1 ? '' : 's'}`
-                : 'Nada pendiente'}
-            </AppText>
+      <View style={styles.goalCard}>
+        <View style={styles.goalHeading}>
+          <View style={styles.goalIcon}>
+            <AppIcon color={colors.mintDeep} name="target" size={20} />
           </View>
-          {hasMissions ? (
-            <View style={styles.todoCount}>
-              <AppText variant="caption">
-                {selectedMissionPosition} de {visibleMissions.length}
+          <View style={styles.sectionCopy}>
+            <AppText tone="mint" variant="overline">
+              OBJETIVO PRINCIPAL
+            </AppText>
+            <AppText variant="h3">{home.mainGoal?.title ?? 'Elige tu próxima meta'}</AppText>
+          </View>
+          <AppText tone="mint" variant="numeric">
+            {home.mainGoal?.progressPercent ?? 0}%
+          </AppText>
+        </View>
+        <ProgressBar
+          accessibilityLabel="Progreso del objetivo principal"
+          color={colors.mintDeep}
+          height={8}
+          value={home.mainGoal?.progressPercent ?? 0}
+        />
+        {!home.mainGoal ? (
+          <AppText tone="muted" variant="caption">
+            Cuando actives una meta, Orbit organizará aquí tus siguientes pasos.
+          </AppText>
+        ) : null}
+      </View>
+
+      {composerOpen ? (
+        <GlassCard accessibilityLabel="Añadir tarea" style={styles.composerCard}>
+          <View style={styles.composerHeading}>
+            <View style={styles.composerIcon}>
+              <AppIcon color={colors.navy} name="plus" size={20} />
+            </View>
+            <View style={styles.sectionCopy}>
+              <AppText variant="bodyStrong">¿Qué quieres hacer?</AppText>
+              <AppText tone="muted" variant="caption">
+                Escribe o dicta. Puedes incluir “mañana a las 8”.
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.addTodoRow}>
+            <TextInput
+              accessibilityLabel="Nueva tarea"
+              autoFocus
+              maxLength={90}
+              onChangeText={setDraftTodo}
+              onEndEditing={(event) => detectTodoTime(event.nativeEvent.text)}
+              onSubmitEditing={() => void addTodo()}
+              placeholder="Añadir tarea…"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="done"
+              style={styles.addTodoInput}
+              value={draftTodo}
+            />
+            <NativeSpeechTodoButton
+              disabled={pendingTodoAdd}
+              maxLength={90}
+              onChangeText={setDraftTodo}
+              onTranscriptReady={(text) => {
+                detectTodoTime(text);
+                setVoiceReviewPending(true);
+              }}
+              value={draftTodo}
+            />
+          </View>
+          {voiceReviewPending ? (
+            <View accessibilityLiveRegion="polite" style={styles.voiceReviewHint}>
+              <AppText tone="sky" variant="caption">
+                Revisa el texto y pulsa Confirmar para guardar la tarea.
               </AppText>
             </View>
           ) : null}
-        </View>
+          <MissionSchedulingControls
+            disabled={pendingTodoAdd}
+            onDraftChange={setTodoSchedule}
+            value={todoSchedule}
+          />
+          <View style={styles.composerActions}>
+            <AppButton
+              disabled={pendingTodoAdd}
+              label="Cancelar"
+              onPress={() => {
+                setComposerOpen(false);
+                setDraftTodo('');
+                setTodoSchedule({});
+              }}
+              size="compact"
+              variant="ghost"
+            />
+            <AppButton
+              accessibilityLabel={voiceReviewPending ? 'Confirmar tarea dictada' : 'Añadir tarea'}
+              disabled={!draftReady || pendingTodoAdd}
+              label={voiceReviewPending ? 'Confirmar' : 'Añadir tarea'}
+              loading={pendingTodoAdd}
+              onPress={() => void addTodo()}
+              size="compact"
+            />
+          </View>
+        </GlassCard>
+      ) : (
+        <AppButton
+          fullWidth
+          iconLeft={<AppIcon color={colors.navy} name="plus" size={20} />}
+          label="Añadir tarea"
+          onPress={() => setComposerOpen(true)}
+        />
+      )}
 
+      <DisclosureCard
+        badge={hasMissions ? `${visibleMissions.length} pendientes` : undefined}
+        expanded={listExpanded}
+        onToggle={() => setListExpanded((current) => !current)}
+        subtitle={hasMissions ? 'Toca para ver, completar o programar' : 'Todo listo por hoy'}
+        title="Lista de hoy"
+      >
         {hasMissions ? (
           <View style={styles.todoList}>
             {visibleMissions.map((mission) => (
@@ -377,52 +513,12 @@ function HomeContent() {
           </View>
         )}
 
-        <View style={styles.addTodoRow}>
-          <TextInput
-            accessibilityLabel="Nueva tarea"
-            maxLength={90}
-            onChangeText={setDraftTodo}
-            onEndEditing={(event) => detectTodoTime(event.nativeEvent.text)}
-            onSubmitEditing={() => void addTodo()}
-            placeholder="Añadir tarea rápida…"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="done"
-            style={styles.addTodoInput}
-            value={draftTodo}
-          />
-          <NativeSpeechTodoButton
-            disabled={pendingTodoAdd}
-            maxLength={90}
-            onChangeText={setDraftTodo}
-            onTranscriptReady={(text) => {
-              detectTodoTime(text);
-              setVoiceReviewPending(true);
-            }}
-            value={draftTodo}
-          />
-          <AppButton
-            accessibilityLabel={voiceReviewPending ? 'Confirmar tarea dictada' : 'Añadir'}
-            disabled={!draftReady || pendingTodoAdd}
-            label={voiceReviewPending ? 'Confirmar' : 'Añadir'}
-            loading={pendingTodoAdd}
-            onPress={() => void addTodo()}
-            size="compact"
-            variant="secondary"
-          />
-        </View>
-        {voiceReviewPending ? (
-          <View accessibilityLiveRegion="polite" style={styles.voiceReviewHint}>
-            <AppText tone="sky" variant="caption">
-              Revisa el texto y pulsa Confirmar para guardar la tarea.
-            </AppText>
-          </View>
+        {hasMissions ? (
+          <AppText tone="muted" variant="caption">
+            Seleccionada: {selectedMissionPosition} de {visibleMissions.length}
+          </AppText>
         ) : null}
-        <MissionSchedulingControls
-          disabled={pendingTodoAdd}
-          onDraftChange={setTodoSchedule}
-          value={todoSchedule}
-        />
-      </GlassCard>
+      </DisclosureCard>
 
       {selectedMission ? (
         <GlassCard accessibilityLabel="Acciones de la misión" style={styles.missionActions}>
@@ -502,7 +598,7 @@ function HomeContent() {
       {feedback?.reward ? (
         <Animated.View
           accessibilityLiveRegion="polite"
-          entering={FadeInDown.duration(280).springify()}
+          entering={reducedMotion ? undefined : FadeInDown.duration(240)}
           style={styles.feedbackBanner}
         >
           <AppText align="center" tone="mint" variant="numeric">
@@ -519,19 +615,46 @@ function HomeContent() {
         </View>
       ) : null}
 
-      <View style={styles.primaryActions}>
+      <DisclosureCard
+        badge={
+          home.dailyCheckIns.morningPending || home.dailyCheckIns.nightPending
+            ? 'Pendiente'
+            : undefined
+        }
+        expanded={reflectionsExpanded}
+        onToggle={() => setReflectionsExpanded((current) => !current)}
+        subtitle={
+          home.dailyCheckIns.morningPending || home.dailyCheckIns.nightPending
+            ? 'Tienes un momento diario por completar'
+            : 'Tus momentos diarios están al día'
+        }
+        title="Reflexiones"
+      >
         <AppButton
+          disabled={!home.dailyCheckIns.morningPending}
           fullWidth
-          label="Check-in de mañana"
+          label={
+            home.dailyCheckIns.morningPending
+              ? 'Completar check-in de mañana'
+              : 'Check-in completado'
+          }
           onPress={() => router.push(ROUTES.tabs.morningCheckIn)}
           variant="secondary"
         />
         <AppButton
+          disabled={!home.dailyCheckIns.nightPending}
           fullWidth
-          label="Reflexión nocturna"
+          label={
+            home.dailyCheckIns.nightPending
+              ? 'Completar reflexión nocturna'
+              : 'Reflexión completada'
+          }
           onPress={() => router.push(ROUTES.tabs.nightReflection)}
           variant="secondary"
         />
+      </DisclosureCard>
+
+      <View style={styles.primaryActions}>
         <AppButton
           fullWidth
           label="Hablar con Evo"
@@ -542,31 +665,6 @@ function HomeContent() {
         <AppText align="center" tone="muted" variant="caption">
           {home.usage.aiRemaining} mensajes disponibles
         </AppText>
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeading}>
-          <View style={styles.sectionCopy}>
-            <AppText tone="mint" variant="overline">
-              OBJETIVO PRINCIPAL
-            </AppText>
-            <AppText variant="h3">{home.mainGoal?.title ?? 'Elige tu próxima meta'}</AppText>
-          </View>
-          <AppText tone="mint" variant="numeric">
-            {home.mainGoal?.progressPercent ?? 0}%
-          </AppText>
-        </View>
-        <ProgressBar
-          accessibilityLabel="Progreso del objetivo principal"
-          color={colors.mint}
-          height={10}
-          value={home.mainGoal?.progressPercent ?? 0}
-        />
-        {!home.mainGoal ? (
-          <AppText tone="muted" variant="caption">
-            Cuando actives una meta, Evo organizará aquí tus siguientes pasos.
-          </AppText>
-        ) : null}
       </View>
 
       {home.nextReward ? (
@@ -651,23 +749,66 @@ const styles = StyleSheet.create({
   petStageCompact: {
     marginHorizontal: -spacing.xs,
   },
-  todoCard: {
-    gap: spacing.md,
+  goalCard: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  todoHeading: {
+  goalHeading: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
-  todoHeadingCopy: {
-    flex: 1,
-    gap: spacing.xxs,
-  },
-  todoCount: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.round,
+  goalIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
     backgroundColor: colors.mintSoft,
+  },
+  orbitTodo: {
+    position: 'absolute',
+    minWidth: 0,
+    width: '43%',
+    maxWidth: 178,
+  },
+  orbitTodoTop: {
+    top: 14,
+    alignSelf: 'center',
+  },
+  orbitTodoLeft: {
+    left: 12,
+    bottom: 24,
+  },
+  orbitTodoRight: {
+    right: 12,
+    bottom: 24,
+  },
+  composerCard: {
+    gap: spacing.md,
+    borderColor: colors.mint,
+  },
+  composerHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  composerIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.mintSoft,
+  },
+  composerActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
   },
   todoList: {
     gap: spacing.xs,

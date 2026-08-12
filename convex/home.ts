@@ -98,6 +98,10 @@ const homeStateValidator = v.object({
     period: v.union(v.literal('week'), v.literal('month')),
     resetsAt: v.number(),
   }),
+  dailyCheckIns: v.object({
+    morningPending: v.boolean(),
+    nightPending: v.boolean(),
+  }),
   petMessage: v.string(),
 });
 
@@ -149,6 +153,22 @@ async function getTodayMissionState(ctx: QueryCtx, userId: Id<'users'>, now: num
   return {
     completedToday: todayMissions.filter((mission) => mission.status === 'completed').length,
     actionable,
+  };
+}
+
+async function getTodayCheckInState(ctx: QueryCtx, userId: Id<'users'>, now: number) {
+  const timezone = await getUserTimezone(ctx, userId);
+  const { start, end } = getLocalDayRange(now, timezone);
+  const checkIns = await ctx.db
+    .query('checkIns')
+    .withIndex('by_userId_and_date', (builder) =>
+      builder.eq('userId', userId).gte('date', start).lt('date', end),
+    )
+    .collect();
+  const completed = new Set(checkIns.map((checkIn) => checkIn.type));
+  return {
+    morningPending: !completed.has('morning'),
+    nightPending: !completed.has('night'),
   };
 }
 
@@ -207,7 +227,7 @@ export const getHomeState = query({
     if (!userId) throw new ConvexError({ code: 'AUTH_REQUIRED' });
 
     const now = Date.now();
-    const [petState, avatarState, progress, mainGoal, missionState, usage, catalog] =
+    const [petState, avatarState, progress, mainGoal, missionState, usage, catalog, dailyCheckIns] =
       await Promise.all([
         ctx.db
           .query('petStates')
@@ -222,6 +242,7 @@ export const getHomeState = query({
         getTodayMissionState(ctx, userId, now),
         getUsageSummaryForUser(ctx, userId, undefined, now),
         ctx.db.query('catalogItems').collect(),
+        getTodayCheckInState(ctx, userId, now),
       ]);
     if (!petState || !avatarState) {
       throw new ConvexError({ code: 'HOME_STATE_INCOMPLETE' });
@@ -283,6 +304,7 @@ export const getHomeState = query({
       missions,
       nextReward: await getNextReward(ctx, userId, catalog),
       usage: buildAiUsageWindow(usage, now),
+      dailyCheckIns,
       petMessage: buildPetMessage(
         missionState.completedToday,
         missions.length,

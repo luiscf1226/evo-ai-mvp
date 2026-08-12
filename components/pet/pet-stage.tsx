@@ -13,6 +13,8 @@ type PetStageProps = {
   level?: number;
   message?: string;
   onPetPress?: () => void;
+  petAccessibilityHint?: string;
+  petAccessibilityLabel?: string;
   progress?: number;
   style?: StyleProp<ViewStyle>;
   title?: string;
@@ -30,6 +32,8 @@ export function PetStage({
   level = 1,
   message,
   onPetPress,
+  petAccessibilityHint,
+  petAccessibilityLabel = 'Orbit',
   progress = 0,
   style,
   title = 'Evo está contigo',
@@ -62,17 +66,18 @@ export function PetStage({
         <View style={styles.auraSky} />
         <View style={styles.auraLavender} />
         <Pressable
-          accessibilityLabel="EvoPet"
+          accessibilityHint={petAccessibilityHint}
+          accessibilityLabel={petAccessibilityLabel}
           accessibilityRole="button"
           disabled={!onPetPress}
           onPress={onPetPress}
           style={styles.image}
         >
           <Image
-            contentFit="cover"
+            contentFit="contain"
             contentPosition="center"
             source={imageSource}
-            style={styles.image}
+            style={styles.petArtwork}
           />
         </Pressable>
         <View pointerEvents="box-none" style={styles.bubbles}>
@@ -132,7 +137,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   imageStage: {
-    height: 470,
+    height: 390,
     overflow: 'hidden',
     backgroundColor: colors.skySoft,
   },
@@ -142,6 +147,13 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
+  },
+  petArtwork: {
+    position: 'absolute',
+    top: 100,
+    right: 88,
+    bottom: 100,
+    left: 88,
   },
   auraSky: {
     position: 'absolute',

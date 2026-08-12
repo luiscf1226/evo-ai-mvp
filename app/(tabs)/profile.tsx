@@ -5,7 +5,15 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 
 import { SignOutButton } from '@/components/auth';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
-import { AppButton, AppScreen, AppText, GlassCard, NavRow, OptionCard } from '@/components/ui';
+import {
+  AppButton,
+  AppScreen,
+  AppText,
+  DisclosureCard,
+  GlassCard,
+  NavRow,
+  OptionCard,
+} from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
@@ -128,6 +136,8 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [basicExpanded, setBasicExpanded] = useState(false);
+  const [rhythmExpanded, setRhythmExpanded] = useState(false);
 
   const savedLabel = useMemo(() => {
     if (!savedAt) return null;
@@ -335,7 +345,12 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
         </GlassCard>
       ) : null}
 
-      <GlassCard style={styles.section}>
+      <DisclosureCard
+        expanded={basicExpanded}
+        onToggle={() => setBasicExpanded((current) => !current)}
+        subtitle="Nombre, país y zona horaria"
+        title="Lo básico"
+      >
         <View style={styles.sectionHeading}>
           <View style={styles.sectionIconMint}>
             <AppText>✦</AppText>
@@ -404,9 +419,14 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             Usamos formato IANA para ajustar recordatorios y misiones.
           </AppText>
         </View>
-      </GlassCard>
+      </DisclosureCard>
 
-      <GlassCard style={styles.section} tone="mint">
+      <DisclosureCard
+        expanded={rhythmExpanded}
+        onToggle={() => setRhythmExpanded((current) => !current)}
+        subtitle="Días activos y horarios de recordatorio"
+        title="Tu ritmo"
+      >
         <View style={styles.sectionHeading}>
           <View style={styles.sectionIconSky}>
             <AppText>☀</AppText>
@@ -476,7 +496,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             />
           </View>
         </View>
-      </GlassCard>
+      </DisclosureCard>
 
       <View style={styles.sectionStandalone}>
         <View>
