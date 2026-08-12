@@ -473,6 +473,8 @@ function PetStep() {
 
 function AvatarStep() {
   const { avatarStyle, savePreferences, setAvatarStyle, setStep } = useOnboardingDraft();
+  const selectedAvatar =
+    avatarOptions.find((option) => option.value === avatarStyle) ?? avatarOptions[0]!;
 
   return (
     <StepShell
@@ -496,11 +498,20 @@ function AvatarStep() {
 
       <GlassCard padded={false} style={styles.avatarHero}>
         <Image
-          accessibilityLabel="Tres formas no humanas de Evo"
+          accessibilityLabel={`Vista completa de ${selectedAvatar.title}`}
           contentFit="cover"
+          contentPosition={selectedAvatar.position}
           source={avatarOptionsImage}
           style={styles.avatarHeroImage}
         />
+        <View style={styles.avatarPreviewLabel}>
+          <AppText align="center" variant="bodyStrong">
+            {selectedAvatar.title}
+          </AppText>
+          <AppText align="center" tone="muted" variant="caption">
+            Vista previa de tu selección
+          </AppText>
+        </View>
       </GlassCard>
 
       <View style={styles.avatarChoices}>
@@ -788,6 +799,15 @@ const styles = StyleSheet.create({
   },
   avatarHero: { height: 280 },
   avatarHeroImage: { width: '100%', height: 280 },
+  avatarPreviewLabel: {
+    position: 'absolute',
+    right: spacing.md,
+    bottom: spacing.md,
+    left: spacing.md,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.glassStrong,
+  },
   avatarChoices: {
     flexDirection: 'row',
     gap: spacing.xs,

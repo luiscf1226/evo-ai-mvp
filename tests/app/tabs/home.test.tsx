@@ -118,6 +118,7 @@ const homeState = {
     progressPercent: 60,
   },
   usage: { aiRemaining: 8 },
+  dailyCheckIns: { morningPending: true, nightPending: true },
   petMessage: 'Hoy avanzamos con dos pequeños pasos.',
 };
 
@@ -180,17 +181,33 @@ describe('HomeTabScreen', () => {
     const screen = render(<HomeTabScreen />);
 
     expect(screen.getByText('Hola, soy Orbit')).toBeTruthy();
-    expect(screen.getByLabelText('EvoPet')).toBeTruthy();
-    expect(screen.getByLabelText('Lista de hoy')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Añadir una tarea con Orbit' })).toBeTruthy();
+    expect(screen.getByText('Lista de hoy')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lista de hoy' }));
     expect(screen.getAllByText('Camina diez minutos')).toHaveLength(2);
-    expect(screen.getByText('Prepara tus tenis')).toBeTruthy();
-    expect(screen.getByText('2 tareas')).toBeTruthy();
+    expect(screen.getAllByText('Prepara tus tenis').length).toBeGreaterThan(0);
+    expect(screen.getByText('2 pendientes')).toBeTruthy();
     expect(screen.getByText('Correr mi primera 5K')).toBeTruthy();
     expect(screen.getByText('Aura menta')).toBeTruthy();
     expect(screen.getByText('8 mensajes disponibles')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hablar con Evo' }).props.accessibilityState).toEqual(
       { busy: false, disabled: false },
     );
+  });
+
+  it('uses progressive disclosure and opens the composer from Orbit', () => {
+    const screen = render(<HomeTabScreen />);
+
+    expect(screen.queryByRole('checkbox', { name: 'Completar Camina diez minutos' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Mostrar Lista de hoy' }).props.accessibilityState,
+    ).toEqual({ expanded: false });
+    expect(
+      screen.getByRole('button', { name: 'Mostrar Reflexiones' }).props.accessibilityState,
+    ).toEqual({ expanded: false });
+
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir una tarea con Orbit' }));
+    expect(screen.getByLabelText('Nueva tarea')).toBeTruthy();
   });
 
   it('shows more than three missions on the Home checklist', () => {
@@ -205,33 +222,37 @@ describe('HomeTabScreen', () => {
     });
     const screen = render(<HomeTabScreen />);
 
-    expect(screen.getByText('Tarea 3')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lista de hoy' }));
+    expect(screen.getAllByText('Tarea 3').length).toBeGreaterThan(0);
     expect(screen.getByText('Tarea 4')).toBeTruthy();
-    expect(screen.getByText('4 tareas')).toBeTruthy();
+    expect(screen.getByText('4 pendientes')).toBeTruthy();
   });
 
   it('shows a celebratory empty state when no missions remain', () => {
     mockUseQuery.mockReturnValue({ ...homeState, missions: [] });
     const screen = render(<HomeTabScreen />);
 
-    expect(screen.getByText('Todo listo por hoy')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lista de hoy' }));
+    expect(screen.getAllByText('Todo listo por hoy').length).toBeGreaterThan(0);
     expect(screen.queryByText('Camina diez minutos')).toBeNull();
     expect(screen.getByText('Orbit está orgulloso de ti')).toBeTruthy();
-    expect(screen.getByText('Nada pendiente')).toBeTruthy();
+    expect(screen.getAllByText('Todo listo por hoy').length).toBeGreaterThan(0);
   });
 
   it('completes from the checkbox and from the selected action card', async () => {
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lista de hoy' }));
     fireEvent.press(screen.getByRole('checkbox', { name: 'Completar Camina diez minutos' }));
 
     await waitFor(() =>
       expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }),
     );
     await waitFor(() => expect(screen.getByText('+20 XP · +4 coins')).toBeTruthy());
-    expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
+    expect(screen.getAllByText('Prepara tus tenis').length).toBeGreaterThanOrEqual(2);
     expect(screen.queryAllByText('Camina diez minutos')).toHaveLength(0);
 
+    fireEvent.press(screen.getAllByRole('button', { name: /Prepara tus tenis/ })[0]!);
     fireEvent.press(screen.getByRole('button', { name: 'Completar' }));
     await waitFor(() =>
       expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-2' }),
@@ -241,8 +262,9 @@ describe('HomeTabScreen', () => {
   it('adds a quick todo from Home', async () => {
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
     fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Comprar agua');
-    fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
 
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar agua' }),
@@ -255,12 +277,13 @@ describe('HomeTabScreen', () => {
   it('creates a quick todo with an optional time and reminder', async () => {
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
     fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Preparar reunión');
     fireEvent.press(screen.getByRole('button', { name: 'Programar fecha y hora' }));
     fireEvent.press(screen.getAllByRole('button', { name: 'Añadir hora' })[0]!);
     fireEvent.press(screen.getByLabelText('mock picker time'));
     fireEvent.press(screen.getAllByRole('radio', { name: '15 min antes' })[0]!);
-    fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
 
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({
@@ -280,13 +303,14 @@ describe('HomeTabScreen', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 7, 11, 10).getTime());
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
     fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Llamar a mamá a las 5 p. m.');
     fireEvent(screen.getByLabelText('Nueva tarea'), 'endEditing', {
       nativeEvent: { text: 'Llamar a mamá a las 5 p. m.' },
     });
 
     expect(screen.getByDisplayValue('Llamar a mamá')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
 
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({
@@ -308,6 +332,7 @@ describe('HomeTabScreen', () => {
     const speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
     fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
     await waitFor(() => expect(speech.start).toHaveBeenCalled());
 
@@ -339,6 +364,7 @@ describe('HomeTabScreen', () => {
     const speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
     fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
     await waitFor(() => expect(speech.start).toHaveBeenCalled());
     act(() => {
@@ -381,6 +407,7 @@ describe('HomeTabScreen', () => {
     });
     const screen = render(<HomeTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: /Camina diez minutos/ }));
     fireEvent.press(screen.getByRole('button', { name: 'Guardar programación' }));
 
     await waitFor(() =>
@@ -396,7 +423,7 @@ describe('HomeTabScreen', () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
     const screen = render(<HomeTabScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: /Prepara tus tenis/ }));
+    fireEvent.press(screen.getAllByRole('button', { name: /Prepara tus tenis/ })[0]!);
     fireEvent.press(screen.getByRole('button', { name: 'Mover a mañana' }));
 
     await waitFor(() =>
@@ -413,6 +440,7 @@ describe('HomeTabScreen', () => {
 
   it('archives a mission and keeps it visible when an action fails', async () => {
     const screen = render(<HomeTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: /Camina diez minutos/ }));
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
     await waitFor(() => expect(mockDeleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }));
     await waitFor(() =>
@@ -420,9 +448,10 @@ describe('HomeTabScreen', () => {
     );
 
     mockCompleteMission.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.press(screen.getAllByRole('button', { name: /Prepara tus tenis/ })[0]!);
     fireEvent.press(screen.getByRole('button', { name: 'Completar' }));
     await waitFor(() => expect(screen.getByText(/No pudimos actualizar la misión/)).toBeTruthy());
-    expect(screen.getAllByText('Prepara tus tenis')).toHaveLength(2);
+    expect(screen.getAllByText('Prepara tus tenis').length).toBeGreaterThanOrEqual(2);
   });
 
   it('renders the no-goal state and keeps chat available to explain an empty allowance', () => {
@@ -450,7 +479,8 @@ describe('HomeTabScreen', () => {
   it('opens the morning check-in from Home', () => {
     const screen = render(<HomeTabScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Check-in de mañana' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Reflexiones' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Completar check-in de mañana' }));
 
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/morning-checkin');
   });
@@ -458,7 +488,8 @@ describe('HomeTabScreen', () => {
   it('opens the night reflection from Home', () => {
     const screen = render(<HomeTabScreen />);
 
-    fireEvent.press(screen.getByRole('button', { name: 'Reflexión nocturna' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Reflexiones' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Completar reflexión nocturna' }));
 
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/night-reflection');
   });

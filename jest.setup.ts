@@ -36,6 +36,7 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: entering,
     FadeInUp: entering,
     FadeOutUp: entering,
+    useReducedMotion: () => false,
   };
 });
 
@@ -156,7 +157,9 @@ jest.mock('react-native-svg', () => {
     __esModule: true,
     default: SvgElement,
     Circle: () => null,
+    Line: () => null,
     Path: () => null,
+    Polyline: () => null,
     Rect: () => null,
   };
 });

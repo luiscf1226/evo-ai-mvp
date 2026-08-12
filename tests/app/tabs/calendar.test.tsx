@@ -35,6 +35,7 @@ const mockCompleteMission = jest.fn();
 const mockMoveMission = jest.fn();
 const mockDeleteMission = jest.fn();
 const mockSetMissionSchedule = jest.fn();
+const mockCreateQuickTodo = jest.fn();
 const mockUseMutation = jest.fn();
 
 jest.mock('convex/react', () => ({
@@ -82,6 +83,7 @@ describe('CalendarTabScreen', () => {
     mockMoveMission.mockReset().mockResolvedValue(undefined);
     mockDeleteMission.mockReset().mockResolvedValue(undefined);
     mockSetMissionSchedule.mockReset().mockResolvedValue(undefined);
+    mockCreateQuickTodo.mockReset().mockResolvedValue(undefined);
     mockUseMutation.mockReset().mockReturnValue(mockSetMissionSchedule);
   });
 
@@ -142,5 +144,21 @@ describe('CalendarTabScreen', () => {
 
     expect(screen.getByText('Día en blanco')).toBeTruthy();
     expect(screen.getByLabelText('Agenda vacía')).toBeTruthy();
+  });
+
+  it('adds a todo directly to the selected calendar day', async () => {
+    mockUseMutation.mockReturnValue(mockCreateQuickTodo);
+    const screen = render(<CalendarTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
+    fireEvent.changeText(screen.getByLabelText('Título de la nueva tarea'), 'Preparar mochila');
+    fireEvent.press(screen.getByRole('button', { name: 'Añadir tarea' }));
+
+    await waitFor(() =>
+      expect(mockCreateQuickTodo).toHaveBeenCalledWith({
+        title: 'Preparar mochila',
+        targetDate: today,
+      }),
+    );
   });
 });

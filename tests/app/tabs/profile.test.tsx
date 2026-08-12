@@ -101,6 +101,8 @@ describe('ProfileTabScreen', () => {
 
   it('validates each required preference before saving', () => {
     const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lo básico' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Tu ritmo' }));
     const save = screen.getByRole('button', { name: 'Guardar preferencias' });
 
     fireEvent.changeText(screen.getByLabelText('Nombre'), 'x');
@@ -131,6 +133,8 @@ describe('ProfileTabScreen', () => {
 
   it('normalizes values and persists the default language, days, and intensity', async () => {
     const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lo básico' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Tu ritmo' }));
     fireEvent.changeText(screen.getByLabelText('Nombre'), '  Ada Lovelace  ');
     fireEvent.changeText(screen.getByLabelText('País'), '  Honduras  ');
     fireEvent.changeText(screen.getByLabelText('Zona horaria'), '  America/Tegucigalpa  ');
@@ -156,6 +160,7 @@ describe('ProfileTabScreen', () => {
   it('keeps form state and shows a friendly persistence error', async () => {
     mockUpdateProfile.mockRejectedValueOnce(new Error('offline'));
     const screen = render(<ProfileTabScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Lo básico' }));
     fireEvent.press(screen.getByRole('button', { name: 'Guardar preferencias' }));
     await waitFor(() => expect(screen.getByText(/No pudimos guardar los cambios/)).toBeTruthy());
     expect(screen.getByDisplayValue('Ada')).toBeTruthy();

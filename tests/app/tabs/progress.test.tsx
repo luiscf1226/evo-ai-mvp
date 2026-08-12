@@ -158,6 +158,7 @@ describe('ProgressTabScreen', () => {
     expect(screen.getByText('42')).toBeTruthy();
     expect(screen.getByText('6d')).toBeTruthy();
     expect(screen.getByText('80')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Tu evolución' }));
     expect(screen.getByText('evo-mint')).toBeTruthy();
     expect(screen.getByText('Piel menta')).toBeTruthy();
     expect(screen.getByText('Orbit')).toBeTruthy();
@@ -170,6 +171,7 @@ describe('ProgressTabScreen', () => {
   it('shows unlocked and locked rewards with their unlock requirement', () => {
     const screen = render(<ProgressTabScreen />);
 
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Recompensas' }));
     expect(screen.getByText('Evo Menta')).toBeTruthy();
     expect(screen.getByText('Evo Azure')).toBeTruthy();
     expect(screen.getByText('Plan PRO')).toBeTruthy();

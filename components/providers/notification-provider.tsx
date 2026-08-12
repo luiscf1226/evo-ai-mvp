@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { useConvexAuth, useQuery } from 'convex/react';
 
 import { api } from '@/convex/_generated/api';
+import { isConvexConfigured } from '@/components/providers/convex-client-provider';
 import {
   configureForegroundNotifications,
   notificationNavigationFromData,
@@ -14,6 +15,11 @@ import {
 import { addLocalDays, timestampForLocalDay } from '@/lib/calendar/calendar-date';
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
+  if (!isConvexConfigured) return children;
+  return <ConfiguredNotificationProvider>{children}</ConfiguredNotificationProvider>;
+}
+
+function ConfiguredNotificationProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { isAuthenticated } = useConvexAuth();
   const missionRange = useMemo(() => {

@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, spacing } from '@/lib/theme';
 
 import { AppText } from '@/components/ui/app-text';
+import { AppIcon } from '@/components/ui/app-icon';
 import { ProgressBar } from '@/components/ui/progress-bar';
 
 type RewardCardProps = {
-  icon: string;
+  icon: ReactNode;
   locked?: boolean;
   meta?: string;
   progress?: number;
@@ -30,7 +32,7 @@ export function RewardCard({
       style={[styles.container, locked && styles.locked, style]}
     >
       <View style={[styles.iconBubble, locked && styles.iconBubbleLocked]}>
-        <AppText variant="h2">{locked ? '⌁' : icon}</AppText>
+        {locked ? <AppIcon color={colors.textMuted} name="gift" size={24} /> : icon}
       </View>
       <View style={styles.copy}>
         <View style={styles.titleRow}>
