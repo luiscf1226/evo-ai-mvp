@@ -455,15 +455,15 @@ function HomeContent() {
               disabled={pendingTodoAdd}
               maxLength={90}
               onChangeText={setDraftTodo}
-            onTranscriptReady={(text) => {
-              detectTodoTime(text);
-              setVoiceReviewPending(true);
-            }}
-            onAutoSubmit={(text) => {
-              setVoiceReviewPending(false);
-              void addTodo({ title: text, voice: true });
-            }}
-            value={draftTodo}
+              onTranscriptReady={(text) => {
+                detectTodoTime(text);
+                setVoiceReviewPending(true);
+              }}
+              onAutoSubmit={(text) => {
+                setVoiceReviewPending(false);
+                void addTodo({ title: text, voice: true });
+              }}
+              value={draftTodo}
             />
           </View>
           {voiceReviewPending ? (
