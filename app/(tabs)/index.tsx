@@ -25,6 +25,7 @@ import {
 } from '@/components/ui';
 import { NativeSpeechTodoButton } from '@/components/voice';
 import { api } from '@/convex/_generated/api';
+import type { Id } from '@/convex/_generated/dataModel';
 import { ROUTES } from '@/lib/constants/routes';
 import { parseTodoNaturalTime } from '@/lib/missions/natural-time';
 import { requestNotificationSetup } from '@/lib/notifications/notifications';
@@ -102,6 +103,10 @@ function HomeContent() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [listExpanded, setListExpanded] = useState(false);
   const [reflectionsExpanded, setReflectionsExpanded] = useState(false);
+  const [voiceSubmittedMission, setVoiceSubmittedMission] = useState<{
+    id: Id<'missions'>;
+    title: string;
+  } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<MissionFeedback | null>(null);
   const trackedHome = useRef(false);
@@ -203,10 +208,11 @@ function HomeContent() {
     return detected;
   };
 
-  const addTodo = async () => {
-    if (!draftReady || pendingTodoAdd) return;
-    const detected = parseTodoNaturalTime(draftTodo);
-    const effectiveTitle = detected?.title ?? draftTodo.trim();
+  const addTodo = async (options?: { title?: string; voice?: boolean }) => {
+    const todoText = options?.title ?? draftTodo;
+    if (todoText.trim().length < 3 || pendingTodoAdd) return;
+    const detected = parseTodoNaturalTime(todoText);
+    const effectiveTitle = detected?.title ?? todoText.trim();
     const effectiveSchedule = detected
       ? {
           targetDate: detected.targetDate,
@@ -242,7 +248,7 @@ function HomeContent() {
           reminderOffsetMinutes: effectiveSchedule.reminderOffsetMinutes,
         };
       }
-      await createQuickTodo(createArgs);
+      const mission = await createQuickTodo(createArgs);
       let reminderPermission: 'granted' | 'denied' | 'undetermined' | 'unavailable' | null = null;
       if (effectiveSchedule.reminderOffsetMinutes !== undefined) {
         try {
@@ -256,8 +262,9 @@ function HomeContent() {
         }
       }
       trackEvent('mission_created', {
-        source: voiceReviewPending ? 'quick_todo_voice' : 'quick_todo',
+        source: options?.voice || voiceReviewPending ? 'quick_todo_voice' : 'quick_todo',
       });
+      if (options?.voice) setVoiceSubmittedMission({ id: mission._id, title: effectiveTitle });
       setDraftTodo('');
       setTodoSchedule({});
       setVoiceReviewPending(false);
@@ -268,13 +275,35 @@ function HomeContent() {
             ? `${home.pet.name} guardó la hora. Activa las notificaciones del dispositivo para recibir el aviso.`
             : effectiveSchedule.reminderOffsetMinutes !== undefined
               ? `${home.pet.name} programó la tarea y su recordatorio.`
-              : voiceReviewPending
+              : options?.voice || voiceReviewPending
                 ? `${home.pet.name} guardó la tarea que dictaste.`
                 : `${home.pet.name} añadió tu tarea a la lista de hoy.`,
       });
     } catch {
       reportError('mission_create');
       setActionError('No pudimos añadir la tarea. Revisa el texto e inténtalo de nuevo.');
+    } finally {
+      setPendingTodoAdd(false);
+    }
+  };
+
+  const undoVoiceTodo = async (restoreForEditing: boolean) => {
+    if (!voiceSubmittedMission || pendingTodoAdd) return;
+    setPendingTodoAdd(true);
+    try {
+      await deleteMission({ missionId: voiceSubmittedMission.id });
+      if (restoreForEditing) {
+        setDraftTodo(voiceSubmittedMission.title);
+        setVoiceReviewPending(true);
+        trackEvent('voice_submission_edited', { flow: 'todo' });
+      } else {
+        trackEvent('voice_submission_undone', { flow: 'todo' });
+      }
+      setDismissedMissionIds((current) => new Set(current).add(voiceSubmittedMission.id));
+      setVoiceSubmittedMission(null);
+    } catch {
+      reportError('mission_update');
+      setActionError('No pudimos deshacer la tarea. Revisa tu conexión e inténtalo de nuevo.');
     } finally {
       setPendingTodoAdd(false);
     }
@@ -426,11 +455,15 @@ function HomeContent() {
               disabled={pendingTodoAdd}
               maxLength={90}
               onChangeText={setDraftTodo}
-              onTranscriptReady={(text) => {
-                detectTodoTime(text);
-                setVoiceReviewPending(true);
-              }}
-              value={draftTodo}
+            onTranscriptReady={(text) => {
+              detectTodoTime(text);
+              setVoiceReviewPending(true);
+            }}
+            onAutoSubmit={(text) => {
+              setVoiceReviewPending(false);
+              void addTodo({ title: text, voice: true });
+            }}
+            value={draftTodo}
             />
           </View>
           {voiceReviewPending ? (
@@ -519,6 +552,28 @@ function HomeContent() {
           </AppText>
         ) : null}
       </DisclosureCard>
+
+      {voiceSubmittedMission ? (
+        <GlassCard accessibilityLiveRegion="polite" style={styles.voiceReviewHint} tone="sky">
+          <AppText tone="sky" variant="caption">
+            “{voiceSubmittedMission.title}” se añadió automáticamente.
+          </AppText>
+          <View style={styles.voiceActionRow}>
+            <AppButton
+              label="Deshacer"
+              onPress={() => void undoVoiceTodo(false)}
+              size="compact"
+              variant="ghost"
+            />
+            <AppButton
+              label="Editar"
+              onPress={() => void undoVoiceTodo(true)}
+              size="compact"
+              variant="secondary"
+            />
+          </View>
+        </GlassCard>
+      ) : null}
 
       {selectedMission ? (
         <GlassCard accessibilityLabel="Acciones de la misión" style={styles.missionActions}>
@@ -839,6 +894,11 @@ const styles = StyleSheet.create({
   },
   voiceReviewHint: {
     paddingHorizontal: spacing.xs,
+    gap: spacing.xs,
+  },
+  voiceActionRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   missionActions: {
     gap: spacing.sm,
