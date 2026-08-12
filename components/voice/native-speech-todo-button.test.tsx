@@ -154,6 +154,33 @@ describe('NativeSpeechTodoButton', () => {
     );
   });
 
+  it('auto-submits one confident result only once when the recognizer repeats its final event', async () => {
+    const speech = getSpeechMock();
+    const onAutoSubmit = jest.fn();
+    const screen = render(
+      <NativeSpeechTodoButton
+        maxLength={90}
+        onAutoSubmit={onAutoSubmit}
+        onChangeText={onChangeText}
+        value=""
+      />,
+    );
+
+    fireEvent.press(screen.getByLabelText('Dictar nueva tarea'));
+    await waitFor(() => expect(speech.start).toHaveBeenCalled());
+    act(() => {
+      const result = {
+        isFinal: true,
+        results: [{ transcript: 'Comprar agua', confidence: 0.9, segments: [] }],
+      };
+      speech.__emit('result', result);
+      speech.__emit('result', result);
+    });
+
+    await waitFor(() => expect(onAutoSubmit).toHaveBeenCalledWith('Comprar agua'));
+    expect(onAutoSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it('handles empty or no-speech transcripts without writing text', async () => {
     const speech = getSpeechMock();
     const screen = render(

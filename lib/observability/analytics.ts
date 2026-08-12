@@ -41,6 +41,12 @@ export type AnalyticsEventMap = {
     permission: 'granted' | 'denied' | 'undetermined' | 'unavailable';
     scheduled_count: number;
   };
+  voice_permission_result: { permission: 'granted' | 'denied' | 'unavailable' };
+  voice_recording_started: { flow: 'todo' | 'response' };
+  voice_auto_submitted: { flow: 'todo' | 'response' };
+  voice_submission_undone: { flow: 'todo' };
+  voice_submission_edited: { flow: 'todo' };
+  voice_failed: { flow: 'todo' | 'response'; reason: 'empty' | 'low_confidence' | 'recognition' };
 };
 
 export type AnalyticsEventName = keyof AnalyticsEventMap;
@@ -138,6 +144,15 @@ const eventSchemas: { [K in AnalyticsEventName]: EventSchema } = {
   reminder_permission_result: {
     permission: stringEnum(['granted', 'denied', 'undetermined', 'unavailable']),
     scheduled_count: boundedInteger(0, 10),
+  },
+  voice_permission_result: { permission: stringEnum(['granted', 'denied', 'unavailable']) },
+  voice_recording_started: { flow: stringEnum(['todo', 'response']) },
+  voice_auto_submitted: { flow: stringEnum(['todo', 'response']) },
+  voice_submission_undone: { flow: stringEnum(['todo']) },
+  voice_submission_edited: { flow: stringEnum(['todo']) },
+  voice_failed: {
+    flow: stringEnum(['todo', 'response']),
+    reason: stringEnum(['empty', 'low_confidence', 'recognition']),
   },
 };
 

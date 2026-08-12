@@ -303,7 +303,7 @@ describe('HomeTabScreen', () => {
     now.mockRestore();
   });
 
-  it('requires confirmation after native voice fills the composer', async () => {
+  it('automatically creates a confident native voice todo and offers Undo or Edit', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
     const screen = render(<HomeTabScreen />);
@@ -320,21 +320,15 @@ describe('HomeTabScreen', () => {
     });
 
     await waitFor(() => expect(screen.getByDisplayValue('Comprar pan')).toBeTruthy());
-    expect(mockCreateQuickTodo).not.toHaveBeenCalled();
-    expect(screen.getByText(/Revisa el texto y pulsa Confirmar/)).toBeTruthy();
-
-    fireEvent.changeText(screen.getByLabelText('Nueva tarea'), 'Comprar pan integral');
-    fireEvent.press(screen.getByRole('button', { name: 'Confirmar tarea dictada' }));
-
-    await waitFor(() =>
-      expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar pan integral' }),
-    );
+    await waitFor(() => expect(mockCreateQuickTodo).toHaveBeenCalledWith({ title: 'Comprar pan' }));
     await waitFor(() =>
       expect(screen.getByText('Orbit guardó la tarea que dictaste.')).toBeTruthy(),
     );
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Editar' })).toBeTruthy();
   });
 
-  it('propagates schedule controls for a voice-reviewed todo', async () => {
+  it('extracts a schedule from an automatically submitted voice todo', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const speech = require('expo-speech-recognition').ExpoSpeechRecognitionModule;
     const screen = render(<HomeTabScreen />);
@@ -344,17 +338,10 @@ describe('HomeTabScreen', () => {
     act(() => {
       speech.__emit('result', {
         isFinal: true,
-        results: [{ transcript: 'Llamar al dentista', confidence: 0.9, segments: [] }],
+        results: [{ transcript: 'Llamar al dentista a las 3 pm', confidence: 0.9, segments: [] }],
       });
       speech.__emit('end');
     });
-
-    await waitFor(() => expect(screen.getByDisplayValue('Llamar al dentista')).toBeTruthy());
-    fireEvent.press(screen.getByRole('button', { name: 'Programar fecha y hora' }));
-    fireEvent.press(screen.getAllByRole('button', { name: 'Añadir hora' })[0]!);
-    fireEvent.press(screen.getByLabelText('mock picker time'));
-    fireEvent.press(screen.getAllByRole('radio', { name: '15 min antes' })[0]!);
-    fireEvent.press(screen.getByRole('button', { name: 'Confirmar tarea dictada' }));
 
     await waitFor(() =>
       expect(mockCreateQuickTodo).toHaveBeenCalledWith({
@@ -362,7 +349,7 @@ describe('HomeTabScreen', () => {
         targetDate: expect.any(Number),
         schedule: {
           scheduledAt: expect.any(Number),
-          reminderOffsetMinutes: 15,
+          reminderOffsetMinutes: 0,
         },
       }),
     );
