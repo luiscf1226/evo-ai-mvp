@@ -1,0 +1,14 @@
+# Files EAS Build should never upload as part of the project archive.
+# EAS falls back to .gitignore, but untracked-and-not-ignored files (working
+# scratch, local artifacts) still get packed unless listed here.
+
+video-bien/
+evidence/
+build-*.apk
+*.orig.*
+dist/
+coverage/
+apps/landing/.next/
+frontend-review-part-1/
+* 2.*
+* 2/

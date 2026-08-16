@@ -11,14 +11,16 @@
       "environment": "development",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "development"
-      }
+      },
+      "channel": "development"
     },
     "ios-simulator": {
       "extends": "development",
       "distribution": "internal",
       "ios": {
         "simulator": true
-      }
+      },
+      "channel": "ios-simulator"
     },
     "ios-simulator-preview": {
       "autoIncrement": true,
@@ -29,7 +31,8 @@
       },
       "ios": {
         "simulator": true
-      }
+      },
+      "channel": "ios-simulator-preview"
     },
     "preview": {
       "autoIncrement": true,
@@ -40,15 +43,24 @@
       },
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview"
     },
-
     "production": {
       "environment": "production",
       "autoIncrement": true,
-      "credentialsSource": "local",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production"
+      },
+      "channel": "production",
+      "ios": {
+        "credentialsSource": "local"
+      }
+    },
+    "production-apk": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk"
       }
     }
   },
@@ -60,6 +72,10 @@
         "ascApiKeyPath": "./credentials/AuthKey_5ZPPKU47L8.p8",
         "ascApiKeyId": "5ZPPKU47L8",
         "ascApiKeyIssuerId": "f6791394-29bd-46b6-8d8d-7fd758942349"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./credentials/google-service-account.json",
+        "track": "internal"
       }
     }
   }

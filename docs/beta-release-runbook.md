@@ -282,3 +282,81 @@ Fallbacks that still let you distribute:
 - Google sign-in — #156, priority p2.
 - From `docs/app-store-review-checklist.md`: before any _public_ store submission, confirm the
   paywall never shows "Modo scaffold".
+
+---
+
+## Shipping future versions
+
+Everything below is already wired up. This is the process from here on — no manual credential
+handling, no local Xcode/Android Studio, no logging into Apple or Google to trigger a build.
+
+### The two kinds of release
+
+| Kind             | When to use it                                                                      | Command                            | Review                         |
+| ---------------- | ----------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------ |
+| **Native build** | new permission, new native module, Expo SDK bump, icon/splash change, first install | `.github/workflows/release.yml`    | Apple/Google review the binary |
+| **OTA update**   | JS/UI/logic-only change: copy, screens, bug fixes, most feature work                | `.github/workflows/ota-update.yml` | none — live on next app open   |
+
+`expo-updates` is installed and `runtimeVersion` uses the `appVersion` policy: an OTA update
+published to a channel only reaches installs whose native build has the exact same `app.json`
+`version`. Bump `version` for every native release; OTA updates in between patch that same runtime
+without needing a new store build.
+
+### Native release — `release.yml`
+
+```bash
+npm run release:ios            # TestFlight only
+npm run release:android-apk    # direct-install APK, production backend, published as a GitHub Release
+npm run release:android-play   # Play Store AAB
+npm run release:all            # all three
+npm run release:watch          # tail the most recent run
+```
+
+Each is `gh workflow run release.yml -f target=<...> -f submit=true`. `submit=false` builds without
+publishing anywhere, useful to sanity-check a build before it reaches testers.
+
+**iOS** reconstructs the distribution certificate, provisioning profile, and App Store Connect API
+key from GitHub secrets (`IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`,
+`IOS_PROVISIONING_PROFILE_BASE64`, `IOS_ASC_API_KEY_P8_BASE64`) on every run, builds, and uploads to
+App Store Connect. No Apple ID login, no 2FA — that dependency is fully removed from the pipeline.
+The certificate is valid until **2027-08-16**; regenerate and re-run
+`gh secret set IOS_DIST_CERT_P12_BASE64 < ...` before then (or whenever `eas credentials` can
+reach Apple again, at which point `credentialsSource: "local"` in `eas.json` can be dropped in
+favor of EAS-managed remote credentials).
+
+**Android AAB → Play** builds on EAS's remote infrastructure (unaffected by the local free-tier
+Android build-credit limit) and submits only if the `GOOGLE_SERVICE_ACCOUNT_JSON` secret exists.
+Until Play Console finishes identity verification and a service account is created, this step
+builds the AAB and prints a warning instead of failing — nothing to configure differently once
+Play clears; just add the secret.
+
+**Android APK** builds the same production backend and keystore as the Play AAB but as a directly
+installable `.apk`, and publishes it as a GitHub Release asset (the repo is private, so this stays
+access-controlled the same way the repo is). This replaces sharing a raw file over Drive.
+
+### OTA update — `ota-update.yml`
+
+```bash
+npm run ota:production -- -f message="Arregla el botón de guardar en el onboarding"
+```
+
+Publishes in under a minute, no build, no store review. Only reaches installs already running a
+build with a matching `version`. Does **not** work for anything that touches native code,
+permissions, icons, or the Expo SDK version — those need a real release above.
+
+### Everything that only runs once, not per release
+
+- `.easignore` keeps `video-bien/`, `evidence/`, and stray local artifacts out of every build
+  upload (archive dropped from 369 MB to ~110 MB).
+- `eas.json`'s `production` profile scopes `credentialsSource: "local"` to **iOS only** — Android
+  keeps using the keystore already stored on EAS's servers. Never set `credentialsSource` at the
+  top level of a profile that builds both platforms; it applies to both and Android has no local
+  keystore file to match it.
+- Do not let a local `ios/` or `android/` folder linger in this checkout for remote builds. If one
+  exists, EAS treats the project as bare workflow and uses whatever stale bundle id/version is
+  baked into that folder instead of `app.json` — this caused build 7 to ship as `com.evoai.app`
+  version `0.1.0` instead of `com.lcfapps.evoai` version `1.0.0`. `ios/` and `android/` are
+  `.gitignore`d on purpose; delete them before a remote build if `expo prebuild` or a local build
+  ever regenerates them. `npm run android:apk` is the one exception — it needs a prebuilt
+  `android/` folder to exist locally; run `npx expo prebuild --platform android --clean` first if
+  it's missing or stale, and delete it again afterward if you're about to run a remote build.

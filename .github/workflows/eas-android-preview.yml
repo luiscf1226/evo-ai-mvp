@@ -1,5 +1,9 @@
 name: EAS Android Preview APK
 
+# Manual only. This used to also fire on every push to main, which burned EAS
+# build credits on every commit and, once the free-tier Android quota ran out,
+# just piled up failed runs. Use release.yml for store-bound builds; this one
+# stays for one-off dev-Convex preview APKs.
 on:
   workflow_dispatch:
     inputs:
@@ -11,19 +15,6 @@ on:
         options:
           - preview
           - production
-  push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'assets/**'
-      - 'components/**'
-      - 'lib/**'
-      - 'convex/**'
-      - 'app.json'
-      - 'eas.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'plugins/**'
 
 permissions:
   contents: read
