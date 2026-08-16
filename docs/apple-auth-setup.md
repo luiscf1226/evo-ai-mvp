@@ -6,10 +6,10 @@ the public feature flag is enabled and the native capability is available.
 
 ## Apple Developer configuration
 
-Create the production configuration in the Apple Developer account that owns `com.evoai.app`:
+Create the production configuration in the Apple Developer account that owns `com.lcfapps.evoai`:
 
-1. Enable **Sign in with Apple** on the `com.evoai.app` App ID.
-2. Create a Sign in with Apple **Services ID** (for example `com.evoai.app.signin`) and associate it
+1. Enable **Sign in with Apple** on the `com.lcfapps.evoai` App ID.
+2. Create a Sign in with Apple **Services ID** (for example `com.lcfapps.evoai.signin`) and associate it
    with the primary App ID.
 3. Add the production Convex site domain and this exact return URL to the Services ID:
    `https://<production-deployment>.convex.site/api/auth/callback/apple`.
@@ -31,7 +31,7 @@ Set these values on each matching Convex deployment. `AUTH_APPLE_SECRET` is the 
 the `.p8` key:
 
 ```bash
-npx convex env set AUTH_APPLE_ID com.evoai.app.signin
+npx convex env set AUTH_APPLE_ID com.lcfapps.evoai.signin
 npx convex env set AUTH_APPLE_SECRET YOUR_SIGNED_CLIENT_SECRET_JWT
 npx convex env set SITE_URL https://evo-ai.app
 ```

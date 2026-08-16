@@ -23,6 +23,10 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 
+# Local signing credentials (never commit: contains cert password)
+/credentials
+/credentials.json
+
 # Env files (.env.example is tracked on purpose)
 .env
 .env.*
