@@ -174,8 +174,7 @@ jobs:
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
             /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
-            "$AGENT_TOOLSDIRECTORY" /opt/hostedtoolcache/CodeQL \
-            /usr/local/lib/node_modules 2>/dev/null || true
+            /opt/hostedtoolcache/CodeQL 2>/dev/null || true
           df -h /
 
       - name: Add swap space
@@ -317,8 +316,7 @@ jobs:
           df -h /
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
             /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
-            "$AGENT_TOOLSDIRECTORY" /opt/hostedtoolcache/CodeQL \
-            /usr/local/lib/node_modules 2>/dev/null || true
+            /opt/hostedtoolcache/CodeQL 2>/dev/null || true
           df -h /
 
       - name: Add swap space
