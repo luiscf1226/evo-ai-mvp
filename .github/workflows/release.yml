@@ -163,17 +163,31 @@ jobs:
             exit 1
           fi
 
+      - name: Free disk space
+        # ubuntu-latest ships ~40-70GB of preinstalled toolchains this
+        # project never uses (a second .NET SDK, Haskell/GHC, extra browsers,
+        # CodeQL, etc). A React Native Android release build (SDK + Gradle
+        # caches + npm install + build output) is disk-heavy enough that this
+        # matters; two build attempts died mid-build with no usable log,
+        # consistent with the disk filling up rather than a clean error.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            "$AGENT_TOOLSDIRECTORY" /opt/hostedtoolcache/CodeQL \
+            /usr/local/lib/node_modules 2>/dev/null || true
+          df -h /
+
       - name: Add swap space
         # Standard ubuntu-latest runners have 7GB RAM. A React Native release
         # build (Metro bundling + Gradle + R8) can exceed that and gets
-        # silently OOM-killed with no usable log — confirmed by an actual CI
-        # run that died mid-build with an empty log blob. Swap plus the
-        # reduced heap/parallelism below fixes it without a bigger runner.
-        # The runner already has an active /swapfile (fallocate on that exact
-        # path fails with "Text file busy"), so this adds a second one at a
-        # non-colliding path instead of touching the existing one.
+        # silently OOM-killed with no usable log. The runner already has an
+        # active /swapfile (fallocate on that exact path fails with "Text
+        # file busy"), so this adds a second, smaller one at a non-colliding
+        # path — kept modest since disk, not just RAM, is the tighter budget
+        # here.
         run: |
-          sudo fallocate -l 4G /swapfile-ci
+          sudo fallocate -l 2G /swapfile-ci
           sudo chmod 600 /swapfile-ci
           sudo mkswap /swapfile-ci
           sudo swapon /swapfile-ci
@@ -216,6 +230,13 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Report disk and memory before the build
+        # If this build dies again with no usable log, this is the diagnostic
+        # trail: compare these numbers against whatever's left afterward.
+        run: |
+          df -h /
+          free -h
 
       - name: Build Android App Bundle locally
         # --local runs Gradle on this runner directly instead of queuing on
@@ -285,17 +306,31 @@ jobs:
             exit 1
           fi
 
+      - name: Free disk space
+        # ubuntu-latest ships ~40-70GB of preinstalled toolchains this
+        # project never uses (a second .NET SDK, Haskell/GHC, extra browsers,
+        # CodeQL, etc). A React Native Android release build (SDK + Gradle
+        # caches + npm install + build output) is disk-heavy enough that this
+        # matters; two build attempts died mid-build with no usable log,
+        # consistent with the disk filling up rather than a clean error.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk \
+            /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            "$AGENT_TOOLSDIRECTORY" /opt/hostedtoolcache/CodeQL \
+            /usr/local/lib/node_modules 2>/dev/null || true
+          df -h /
+
       - name: Add swap space
         # Standard ubuntu-latest runners have 7GB RAM. A React Native release
         # build (Metro bundling + Gradle + R8) can exceed that and gets
-        # silently OOM-killed with no usable log — confirmed by an actual CI
-        # run that died mid-build with an empty log blob. Swap plus the
-        # reduced heap/parallelism below fixes it without a bigger runner.
-        # The runner already has an active /swapfile (fallocate on that exact
-        # path fails with "Text file busy"), so this adds a second one at a
-        # non-colliding path instead of touching the existing one.
+        # silently OOM-killed with no usable log. The runner already has an
+        # active /swapfile (fallocate on that exact path fails with "Text
+        # file busy"), so this adds a second, smaller one at a non-colliding
+        # path — kept modest since disk, not just RAM, is the tighter budget
+        # here.
         run: |
-          sudo fallocate -l 4G /swapfile-ci
+          sudo fallocate -l 2G /swapfile-ci
           sudo chmod 600 /swapfile-ci
           sudo mkswap /swapfile-ci
           sudo swapon /swapfile-ci
@@ -338,6 +373,13 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Report disk and memory before the build
+        # If this build dies again with no usable log, this is the diagnostic
+        # trail: compare these numbers against whatever's left afterward.
+        run: |
+          df -h /
+          free -h
 
       - name: Build Android APK locally
         # Same rationale as the AAB job: --local avoids the exhausted EAS
