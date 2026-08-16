@@ -292,10 +292,10 @@ handling, no local Xcode/Android Studio, no logging into Apple or Google to trig
 
 ### The two kinds of release
 
-| Kind | When to use it | Command | Review |
-| --- | --- | --- | --- |
-| **Native build** | new permission, new native module, Expo SDK bump, icon/splash change, first install | `.github/workflows/release.yml` | Apple/Google review the binary |
-| **OTA update** | JS/UI/logic-only change: copy, screens, bug fixes, most feature work | `.github/workflows/ota-update.yml` | none — live on next app open |
+| Kind             | When to use it                                                                      | Command                            | Review                         |
+| ---------------- | ----------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------ |
+| **Native build** | new permission, new native module, Expo SDK bump, icon/splash change, first install | `.github/workflows/release.yml`    | Apple/Google review the binary |
+| **OTA update**   | JS/UI/logic-only change: copy, screens, bug fixes, most feature work                | `.github/workflows/ota-update.yml` | none — live on next app open   |
 
 `expo-updates` is installed and `runtimeVersion` uses the `appVersion` policy: an OTA update
 published to a channel only reaches installs whose native build has the exact same `app.json`
