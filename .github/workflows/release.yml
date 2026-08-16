@@ -163,6 +163,18 @@ jobs:
             exit 1
           fi
 
+      - name: Add swap space
+        # Standard ubuntu-latest runners have 7GB RAM. A React Native release
+        # build (Metro bundling + Gradle + R8) can exceed that and gets
+        # silently OOM-killed with no usable log — confirmed by an actual CI
+        # run that died mid-build with an empty log blob. Swap plus the
+        # reduced heap/parallelism below fixes it without a bigger runner.
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -176,6 +188,15 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Constrain Gradle memory for this runner
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m
+          org.gradle.parallel=false
+          org.gradle.workers.max=2
+          EOF
 
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
@@ -260,6 +281,18 @@ jobs:
             exit 1
           fi
 
+      - name: Add swap space
+        # Standard ubuntu-latest runners have 7GB RAM. A React Native release
+        # build (Metro bundling + Gradle + R8) can exceed that and gets
+        # silently OOM-killed with no usable log — confirmed by an actual CI
+        # run that died mid-build with an empty log blob. Swap plus the
+        # reduced heap/parallelism below fixes it without a bigger runner.
+        run: |
+          sudo fallocate -l 4G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -273,6 +306,15 @@ jobs:
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Constrain Gradle memory for this runner
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m
+          org.gradle.parallel=false
+          org.gradle.workers.max=2
+          EOF
 
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
