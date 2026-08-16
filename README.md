@@ -159,8 +159,8 @@ the CTO must supply:
 
 | Credential                       | Needed for                                                                                                  |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Apple Developer team ID          | Signing the `com.evoai.app` development, ad hoc, and App Store builds                                       |
-| App Store Connect numeric app ID | Submitting the existing `com.evoai.app` record to TestFlight (`ascAppId` when submission is automated)      |
+| Apple Developer team ID          | Signing the `com.lcfapps.evoai` development, ad hoc, and App Store builds                                   |
+| App Store Connect numeric app ID | Submitting the existing `com.lcfapps.evoai` record to TestFlight (`ascAppId` when submission is automated)  |
 | App Store Connect API key        | Non-interactive iOS device registration, signing refresh, and submission                                    |
 | Google Play service-account JSON | Automated Play submission; store it in EAS credentials or a secure ignored path, never commit the JSON file |
 

@@ -1,0 +1,121 @@
+name: Release build
+
+# Manual only. Each run costs EAS build credits and pushes a new version to
+# testers, so it must never fire automatically on push.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        required: true
+        default: ios
+        type: choice
+        options:
+          - ios
+          - android
+          - all
+      profile:
+        description: EAS build profile
+        required: true
+        default: production
+        type: choice
+        options:
+          - production
+          - preview
+      submit:
+        description: Auto-submit to TestFlight / Play after the build
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build${{ inputs.submit && ' and submit' || '' }} (${{ inputs.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_SKIP_AUTO_FINGERPRINT: '1'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Require EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing GitHub secret EXPO_TOKEN. Create an access token at https://expo.dev/settings/access-tokens and add it as a repository secret named EXPO_TOKEN."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build on EAS
+        id: build
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          PROFILE: ${{ inputs.profile }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          ARGS=(--platform "$PLATFORM" --profile "$PROFILE" --non-interactive --json --no-wait)
+          if [ "$SUBMIT" = "true" ]; then
+            ARGS+=(--auto-submit)
+          fi
+          echo "Running: eas build ${ARGS[*]}"
+          eas build "${ARGS[@]}" > eas-build.json
+          node -e "
+            const fs = require('fs');
+            const raw = fs.readFileSync('eas-build.json', 'utf8').trim();
+            const data = JSON.parse(raw);
+            const builds = Array.isArray(data) ? data : [data];
+            const lines = builds.map((b) => {
+              const url = b.id
+                ? 'https://expo.dev/accounts/luiscf1226/projects/evo-ai/builds/' + b.id
+                : '(no id)';
+              return '- ' + (b.platform || '?') + ': ' + url;
+            });
+            if (!builds.length || !builds[0].id) throw new Error('EAS did not return a build id');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'urls<<EOF\n' + lines.join('\n') + '\nEOF\n');
+          "
+
+      - name: Summarize
+        env:
+          PLATFORM: ${{ inputs.platform }}
+          PROFILE: ${{ inputs.profile }}
+          SUBMIT: ${{ inputs.submit }}
+          URLS: ${{ steps.build.outputs.urls }}
+        run: |
+          {
+            echo "## Release build queued"
+            echo ""
+            echo "- Platform: \`$PLATFORM\`"
+            echo "- Profile: \`$PROFILE\`"
+            echo "- Auto-submit: \`$SUBMIT\`"
+            echo ""
+            echo "$URLS"
+            echo ""
+            echo "CI queues the build and exits; it finishes on Expo's builders (usually 15-30 min)."
+            if [ "$SUBMIT" = "true" ]; then
+              echo "On success the binary is uploaded automatically. iOS then needs 5-30 min of App Store Connect processing before it appears in TestFlight."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Evo AI",
     "slug": "evo-ai",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "evoai",
     "userInterfaceStyle": "light",
@@ -10,11 +10,12 @@
     "ios": {
       "supportsTablet": false,
       "usesAppleSignIn": true,
-      "bundleIdentifier": "com.evoai.app",
+      "bundleIdentifier": "com.lcfapps.evoai",
       "buildNumber": "1",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Evo usa el micrófono para que puedas expresar tus metas, avances, reflexiones y tareas rápidas.",
-        "NSSpeechRecognitionUsageDescription": "Evo usa el reconocimiento de voz del dispositivo para que puedas dictar tareas rápidas sin enviar audio a la IA."
+        "NSSpeechRecognitionUsageDescription": "Evo usa el reconocimiento de voz del dispositivo para que puedas dictar tareas rápidas sin enviar audio a la IA.",
+        "NSPhotoLibraryUsageDescription": "Evo no accede a tus fotos. Esta descripción es obligatoria por la librería de imágenes que la app incluye para mostrar contenido."
       },
       "config": {
         "usesNonExemptEncryption": false

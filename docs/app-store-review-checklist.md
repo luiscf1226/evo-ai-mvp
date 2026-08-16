@@ -1,6 +1,6 @@
 # App Store review checklist (MVP)
 
-Use this when submitting `com.evoai.app`. Code for issue #124 covers in-app legal links, subscription disclosures, deletion anonymization, and coach safety copy.
+Use this when submitting `com.lcfapps.evoai`. Code for issue #124 covers in-app legal links, subscription disclosures, deletion anonymization, and coach safety copy.
 
 ## Before upload
 
@@ -8,7 +8,7 @@ Use this when submitting `com.evoai.app`. Code for issue #124 covers in-app lega
 - [ ] Paste the same Privacy Policy URL into App Store Connect.
 - [ ] Set App Privacy nutrition labels to match PostHog product analytics + account data (do not claim “no data collected”).
 - [ ] Production EAS build has RevenueCat iOS public API key, App Store products, offerings `pro_monthly` / `max_monthly`, and Convex webhook auth.
-- [ ] `com.evoai.app` has the Sign in with Apple capability, the Services ID has the exact production Convex callback, and production Convex has the current Apple client secret.
+- [ ] `com.lcfapps.evoai` has the Sign in with Apple capability, the Services ID has the exact production Convex callback, and production Convex has the current Apple client secret.
 - [ ] Production EAS has `EXPO_PUBLIC_APPLE_AUTH_ENABLED=true` and the submitted binary was rebuilt after adding the native capability.
 - [ ] On a physical iPhone, test new/returning Apple access, Hide My Email, cancellation/retry, password-account linking, sign-out/sign-in, and revoked authorization. Keep the release evidence described in `docs/apple-auth-setup.md`.
 - [ ] Confirm production paywall does **not** show “Modo scaffold”.
