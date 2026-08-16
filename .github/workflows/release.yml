@@ -1,29 +1,24 @@
 name: Release build
 
-# Manual only. Each run costs EAS build credits and pushes a new version to
+# Manual only. Each run costs EAS build credits and ships a new version to
 # testers, so it must never fire automatically on push.
 on:
   workflow_dispatch:
     inputs:
-      platform:
-        description: Platform to build
+      target:
+        description: What to build and ship
         required: true
-        default: ios
+        default: all
         type: choice
         options:
           - ios
-          - android
+          - android-play
+          - android-apk
           - all
-      profile:
-        description: EAS build profile
-        required: true
-        default: production
-        type: choice
-        options:
-          - production
-          - preview
       submit:
-        description: Auto-submit to TestFlight / Play after the build
+        description: >-
+          Publish after building (TestFlight submit / Play submit if
+          configured / GitHub Release for the APK). False = build only.
         required: true
         default: true
         type: boolean
@@ -36,8 +31,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build${{ inputs.submit && ' and submit' || '' }} (${{ inputs.platform }})
+  ios:
+    name: iOS -> TestFlight
+    if: ${{ inputs.target == 'ios' || inputs.target == 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -48,10 +44,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - name: Require EXPO_TOKEN
+      - name: Require secrets
+        env:
+          HAS_P12: ${{ secrets.IOS_DIST_CERT_P12_BASE64 != '' }}
+          HAS_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD != '' }}
+          HAS_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' }}
+          HAS_KEY: ${{ secrets.IOS_ASC_API_KEY_P8_BASE64 != '' }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::Missing GitHub secret EXPO_TOKEN. Create an access token at https://expo.dev/settings/access-tokens and add it as a repository secret named EXPO_TOKEN."
+            echo "::error::Missing GitHub secret EXPO_TOKEN. Create one at https://expo.dev/settings/access-tokens."
+            exit 1
+          fi
+          if [ "$HAS_P12" != "true" ] || [ "$HAS_PASSWORD" != "true" ] || [ "$HAS_PROFILE" != "true" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Missing one of IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD, IOS_PROVISIONING_PROFILE_BASE64, IOS_ASC_API_KEY_P8_BASE64. Re-run the local credential export and 'gh secret set' each one."
             exit 1
           fi
 
@@ -70,14 +75,35 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build on EAS
+      - name: Reconstruct iOS signing credentials
+        env:
+          P12_B64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          KEY_B64: ${{ secrets.IOS_ASC_API_KEY_P8_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: |
+          mkdir -p credentials
+          echo "$P12_B64" | base64 --decode > credentials/distribution.p12
+          echo "$PROFILE_B64" | base64 --decode > credentials/Evo_AI_App_Store.mobileprovision
+          echo "$KEY_B64" | base64 --decode > credentials/AuthKey_5ZPPKU47L8.p8
+          cat > credentials.json <<JSON
+          {
+            "ios": {
+              "provisioningProfilePath": "credentials/Evo_AI_App_Store.mobileprovision",
+              "distributionCertificate": {
+                "path": "credentials/distribution.p12",
+                "password": "$P12_PASSWORD"
+              }
+            }
+          }
+          JSON
+
+      - name: Build (and submit) on EAS
         id: build
         env:
-          PLATFORM: ${{ inputs.platform }}
-          PROFILE: ${{ inputs.profile }}
           SUBMIT: ${{ inputs.submit }}
         run: |
-          ARGS=(--platform "$PLATFORM" --profile "$PROFILE" --non-interactive --json --no-wait)
+          ARGS=(--platform ios --profile production --non-interactive --json)
           if [ "$SUBMIT" = "true" ]; then
             ARGS+=(--auto-submit)
           fi
@@ -85,37 +111,203 @@ jobs:
           eas build "${ARGS[@]}" > eas-build.json
           node -e "
             const fs = require('fs');
-            const raw = fs.readFileSync('eas-build.json', 'utf8').trim();
-            const data = JSON.parse(raw);
-            const builds = Array.isArray(data) ? data : [data];
-            const lines = builds.map((b) => {
-              const url = b.id
-                ? 'https://expo.dev/accounts/luiscf1226/projects/evo-ai/builds/' + b.id
-                : '(no id)';
-              return '- ' + (b.platform || '?') + ': ' + url;
-            });
-            if (!builds.length || !builds[0].id) throw new Error('EAS did not return a build id');
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'urls<<EOF\n' + lines.join('\n') + '\nEOF\n');
+            const data = JSON.parse(fs.readFileSync('eas-build.json', 'utf8').trim());
+            const b = Array.isArray(data) ? data[0] : data;
+            if (!b || !b.id) throw new Error('EAS did not return a build id');
+            const lines = [
+              'build_id=' + b.id,
+              'status=' + b.status,
+              'app_version=' + (b.appVersion || ''),
+              'build_number=' + (b.appBuildVersion || ''),
+            ];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');
           "
 
       - name: Summarize
         env:
-          PLATFORM: ${{ inputs.platform }}
-          PROFILE: ${{ inputs.profile }}
           SUBMIT: ${{ inputs.submit }}
-          URLS: ${{ steps.build.outputs.urls }}
+          BUILD_ID: ${{ steps.build.outputs.build_id }}
+          STATUS: ${{ steps.build.outputs.status }}
+          APP_VERSION: ${{ steps.build.outputs.app_version }}
+          BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
         run: |
           {
-            echo "## Release build queued"
+            echo "## iOS release: $APP_VERSION ($BUILD_NUMBER) — $STATUS"
             echo ""
-            echo "- Platform: \`$PLATFORM\`"
-            echo "- Profile: \`$PROFILE\`"
-            echo "- Auto-submit: \`$SUBMIT\`"
+            echo "https://expo.dev/accounts/luiscf1226/projects/evo-ai/builds/$BUILD_ID"
             echo ""
-            echo "$URLS"
-            echo ""
-            echo "CI queues the build and exits; it finishes on Expo's builders (usually 15-30 min)."
             if [ "$SUBMIT" = "true" ]; then
-              echo "On success the binary is uploaded automatically. iOS then needs 5-30 min of App Store Connect processing before it appears in TestFlight."
+              echo "Uploaded to App Store Connect. Apple needs 5-30 min to process before it appears under TestFlight."
+            else
+              echo "Build only (submit=false). Run again with submit=true, or 'eas submit --platform ios --id $BUILD_ID' to publish this build."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android-play:
+    name: Android -> Play Store (AAB)
+    if: ${{ inputs.target == 'android-play' || inputs.target == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_SKIP_AUTO_FINGERPRINT: '1'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Require EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing GitHub secret EXPO_TOKEN. Create one at https://expo.dev/settings/access-tokens."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Android App Bundle on EAS
+        id: build
+        run: |
+          eas build --platform android --profile production --non-interactive --json > eas-build.json
+          node -e "
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('eas-build.json', 'utf8').trim());
+            const b = Array.isArray(data) ? data[0] : data;
+            if (!b || !b.id) throw new Error('EAS did not return a build id');
+            const lines = [
+              'build_id=' + b.id,
+              'status=' + b.status,
+              'app_version=' + (b.appVersion || ''),
+              'build_number=' + (b.appBuildVersion || ''),
+            ];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');
+          "
+
+      - name: Submit to Google Play (only if configured)
+        if: ${{ inputs.submit == 'true' }}
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          BUILD_ID: ${{ steps.build.outputs.build_id }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT_JSON" ]; then
+            echo "::warning::GOOGLE_SERVICE_ACCOUNT_JSON secret is not set. The AAB is built but was not submitted to Play — add that secret once Play Console identity verification clears, then re-run with submit=true."
+            exit 0
+          fi
+          mkdir -p credentials
+          echo "$SERVICE_ACCOUNT_JSON" > credentials/google-service-account.json
+          eas submit --platform android --profile production --id "$BUILD_ID" --non-interactive
+
+      - name: Summarize
+        env:
+          BUILD_ID: ${{ steps.build.outputs.build_id }}
+          STATUS: ${{ steps.build.outputs.status }}
+          APP_VERSION: ${{ steps.build.outputs.app_version }}
+          BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
+        run: |
+          {
+            echo "## Android (Play) release: $APP_VERSION ($BUILD_NUMBER) — $STATUS"
+            echo ""
+            echo "https://expo.dev/accounts/luiscf1226/projects/evo-ai/builds/$BUILD_ID"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  android-apk:
+    name: Android -> direct-install APK
+    if: ${{ inputs.target == 'android-apk' || inputs.target == 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # to publish the APK as a GitHub Release asset
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_SKIP_AUTO_FINGERPRINT: '1'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Require EXPO_TOKEN
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing GitHub secret EXPO_TOKEN. Create one at https://expo.dev/settings/access-tokens."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 22.13.0
+          cache: npm
+
+      - name: Setup Expo and EAS
+        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Android APK on EAS
+        id: build
+        run: |
+          eas build --platform android --profile production-apk --non-interactive --json > eas-build.json
+          node -e "
+            const fs = require('fs');
+            const data = JSON.parse(fs.readFileSync('eas-build.json', 'utf8').trim());
+            const b = Array.isArray(data) ? data[0] : data;
+            if (!b || !b.id) throw new Error('EAS did not return a build id');
+            const url = b.artifacts && b.artifacts.buildUrl;
+            if (!url) throw new Error('EAS did not return an artifact url');
+            const lines = [
+              'build_id=' + b.id,
+              'artifact_url=' + url,
+              'app_version=' + (b.appVersion || ''),
+              'build_number=' + (b.appBuildVersion || ''),
+            ];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, lines.join('\n') + '\n');
+          "
+
+      - name: Publish APK as a GitHub Release
+        if: ${{ inputs.submit == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARTIFACT_URL: ${{ steps.build.outputs.artifact_url }}
+          APP_VERSION: ${{ steps.build.outputs.app_version }}
+          BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
+        run: |
+          curl -fL "$ARTIFACT_URL" -o evo-ai.apk
+          TAG="android-apk-v${APP_VERSION}-${BUILD_NUMBER}"
+          gh release create "$TAG" evo-ai.apk \
+            --repo "${{ github.repository }}" \
+            --title "Evo AI Android APK v${APP_VERSION} (${BUILD_NUMBER})" \
+            --notes "Direct-install APK signed with the production keystore, pointed at the production Convex backend. Not distributed through Google Play." \
+            || gh release upload "$TAG" evo-ai.apk --repo "${{ github.repository }}" --clobber
+
+      - name: Summarize
+        env:
+          SUBMIT: ${{ inputs.submit }}
+          APP_VERSION: ${{ steps.build.outputs.app_version }}
+          BUILD_NUMBER: ${{ steps.build.outputs.build_number }}
+        run: |
+          {
+            echo "## Android APK: $APP_VERSION ($BUILD_NUMBER)"
+            echo ""
+            if [ "$SUBMIT" = "true" ]; then
+              echo "Published as GitHub Release \`android-apk-v${APP_VERSION}-${BUILD_NUMBER}\`."
+            else
+              echo "Build only (submit=false). Re-run with submit=true to publish it as a GitHub Release."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
