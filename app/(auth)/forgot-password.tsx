@@ -24,12 +24,20 @@ type Step = 'request' | 'verify';
 
 function getFriendlyError(error: unknown) {
   const message = error instanceof Error ? error.message : '';
+  const normalizedMessage = message.toLowerCase();
   if (
     isTimeoutError(error) ||
     message.includes('TIMEOUT') ||
-    message.includes('Network request failed')
+    normalizedMessage.includes('network request failed')
   ) {
     return 'Sin conexión o el servidor no responde. Revisa Wi‑Fi/datos e inténtalo de nuevo.';
+  }
+  if (
+    normalizedMessage.includes('could not send authentication email') ||
+    normalizedMessage.includes('authentication email delivery') ||
+    normalizedMessage.includes('resend')
+  ) {
+    return 'No pudimos enviar el correo. Inténtalo de nuevo en un minuto.';
   }
   if (message.includes('Invalid') || message.includes('expired') || message.includes('code')) {
     return 'El código no es válido o ya expiró. Solicita uno nuevo.';
@@ -82,14 +90,23 @@ function ForgotPasswordForm() {
           ? `${RESET_REQUEST_ACK} Usa únicamente el código del correo más reciente.`
           : RESET_REQUEST_ACK,
       );
-    } catch {
-      // Anti-enumeration: same acknowledgement whether the account exists or not.
+    } catch (caught) {
       reportError('authentication');
       trackEvent('password_reset_requested', {});
-      setEmail(normalizedEmail);
-      setCode('');
-      setStep('verify');
-      setInfo(RESET_REQUEST_ACK);
+
+      // The auth provider intentionally reports an unknown address as
+      // `InvalidAccountId`. Keep that response indistinguishable from a sent
+      // code, but surface an actual transport/provider failure so users are
+      // not told to wait for an email that cannot arrive.
+      if (caught instanceof Error && caught.message === 'InvalidAccountId') {
+        setEmail(normalizedEmail);
+        setCode('');
+        setStep('verify');
+        setInfo(RESET_REQUEST_ACK);
+        return;
+      }
+
+      setError(getFriendlyError(caught));
     } finally {
       if (isResend) setResending(false);
       else setSubmitting(false);
