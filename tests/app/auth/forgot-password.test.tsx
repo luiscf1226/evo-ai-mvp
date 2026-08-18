@@ -48,7 +48,9 @@ describe('ForgotPasswordScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
 
     await waitFor(() =>
-      expect(screen.getByText('No pudimos enviar el correo. Inténtalo de nuevo en un minuto.')).toBeTruthy(),
+      expect(
+        screen.getByText('No pudimos enviar el correo. Inténtalo de nuevo en un minuto.'),
+      ).toBeTruthy(),
     );
     expect(screen.queryByLabelText('Código de restablecimiento')).toBeNull();
   });
