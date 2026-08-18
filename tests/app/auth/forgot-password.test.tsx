@@ -29,7 +29,7 @@ describe('ForgotPasswordScreen', () => {
   });
 
   it('acknowledges a reset request without revealing account existence', async () => {
-    mockSignIn.mockRejectedValueOnce(new Error('No account'));
+    mockSignIn.mockRejectedValueOnce(new Error('InvalidAccountId'));
     const screen = render(<ForgotPasswordScreen />);
     fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
     fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
@@ -39,6 +39,18 @@ describe('ForgotPasswordScreen', () => {
     );
     expect(trackEvent).toHaveBeenCalledWith('password_reset_requested', {});
     expect(screen.getByLabelText('Código de restablecimiento')).toBeTruthy();
+  });
+
+  it('shows an email-delivery failure instead of claiming the code was sent', async () => {
+    mockSignIn.mockRejectedValueOnce(new Error('Could not send authentication email.'));
+    const screen = render(<ForgotPasswordScreen />);
+    fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar código' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('No pudimos enviar el correo. Inténtalo de nuevo en un minuto.')).toBeTruthy(),
+    );
+    expect(screen.queryByLabelText('Código de restablecimiento')).toBeNull();
   });
 
   it('validates and submits a new password with the OTP', async () => {
