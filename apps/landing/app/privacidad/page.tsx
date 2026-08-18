@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         <h1>Política de privacidad</h1>
         <p className="notice">
           Esta política describe cómo Evo AI (&quot;nosotros&quot;) trata datos personales en la
-          aplicación móvil (`com.evoai.app`) y en la lista de espera de esta web. Al usar Evo AI
+          aplicación móvil (`com.lcfapps.evoai`) y en la lista de espera de esta web. Al usar Evo AI
           aceptas esta política.
         </p>
 

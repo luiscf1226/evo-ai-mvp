@@ -8,7 +8,7 @@ Continues issue #131.
 
 | Platform | Your beta link                                       |
 | -------- | ---------------------------------------------------- |
-| Android  | `https://play.google.com/apps/testing/com.evoai.app` |
+| Android  | `https://play.google.com/apps/testing/com.lcfapps.evoai` |
 | iOS      | `https://testflight.apple.com/join/XXXXXXXX`         |
 
 ## Have these ready before you start
@@ -24,7 +24,7 @@ Continues issue #131.
 
 ## Words you'll see
 
-- **Package name / Bundle ID** — the app's permanent unique id. Yours is `com.evoai.app` on both
+- **Package name / Bundle ID** — the app's permanent unique id. Yours is `com.lcfapps.evoai` on both
   stores. It can never be changed after the first upload. Already set in `app.json`.
 - **AAB** — Android App Bundle (`.aab`). What Play requires. Not directly installable.
 - **APK** — the directly installable Android file you already shared with friends.
@@ -34,7 +34,7 @@ Continues issue #131.
 
 ## Already done — do not redo
 
-EAS project `8d1a7862-b0bb-48b5-930a-c48dad27b8a7` · bundle id `com.evoai.app` ·
+EAS project `8d1a7862-b0bb-48b5-930a-c48dad27b8a7` · bundle id `com.lcfapps.evoai` ·
 https://evo.lcfapps.com/privacidad · https://evo.lcfapps.com/terminos ·
 Convex prod `whimsical-oriole-670` · Android preview APK.
 
@@ -126,9 +126,9 @@ Only possible after step 32.
 34. `[B]` https://appstoreconnect.apple.com → **My Apps** → **+** → **New App**.
 35. Platform **iOS** · Name `Evo AI` — this must be globally unique across the entire App Store. If
     it is taken, use something like `Evo AI Coach`.
-36. Primary language **Spanish** · Bundle ID → select `com.evoai.app` from the dropdown. If it is
+36. Primary language **Spanish** · Bundle ID → select `com.lcfapps.evoai` from the dropdown. If it is
     not listed, register it first at developer.apple.com/account → **Identifiers** → **+** →
-    App IDs → App → `com.evoai.app`, then come back.
+    App IDs → App → `com.lcfapps.evoai`, then come back.
 37. SKU `evoai-ios` (internal only, users never see it) · User Access **Full Access** → **Create**.
 38. **App Information** → Privacy Policy URL `https://evo.lcfapps.com/privacidad` · Category
     **Health & Fitness** or **Lifestyle**.
@@ -253,7 +253,7 @@ existing EAS keystore so the app stays upgrade-compatible with the APK you alrea
 74. `[B]` Vercel → the `apps/landing` project → Production environment variables:
     ```
     NEXT_PUBLIC_TESTFLIGHT_URL=https://testflight.apple.com/join/XXXXXXXX
-    NEXT_PUBLIC_GOOGLE_PLAY_URL=https://play.google.com/apps/testing/com.evoai.app
+    NEXT_PUBLIC_GOOGLE_PLAY_URL=https://play.google.com/apps/testing/com.lcfapps.evoai
     ```
 75. `[B]` GitHub Actions → **Deploy Landing to Vercel** → Run workflow → target `production`. The
     download buttons render automatically (`apps/landing/app/page.tsx:88-90`); blank vars keep them

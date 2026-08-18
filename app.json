@@ -34,7 +34,7 @@
       }
     },
     "android": {
-      "package": "com.evoai.app",
+      "package": "com.lcfapps.evoai",
       "versionCode": 4,
       "permissions": [
         "android.permission.RECORD_AUDIO",

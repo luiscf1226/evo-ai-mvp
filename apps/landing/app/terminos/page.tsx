@@ -25,7 +25,7 @@ export default function TermsPage() {
         <p className="kicker">Legal</p>
         <h1>Términos de uso</h1>
         <p className="notice">
-          Estos términos regulan el uso de la aplicación Evo AI (`com.evoai.app`) y de esta web. Si
+          Estos términos regulan el uso de la aplicación Evo AI (`com.lcfapps.evoai`) y de esta web. Si
           no estás de acuerdo, no uses el servicio.
         </p>
 

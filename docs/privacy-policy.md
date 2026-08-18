@@ -8,7 +8,7 @@
 
 ## 1. Qué es Evo AI
 
-Evo AI ("la App", "nosotros") es una aplicación de crecimiento personal con un compañero virtual ("Orbit") que ayuda a las personas usuarias a definir objetivos, generar planes con inteligencia artificial y completar misiones diarias. Esta política aplica a la App disponible para iOS y Android bajo el identificador `com.evoai.app` y a la lista de espera en evo-ai.app. Evo AI no es un servicio médico, terapéutico ni de emergencia.
+Evo AI ("la App", "nosotros") es una aplicación de crecimiento personal con un compañero virtual ("Orbit") que ayuda a las personas usuarias a definir objetivos, generar planes con inteligencia artificial y completar misiones diarias. Esta política aplica a la App disponible para iOS y Android bajo el identificador `com.lcfapps.evoai` y a la lista de espera en evo-ai.app. Evo AI no es un servicio médico, terapéutico ni de emergencia.
 
 ## 2. Datos que recopilamos
 
