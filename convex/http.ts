@@ -2,6 +2,7 @@ import { httpRouter } from 'convex/server';
 
 import { internal } from './_generated/api';
 import { httpAction } from './_generated/server';
+import { adminHttp } from './adminAdapter';
 import { auth } from './auth';
 import { timingSafeEqual } from './lib/timingSafeEqual';
 
@@ -37,6 +38,13 @@ http.route({
     await ctx.runMutation(internal.subscriptions.applyRevenueCatWebhook, { payload });
     return new Response(null, { status: 200 });
   }),
+});
+
+/** Dashboard de admin multi-app (luiscf1226/lcf-admin). Pide `Authorization: Bearer <ADMIN_API_TOKEN>`. */
+http.route({
+  pathPrefix: '/admin/',
+  method: 'GET',
+  handler: adminHttp,
 });
 
 export default http;
