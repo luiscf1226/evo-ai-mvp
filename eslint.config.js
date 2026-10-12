@@ -12,6 +12,7 @@ module.exports = defineConfig([
       '.expo/*',
       'node_modules/*',
       'convex/_generated/*',
+      'convex/adminKit/**',
       'scripts/**/*.mjs',
       'frontend-review-part-1/**/*.mjs',
       'apps/landing/**',

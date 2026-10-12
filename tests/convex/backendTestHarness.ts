@@ -4,6 +4,14 @@ import { api, internal } from '../../convex/_generated/api';
 import * as generatedApiModule from '../../convex/_generated/api.js';
 import type { Id } from '../../convex/_generated/dataModel';
 import * as accountDeletionModule from '../../convex/accountDeletion';
+import * as adminAdapterModule from '../../convex/adminAdapter';
+import * as adminKitAiCalls from '../../convex/adminKit/aiCalls';
+import * as adminKitApi from '../../convex/adminKit/_generated/api';
+import * as adminKitCounters from '../../convex/adminKit/counters';
+import * as adminKitEvents from '../../convex/adminKit/events';
+import * as adminKitMetrics from '../../convex/adminKit/metrics';
+import * as adminKitRollup from '../../convex/adminKit/rollup';
+import adminKitSchema from '../../convex/adminKit/schema';
 import * as anthropicValidationModule from '../../convex/anthropicValidation';
 import * as checkInsModule from '../../convex/checkIns';
 import * as challengesModule from '../../convex/challenges';
@@ -35,6 +43,7 @@ import * as waitlistModule from '../../convex/waitlist';
 export const modules = {
   './_generated/api.js': async () => generatedApiModule,
   './accountDeletion.ts': async () => accountDeletionModule,
+  './adminAdapter.ts': async () => adminAdapterModule,
   './anthropicValidation.ts': async () => anthropicValidationModule,
   './checkIns.ts': async () => checkInsModule,
   './challenges.ts': async () => challengesModule,
@@ -72,6 +81,19 @@ export const modules = {
   './users.ts': async () => usersModule,
   './waitlist.ts': async () => waitlistModule,
 };
+
+/** Kit de admin (componente local): registrarlo en los tests que lo usan. */
+export function registerAdminKit(t: ReturnType<typeof convexTest>) {
+  t.registerComponent('adminKit', adminKitSchema, {
+    './_generated/api.ts': async () => adminKitApi,
+    './aiCalls.ts': async () => adminKitAiCalls,
+    './counters.ts': async () => adminKitCounters,
+    './events.ts': async () => adminKitEvents,
+    './metrics.ts': async () => adminKitMetrics,
+    './rollup.ts': async () => adminKitRollup,
+  });
+  return t;
+}
 
 export async function insertUser(t: ReturnType<typeof convexTest>, name = 'Ada') {
   return t.run((ctx) =>
