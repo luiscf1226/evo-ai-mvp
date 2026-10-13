@@ -16,6 +16,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Plan } from '@/convex/lib/entitlements';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
 
@@ -249,13 +250,15 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           title="Personalizar avatar y pet"
           tone="lavender"
         />
-        <NavRow
-          description="Compara Free, Pro y Max"
-          glyph="◈"
-          onPress={() => router.push(paywallHref())}
-          title="Ver planes"
-          tone="sky"
-        />
+        {isBillingEnabled() ? (
+          <NavRow
+            description="Compara Free, Pro y Max"
+            glyph="◈"
+            onPress={() => router.push(paywallHref())}
+            title="Ver planes"
+            tone="sky"
+          />
+        ) : null}
         <NavRow
           description="Horarios y tipos de aviso"
           glyph="☀"

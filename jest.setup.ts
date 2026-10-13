@@ -163,3 +163,9 @@ jest.mock('react-native-svg', () => {
     Rect: () => null,
   };
 });
+
+// Screens hide upsells when the build cannot sell a plan; default tests to a billing-ready build.
+jest.mock('@/lib/billing', () => ({
+  ...jest.requireActual('@/lib/billing'),
+  isBillingEnabled: jest.fn(() => true),
+}));

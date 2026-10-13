@@ -22,11 +22,6 @@ export default function WelcomeScreen() {
           source={logoImage}
           style={styles.logo}
         />
-        <View style={styles.betaBadge}>
-          <AppText tone="lavender" variant="caption">
-            BETA
-          </AppText>
-        </View>
       </View>
 
       <View style={styles.copy}>
@@ -83,12 +78,6 @@ const styles = StyleSheet.create({
   logo: {
     width: 156,
     height: 39,
-  },
-  betaBadge: {
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.round,
-    backgroundColor: colors.lavenderSoft,
   },
   copy: {
     gap: spacing.sm,

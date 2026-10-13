@@ -10,6 +10,7 @@ export {
   fallbackPriceForPlan,
   getBillingAvailability,
   getBillingOfferings,
+  isBillingEnabled,
   purchasePlan,
   restorePurchases,
 } from './revenueCat';

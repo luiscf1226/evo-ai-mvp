@@ -9,6 +9,7 @@ import { VoiceInputButton } from '@/components/voice';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { resolveMorningCheckInOrbitMood } from '@/lib/pet/orbit-mood';
@@ -277,11 +278,13 @@ function MorningCheckInContent() {
             onPress={() => router.back()}
             variant="navy"
           />
-          <AppButton
-            label="Ver planes"
-            onPress={() => router.push(paywallHref('checkin-limit'))}
-            variant="secondary"
-          />
+          {isBillingEnabled() ? (
+            <AppButton
+              label="Ver planes"
+              onPress={() => router.push(paywallHref('checkin-limit'))}
+              variant="secondary"
+            />
+          ) : null}
           <AppText tone="muted" variant="caption">
             Acción rápida: elige la misión más corta y empieza por dos minutos.
           </AppText>

@@ -14,6 +14,7 @@ import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, ProgressBar, PromptChip } from '@/components/ui';
 import { VoiceInputButton } from '@/components/voice';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, shadows, spacing } from '@/lib/theme';
@@ -351,14 +352,18 @@ function GoalStep() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="bodyStrong">Alcanzaste el límite de objetivos activos</AppText>
           <AppText tone="muted" variant="caption">
-            Pausa un objetivo activo para seguir con este, o mejora tu plan para tener más espacio.
+            {isBillingEnabled()
+              ? 'Pausa un objetivo activo para seguir con este, o mejora tu plan para tener más espacio.'
+              : 'Pausa un objetivo activo para seguir con este.'}
           </AppText>
-          <AppButton
-            label="Ver planes"
-            onPress={() => router.push(paywallHref())}
-            size="compact"
-            variant="navy"
-          />
+          {isBillingEnabled() ? (
+            <AppButton
+              label="Ver planes"
+              onPress={() => router.push(paywallHref())}
+              size="compact"
+              variant="navy"
+            />
+          ) : null}
         </GlassCard>
       ) : null}
 

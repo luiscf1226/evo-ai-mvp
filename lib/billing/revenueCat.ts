@@ -35,6 +35,11 @@ export function getBillingAvailability(): BillingAvailability {
   return { status: 'ready' };
 }
 
+/** Upsells must stay hidden when the build cannot actually sell a plan. */
+export function isBillingEnabled() {
+  return getBillingAvailability().status === 'ready';
+}
+
 async function loadPurchases(): Promise<PurchasesApi | null> {
   const availability = getBillingAvailability();
   if (availability.status !== 'ready') return null;
