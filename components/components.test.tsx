@@ -1,6 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
+import { isBillingEnabled } from '@/lib/billing';
+
 import { ProgressRing } from './gamification/progress-ring';
 import { RewardCard } from './gamification/reward-card';
 import { StatPill } from './gamification/stat-pill';
@@ -143,6 +145,23 @@ describe('shared UI primitives', () => {
     expect(onUpgrade).toHaveBeenCalledTimes(1);
 
     fireEvent.press(screen.getByRole('button', { name: 'Ahora no' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers only a close action in LimitReachedModal when billing is unavailable', () => {
+    jest.mocked(isBillingEnabled).mockReturnValueOnce(false);
+    const onClose = jest.fn();
+    const screen = render(
+      <LimitReachedModal
+        benefit="Este fondo requiere plan PRO."
+        onClose={onClose}
+        onUpgrade={jest.fn()}
+        title="Ítem bloqueado"
+        visible
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Ver planes' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Entendido' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
