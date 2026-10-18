@@ -32,7 +32,7 @@ export default function TermsPage() {
         <p>
           <strong>Última actualización:</strong> 9 de agosto de 2026.
           <br />
-          <strong>Contacto:</strong> <a href="mailto:support@evoai.app">support@evoai.app</a>
+          <strong>Contacto:</strong> <a href="mailto:luiscf1226@gmail.com">luiscf1226@gmail.com</a>
         </p>
 
         <h2>1. El servicio</h2>

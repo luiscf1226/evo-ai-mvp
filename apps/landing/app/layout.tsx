@@ -18,7 +18,7 @@ const body = Onest({
   display: 'swap',
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://evo-ai.app';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://evo.lcfapps.com';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
