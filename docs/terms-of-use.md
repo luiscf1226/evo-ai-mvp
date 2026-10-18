@@ -1,8 +1,8 @@
 # Terms of Use — Evo AI
 
 **Last updated:** 9 August 2026  
-**Contact:** support@evoai.app  
-**Public URL:** https://evo-ai.app/terminos
+**Contact:** luiscf1226@gmail.com  
+**Public URL:** https://evo.lcfapps.com/terminos
 
 This document is the English source mirror of the Spanish page hosted at `/terminos` on the launch landing. The in-app and App Store Connect links use that public URL.
 

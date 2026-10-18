@@ -108,6 +108,10 @@ export default function TabsLayout() {
           name="paywall"
           options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Planes' }}
         />
+        <Tabs.Screen
+          name="help-feedback"
+          options={{ href: null, tabBarStyle: { display: 'none' }, title: 'Ayuda y comentarios' }}
+        />
       </Tabs>
     </AuthRouteGate>
   );

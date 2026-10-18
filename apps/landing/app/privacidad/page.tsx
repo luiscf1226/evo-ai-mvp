@@ -35,7 +35,7 @@ export default function PrivacyPage() {
           <strong>Última actualización:</strong> 9 de agosto de 2026.
           <br />
           <strong>Contacto de privacidad:</strong>{' '}
-          <a href="mailto:support@evoai.app">support@evoai.app</a>
+          <a href="mailto:luiscf1226@gmail.com">luiscf1226@gmail.com</a>
         </p>
 
         <h2>1. Qué es Evo AI</h2>
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
         <p>
           Según tu país, puedes solicitar acceso, corrección, eliminación o exportación de tus
           datos, o oponerte a ciertos usos. Escríbenos a{' '}
-          <a href="mailto:support@evoai.app">support@evoai.app</a>.
+          <a href="mailto:luiscf1226@gmail.com">luiscf1226@gmail.com</a>.
         </p>
 
         <h2>7. Menores</h2>
