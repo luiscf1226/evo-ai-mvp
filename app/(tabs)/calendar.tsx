@@ -582,12 +582,13 @@ const styles = StyleSheet.create({
   },
   addActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.xs },
   monthHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  monthTitle: { flex: 1, textTransform: 'capitalize' },
-  weekdayRow: { flexDirection: 'row', gap: spacing.xxs },
+  monthTitle: { flex: 1 },
+  weekdayRow: { flexDirection: 'row' },
   weekday: { flex: 1, fontWeight: '800' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xxs },
+  // No column gap: seven cells of exactly 1/7 always fit one week per row at any width.
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.xxs },
   dayCell: {
-    width: '13.4%',
+    width: `${100 / 7}%`,
     minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
