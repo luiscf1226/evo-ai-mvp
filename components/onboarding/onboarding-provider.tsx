@@ -46,7 +46,7 @@ const OnboardingContext = createContext<OnboardingContextValue | null>(null);
 function friendlySaveError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   if (message.includes('ENTITLEMENT_LIMIT_REACHED')) {
-    return 'Ya alcanzaste el límite de objetivos activos de tu plan. Pausa uno para continuar.';
+    return 'Ya alcanzaste el límite de objetivos activos. Pausa uno para continuar.';
   }
   if (message.includes('ONBOARDING_ALREADY_COMPLETED')) {
     return 'Este onboarding ya fue completado.';

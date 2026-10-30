@@ -129,7 +129,7 @@ describe('callAIService', () => {
       ok: false,
       error: {
         code: 'AI_CREDIT_LIMIT_REACHED',
-        message: 'Alcanzaste el límite de IA de tu plan por ahora.',
+        message: 'Alcanzaste el límite de IA por ahora.',
         retryable: false,
       },
     });

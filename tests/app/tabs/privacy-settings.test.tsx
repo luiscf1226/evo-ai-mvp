@@ -2,6 +2,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import PrivacySettingsScreen from '../../../app/(tabs)/privacy-settings';
+import { isBillingEnabled } from '@/lib/billing';
 
 const mockUpdatePrivacySettings = jest.fn();
 const mockDeleteConversationHistory = jest.fn();
@@ -109,6 +110,15 @@ describe('PrivacySettingsScreen', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Eliminar cuenta' }));
     await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledWith({}));
+  });
+
+  it('does not mention subscriptions when the build cannot sell plans', () => {
+    jest.mocked(isBillingEnabled).mockReturnValue(false);
+    const screen = render(<PrivacySettingsScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Eliminar mi cuenta' }));
+    expect(screen.getByText('¿Eliminar tu cuenta?')).toBeTruthy();
+    expect(screen.queryByText(/suscripción/)).toBeNull();
   });
 
   it('exposes privacy policy and terms of use links', () => {

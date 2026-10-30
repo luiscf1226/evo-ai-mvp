@@ -37,7 +37,7 @@ export function ChallengeHub({ friends }: { friends: Friend[] }) {
   const isFree = entitlements?.plan === 'free';
   // Challenges are a paid feature. Without purchasable plans, Free users would only see
   // a locked teaser they can never unlock, so the whole section stays hidden.
-  const showChallenges = !isFree || isBillingEnabled();
+  const showChallenges = entitlements !== undefined && (!isFree || isBillingEnabled());
 
   function openComposer() {
     if (isFree) {
@@ -107,13 +107,7 @@ export function ChallengeHub({ friends }: { friends: Friend[] }) {
               </AppText>
               <AppText variant="h2">Una semana, un impulso compartido</AppText>
             </View>
-            <AppButton
-              disabled={entitlements === undefined}
-              label="Crear reto"
-              onPress={openComposer}
-              size="compact"
-              variant="navy"
-            />
+            <AppButton label="Crear reto" onPress={openComposer} size="compact" variant="navy" />
           </View>
 
           {isFree ? (

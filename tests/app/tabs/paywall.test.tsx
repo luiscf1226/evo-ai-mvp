@@ -70,7 +70,13 @@ const usageSummary = {
   resetsAt: Date.parse('2026-09-01T00:00:00Z'),
 };
 
+const mockIsBillingEnabled = jest.fn(() => true);
+
 jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text>{`redirect:${href}`}</Text>;
+  },
   useRouter: () => ({ back: mockBack }),
   useLocalSearchParams: () => mockSearchParams,
 }));
@@ -88,6 +94,7 @@ jest.mock('@/lib/billing', () => ({
   },
   getBillingAvailability: () => mockGetBillingAvailability(),
   getBillingOfferings: (appUserId?: string) => mockGetBillingOfferings(appUserId),
+  isBillingEnabled: () => mockIsBillingEnabled(),
   purchasePlan: (plan: 'free' | 'pro' | 'max', appUserId?: string) =>
     mockPurchasePlan(plan, appUserId),
   restorePurchases: (appUserId?: string) => mockRestorePurchases(appUserId),
@@ -122,6 +129,13 @@ describe('PaywallScreen', () => {
       const values = [catalog, entitlements, session, usageSummary];
       return values[mockQueryCall++ % values.length];
     });
+  });
+
+  it('redirects home instead of showing plans when the build cannot sell them', () => {
+    mockIsBillingEnabled.mockReturnValueOnce(false);
+    const screen = render(<PaywallScreen />);
+    expect(screen.getByText('redirect:/(tabs)')).toBeTruthy();
+    expect(screen.queryByText('Elige tu plan')).toBeNull();
   });
 
   it('shows a loading state while the catalog loads', () => {
