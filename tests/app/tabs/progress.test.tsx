@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
 import ProgressTabScreen from '../../../app/(tabs)/progress';
+import { isBillingEnabled } from '@/lib/billing';
 
 const mockUseQuery = jest.fn();
 
@@ -177,6 +178,17 @@ describe('ProgressTabScreen', () => {
     expect(screen.getByText('Plan PRO')).toBeTruthy();
     expect(screen.getByText('Estrella Constante')).toBeTruthy();
     expect(screen.getByText('Racha 2/3')).toBeTruthy();
+  });
+
+  it('hides plan-locked rewards when the build cannot sell plans', () => {
+    jest.mocked(isBillingEnabled).mockReturnValue(false);
+    const screen = render(<ProgressTabScreen />);
+
+    fireEvent.press(screen.getByRole('button', { name: 'Mostrar Recompensas' }));
+    expect(screen.getByText('Evo Menta')).toBeTruthy();
+    expect(screen.getByText('Estrella Constante')).toBeTruthy();
+    expect(screen.queryByText('Evo Azure')).toBeNull();
+    expect(screen.queryByText('Plan PRO')).toBeNull();
   });
 
   it('renders empty states when there is no main goal or next reward', () => {

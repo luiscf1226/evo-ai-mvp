@@ -271,7 +271,8 @@ function MorningCheckInContent() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="h3">Tu check-in con IA está en pausa</AppText>
           <AppText tone="muted">
-            Alcanzaste el límite de tu plan. Puedes mantener el día simple sin usar IA.
+            Alcanzaste el límite de check-ins con IA por ahora. Puedes mantener el día simple sin
+            usar IA.
           </AppText>
           <AppButton
             label="Conservar misiones de hoy"

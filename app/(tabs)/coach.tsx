@@ -194,8 +194,8 @@ function CoachContent() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="h3">Evo necesita una pausa</AppText>
           <AppText tone="muted">
-            Alcanzaste el límite de mensajes de tu plan. Tus misiones siguen disponibles y estas
-            acciones no usan IA.
+            Alcanzaste el límite de mensajes con Evo por ahora. Tus misiones siguen disponibles y
+            estas acciones no usan IA.
           </AppText>
           <View style={styles.limitActions}>
             <AppButton

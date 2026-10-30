@@ -1,6 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import ProfileTabScreen from '../../../app/(tabs)/profile';
+import { isBillingEnabled } from '@/lib/billing';
 
 const mockUseQuery = jest.fn();
 const mockUpdateProfile = jest.fn();
@@ -97,6 +98,15 @@ describe('ProfileTabScreen', () => {
     expect(screen.queryByText('Idioma')).toBeNull();
     expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Español' })).toBeNull();
+  });
+
+  it('hides plan names when the build cannot sell plans', () => {
+    jest.mocked(isBillingEnabled).mockReturnValue(false);
+    const screen = render(<ProfileTabScreen />);
+    expect(screen.getByText('Tu ritmo incluido')).toBeTruthy();
+    expect(screen.queryByText('PLAN FREE')).toBeNull();
+    expect(screen.queryByText(/de tu plan/)).toBeNull();
+    expect(screen.queryByText('Ver planes')).toBeNull();
   });
 
   it('validates each required preference before saving', () => {

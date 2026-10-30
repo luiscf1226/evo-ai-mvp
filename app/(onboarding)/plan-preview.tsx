@@ -9,6 +9,7 @@ import { OrbitPetImage } from '@/components/pet';
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
 import { AppButton, AppScreen, AppText, GlassCard, LimitReachedModal } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref, ROUTES } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
@@ -369,18 +370,22 @@ function PlanPreviewContent() {
             ? 'Consultando regeneraciones disponibles…'
             : regenerationRemaining > 0
               ? `Te queda${regenerationRemaining === 1 ? '' : 'n'} ${regenerationRemaining} regeneración${regenerationRemaining === 1 ? '' : 'es'} para este objetivo.`
-              : 'Ya usaste la regeneración disponible en tu plan. Este plan sigue listo para activar.'}
+              : 'Ya usaste las regeneraciones disponibles. Este plan sigue listo para activar.'}
         </AppText>
       </View>
 
       <LimitReachedModal
-        benefit="Con Pro o Max obtienes más regeneraciones de plan cada mes, además de mensajes ilimitados con Evo."
+        benefit={
+          isBillingEnabled()
+            ? 'Con Pro o Max obtienes más regeneraciones de plan cada mes, además de más mensajes con Evo.'
+            : 'Actívalo y empieza con tus primeras misiones.'
+        }
         onClose={() => setShowLimitModal(false)}
         onUpgrade={() => {
           setShowLimitModal(false);
           router.push(paywallHref('ai-limit'));
         }}
-        title="Ya usaste tu regeneración disponible"
+        title="Ya usaste tus regeneraciones disponibles"
         visible={showLimitModal}
       />
     </AppScreen>

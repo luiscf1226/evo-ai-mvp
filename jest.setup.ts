@@ -169,3 +169,9 @@ jest.mock('@/lib/billing', () => ({
   ...jest.requireActual('@/lib/billing'),
   isBillingEnabled: jest.fn(() => true),
 }));
+
+afterEach(() => {
+  // Suites that override @/lib/billing with their own factory get a plain function here.
+  const { isBillingEnabled } = jest.requireMock('@/lib/billing');
+  if (jest.isMockFunction(isBillingEnabled)) isBillingEnabled.mockReturnValue(true);
+});

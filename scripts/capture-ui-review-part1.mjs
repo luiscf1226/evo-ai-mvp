@@ -251,13 +251,13 @@ async function main() {
       'auth-signup',
       'Sign Up — Crear cuenta',
       '1. Authentication',
-      'Account creation form with name, email, password fields and “Crear mi cuenta Free” CTA.',
+      'Account creation form with name, email, password fields and “Crear mi cuenta gratis” CTA.',
     );
 
     await page.getByLabel('Tu nombre').fill(TEST_NAME);
     await page.getByLabel('Correo').fill(TEST_EMAIL);
     await page.getByRole('textbox', { name: 'Contraseña' }).fill(TEST_PASSWORD);
-    await clickButton(page, 'Crear mi cuenta Free');
+    await clickButton(page, 'Crear mi cuenta gratis');
     await waitForText(page, 'PASO 1 DE 5', 45000);
 
     // ── Onboarding flow (5 steps) ──

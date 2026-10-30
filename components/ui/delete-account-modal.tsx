@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { isBillingEnabled } from '@/lib/billing';
 import { spacing } from '@/lib/theme';
 
 import { AppText } from './app-text';
@@ -33,11 +34,13 @@ export function DeleteAccountModal({
               Se borrará tu perfil, progreso, misiones, conversaciones y amistades de forma
               permanente. No podrás deshacer esta acción.
             </AppText>
-            <AppText tone="muted" variant="caption">
-              Eliminar tu cuenta no cancela una suscripción de App Store o Google Play. Para
-              gestionar o cancelar cobros, usa Ajustes → [tu nombre] → Suscripciones (iOS) o Google
-              Play → Pagos y suscripciones (Android).
-            </AppText>
+            {isBillingEnabled() ? (
+              <AppText tone="muted" variant="caption">
+                Eliminar tu cuenta no cancela una suscripción de App Store o Google Play. Para
+                gestionar o cancelar cobros, usa Ajustes → [tu nombre] → Suscripciones (iOS) o
+                Google Play → Pagos y suscripciones (Android).
+              </AppText>
+            ) : null}
             <View style={styles.actions}>
               <AppButton
                 disabled={deleting}

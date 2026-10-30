@@ -155,11 +155,11 @@ describe('PlanPreviewScreen', () => {
     expect(
       screen.getByRole('button', { name: 'Generar otra opción' }).props.accessibilityState.disabled,
     ).toBeFalsy();
-    expect(screen.getByText(/Ya usaste la regeneración disponible/)).toBeTruthy();
+    expect(screen.getByText(/Ya usaste las regeneraciones disponibles/)).toBeTruthy();
 
     fireEvent.press(screen.getByRole('button', { name: 'Generar otra opción' }));
     expect(mockGenerate).not.toHaveBeenCalled();
-    expect(screen.getByText('Ya usaste tu regeneración disponible')).toBeTruthy();
+    expect(screen.getByText('Ya usaste tus regeneraciones disponibles')).toBeTruthy();
 
     fireEvent.press(screen.getByRole('button', { name: 'Ver planes' }));
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/paywall?reason=ai-limit');

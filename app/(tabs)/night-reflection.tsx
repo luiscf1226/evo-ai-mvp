@@ -299,7 +299,8 @@ function NightReflectionContent() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="h3">La reflexión con IA está en pausa</AppText>
           <AppText tone="muted">
-            Alcanzaste el límite de tu plan. Puedes cerrar el día sin enviar texto a IA.
+            Alcanzaste el límite de reflexiones con IA por ahora. Puedes cerrar el día sin enviar
+            texto a IA.
           </AppText>
           <View style={styles.privatePrompt}>
             <AppText variant="bodyStrong">Pausa sin IA</AppText>

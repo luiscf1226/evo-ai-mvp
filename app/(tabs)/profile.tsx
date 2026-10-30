@@ -120,6 +120,7 @@ const devPlanOptions: { value: Plan; label: string }[] = [
 ];
 
 function ProfileForm({ profile }: { profile: ProfileData }) {
+  const billingEnabled = isBillingEnabled();
   const router = useRouter();
   const updateProfile = useMutation(api.profiles.updateProfile);
   const setDevPlan = useMutation(api.subscriptions.setDevPlan);
@@ -235,11 +236,13 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             {profile.email}
           </AppText>
         </View>
-        <View style={styles.planBadge}>
-          <AppText tone="mint" variant="caption">
-            PLAN {profile.plan.toUpperCase()}
-          </AppText>
-        </View>
+        {billingEnabled ? (
+          <View style={styles.planBadge}>
+            <AppText tone="mint" variant="caption">
+              PLAN {profile.plan.toUpperCase()}
+            </AppText>
+          </View>
+        ) : null}
       </GlassCard>
 
       <View style={styles.navList}>
@@ -250,7 +253,7 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
           title="Personalizar avatar y pet"
           tone="lavender"
         />
-        {isBillingEnabled() ? (
+        {billingEnabled ? (
           <NavRow
             description="Compara Free, Pro y Max"
             glyph="◈"
@@ -288,7 +291,9 @@ function ProfileForm({ profile }: { profile: ProfileData }) {
             <View>
               <AppText variant="h3">Tu ritmo incluido</AppText>
               <AppText tone="muted" variant="caption">
-                Límites actuales de tu plan {entitlements.plan.toUpperCase()}.
+                {billingEnabled
+                  ? `Límites actuales de tu plan ${entitlements.plan.toUpperCase()}.`
+                  : 'Lo que tienes disponible ahora.'}
               </AppText>
             </View>
             <AppText tone="sky">◎</AppText>

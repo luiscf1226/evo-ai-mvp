@@ -81,7 +81,7 @@ function mapSpeechError(error: unknown): SpeechFailure {
     const data = error.data as { code?: string; retryable?: boolean };
     const code = data.code ?? 'SPEECH_REQUEST_FAILED';
     if (code === 'AI_CREDIT_LIMIT_REACHED' || code === 'AI_RATE_LIMIT_EXCEEDED') {
-      return speechFailure(code, 'Alcanzaste el límite de voz de tu plan por ahora.', false);
+      return speechFailure(code, 'Alcanzaste el límite de voz por ahora.', false);
     }
     if (code === 'INVALID_VOICE_DURATION') {
       return speechFailure(code, 'La grabación debe durar entre 1 y 60 segundos.', false);

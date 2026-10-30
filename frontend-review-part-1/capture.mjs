@@ -78,7 +78,7 @@ try {
   await page.getByLabel('Tu nombre').fill('Revisión Frontend');
   await page.getByLabel('Correo').fill('correo-invalido');
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('corta');
-  await clickText('Crear mi cuenta Free');
+  await clickText('Crear mi cuenta gratis');
   await page.getByText('Ingresa un correo electrónico válido.').waitFor();
   await capture(
     'sign-up-validation',
@@ -91,7 +91,7 @@ try {
   await page.getByLabel('Tu nombre').fill('Revisión Frontend');
   await page.getByLabel('Correo').fill(`frontend-review-${unique}@example.com`);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill(`EvoReview${unique}`);
-  await clickText('Crear mi cuenta Free');
+  await clickText('Crear mi cuenta gratis');
   await page.getByText('Vamos a construir algo', { exact: false }).waitFor({ timeout: 30_000 });
   await capture(
     'onboarding-intro',

@@ -15,6 +15,7 @@ import {
   ProgressBar,
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
+import { isBillingEnabled } from '@/lib/billing';
 import { mapBackendMoodToOrbitMood, type BackendPetMood } from '@/lib/pet/orbit-mood';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
@@ -60,7 +61,13 @@ function ProgressContent() {
 
   if (overview === undefined) return <ProgressLoading />;
 
-  const { avatar, mainGoal, nextReward, pet, progress, rewards } = overview;
+  const { avatar, mainGoal, nextReward, pet, progress } = overview;
+  // Without purchasable plans, plan-locked rewards would be teasers nobody can unlock.
+  const rewards = isBillingEnabled()
+    ? overview.rewards
+    : overview.rewards.filter(
+        (reward) => reward.item.planRequired === 'free' || reward.isUsableWithCurrentPlan,
+      );
   const xpLevelTotal = progress.xpIntoLevel + progress.xpToNextLevel;
   const xpPercent =
     xpLevelTotal > 0 ? Math.round((progress.xpIntoLevel / xpLevelTotal) * 100) : 100;
