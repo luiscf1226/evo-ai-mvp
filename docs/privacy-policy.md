@@ -1,8 +1,8 @@
 # Política de Privacidad de Evo AI
 
 **Última actualización:** 9 de agosto de 2026  
-**Contacto de privacidad:** support@evoai.app  
-**URL pública:** https://evo-ai.app/privacidad
+**Contacto de privacidad:** luiscf1226@gmail.com  
+**URL pública:** https://evo.lcfapps.com/privacidad
 
 > La página canónica para App Store Connect y enlaces in-app es la landing en `/privacidad`. Este archivo es el espejo en el repositorio.
 
@@ -56,7 +56,7 @@ La eliminación es permanente y no se puede deshacer.
 
 ## 7. Tus derechos
 
-Dependiendo de tu país de residencia, puedes tener derecho a acceder, corregir, eliminar o exportar tus datos personales. Para ejercer estos derechos, escribe a support@evoai.app.
+Dependiendo de tu país de residencia, puedes tener derecho a acceder, corregir, eliminar o exportar tus datos personales. Para ejercer estos derechos, escribe a luiscf1226@gmail.com.
 
 ## 8. Menores de edad
 
@@ -72,4 +72,4 @@ Podemos actualizar esta política cuando cambien nuestras prácticas o integraci
 
 ## 11. Contacto
 
-support@evoai.app
+luiscf1226@gmail.com

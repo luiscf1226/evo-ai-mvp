@@ -9,6 +9,7 @@
  */
 
 import type * as accountDeletion from "../accountDeletion.js";
+import type * as adminAdapter from "../adminAdapter.js";
 import type * as ai from "../ai.js";
 import type * as anthropic from "../anthropic.js";
 import type * as anthropicValidation from "../anthropicValidation.js";
@@ -69,6 +70,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   accountDeletion: typeof accountDeletion;
+  adminAdapter: typeof adminAdapter;
   ai: typeof ai;
   anthropic: typeof anthropic;
   anthropicValidation: typeof anthropicValidation;
@@ -148,4 +150,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  adminKit: import("../adminKit/_generated/component.js").ComponentApi<"adminKit">;
+};

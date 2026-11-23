@@ -439,7 +439,7 @@ function controlledFailure(
     error: {
       code,
       message: limitReached
-        ? 'Alcanzaste el límite de IA de tu plan por ahora.'
+        ? 'Alcanzaste el límite de IA por ahora.'
         : 'Evo no pudo completar esta solicitud. Inténtalo de nuevo.',
       retryable: !limitReached && code !== 'GOAL_ID_REQUIRED',
     },

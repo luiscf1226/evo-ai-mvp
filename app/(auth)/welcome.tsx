@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { AppButton, AppScreen, AppText, GlassCard } from '@/components/ui';
+import { isBillingEnabled } from '@/lib/billing';
 import { ROUTES } from '@/lib/constants/routes';
 import { colors, radius, spacing } from '@/lib/theme';
 
@@ -22,11 +23,6 @@ export default function WelcomeScreen() {
           source={logoImage}
           style={styles.logo}
         />
-        <View style={styles.betaBadge}>
-          <AppText tone="lavender" variant="caption">
-            BETA
-          </AppText>
-        </View>
       </View>
 
       <View style={styles.copy}>
@@ -62,7 +58,9 @@ export default function WelcomeScreen() {
           variant="navy"
         />
         <AppText align="center" tone="subtle" variant="caption">
-          Sin tarjeta · Tu progreso empieza en Free
+          {isBillingEnabled()
+            ? 'Sin tarjeta · Tu progreso empieza en Free'
+            : 'Gratis · Sin compras dentro de la app'}
         </AppText>
       </View>
     </AppScreen>
@@ -83,12 +81,6 @@ const styles = StyleSheet.create({
   logo: {
     width: 156,
     height: 39,
-  },
-  betaBadge: {
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.round,
-    backgroundColor: colors.lavenderSoft,
   },
   copy: {
     gap: spacing.sm,

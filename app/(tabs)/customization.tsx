@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref } from '@/lib/constants/routes';
 import { colors, radius, shadows, spacing } from '@/lib/theme';
 
@@ -74,7 +75,13 @@ function CustomizationContent() {
   }
 
   const copy = targetCopy[target];
-  const items = inventory.items.filter((entry) => entry.item.targetType === target);
+  // Without purchasable plans, paid-only items would be permanently locked teasers.
+  const billingEnabled = isBillingEnabled();
+  const items = inventory.items.filter(
+    (entry) =>
+      entry.item.targetType === target &&
+      (billingEnabled || entry.item.planRequired === 'free' || entry.isUsableWithCurrentPlan),
+  );
   const equippedItems = items.filter((entry) => entry.isEquipped);
 
   const toggleEquip = async (itemId: Id<'catalogItems'>) => {

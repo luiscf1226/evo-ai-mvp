@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { isBillingEnabled } from '@/lib/billing';
 import { spacing } from '@/lib/theme';
 
 import { AppText } from './app-text';
@@ -30,8 +31,14 @@ export function LimitReachedModal({
             <AppText variant="h3">{title}</AppText>
             <AppText tone="muted">{benefit}</AppText>
             <View style={styles.actions}>
-              <AppButton label="Ahora no" onPress={onClose} size="compact" variant="ghost" />
-              <AppButton label="Ver planes" onPress={onUpgrade} size="compact" variant="navy" />
+              {isBillingEnabled() ? (
+                <>
+                  <AppButton label="Ahora no" onPress={onClose} size="compact" variant="ghost" />
+                  <AppButton label="Ver planes" onPress={onUpgrade} size="compact" variant="navy" />
+                </>
+              ) : (
+                <AppButton label="Entendido" onPress={onClose} size="compact" variant="navy" />
+              )}
             </View>
           </GlassCard>
         </Pressable>

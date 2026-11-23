@@ -6,7 +6,7 @@
  */
 
 /** Canonical site that hosts Privacy Policy and Terms of Use. */
-export const LEGAL_SITE_URL = 'https://evo-ai.app';
+export const LEGAL_SITE_URL = 'https://evo.lcfapps.com';
 
 export const PRIVACY_POLICY_URL = `${LEGAL_SITE_URL}/privacidad`;
 

@@ -9,6 +9,7 @@ import { VoiceInputButton } from '@/components/voice';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { colors, fontFamily, radius, spacing } from '@/lib/theme';
@@ -298,7 +299,8 @@ function NightReflectionContent() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="h3">La reflexión con IA está en pausa</AppText>
           <AppText tone="muted">
-            Alcanzaste el límite de tu plan. Puedes cerrar el día sin enviar texto a IA.
+            Alcanzaste el límite de reflexiones con IA por ahora. Puedes cerrar el día sin enviar
+            texto a IA.
           </AppText>
           <View style={styles.privatePrompt}>
             <AppText variant="bodyStrong">Pausa sin IA</AppText>
@@ -307,11 +309,13 @@ function NightReflectionContent() {
             </AppText>
           </View>
           <AppButton label="Volver a Home" onPress={() => router.back()} variant="navy" />
-          <AppButton
-            label="Ver planes"
-            onPress={() => router.push(paywallHref('checkin-limit'))}
-            variant="secondary"
-          />
+          {isBillingEnabled() ? (
+            <AppButton
+              label="Ver planes"
+              onPress={() => router.push(paywallHref('checkin-limit'))}
+              variant="secondary"
+            />
+          ) : null}
         </GlassCard>
       ) : (
         <View style={styles.form}>

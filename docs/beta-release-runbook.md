@@ -6,10 +6,10 @@ Continues issue #131.
 
 ## What you end up with — two links
 
-| Platform | Your beta link                                       |
-| -------- | ---------------------------------------------------- |
+| Platform | Your beta link                                           |
+| -------- | -------------------------------------------------------- |
 | Android  | `https://play.google.com/apps/testing/com.lcfapps.evoai` |
-| iOS      | `https://testflight.apple.com/join/XXXXXXXX`         |
+| iOS      | `https://testflight.apple.com/join/XXXXXXXX`             |
 
 ## Have these ready before you start
 

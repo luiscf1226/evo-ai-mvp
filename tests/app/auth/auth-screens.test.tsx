@@ -3,6 +3,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 
 import SignInScreen from '../../../app/(auth)/sign-in';
 import WelcomeScreen from '../../../app/(auth)/welcome';
+import { isBillingEnabled } from '@/lib/billing';
 import { startOAuthSignIn } from '../../../lib/auth/oauth';
 
 const mockPush = jest.fn();
@@ -71,6 +72,13 @@ describe('authentication screens', () => {
     jest
       .mocked(AppleAuthentication.isAvailableAsync)
       .mockImplementation(() => new Promise<boolean>(() => undefined));
+  });
+
+  it('presents the app as free when the build cannot sell plans', () => {
+    jest.mocked(isBillingEnabled).mockReturnValue(false);
+    const screen = render(<WelcomeScreen />);
+    expect(screen.getByText('Gratis · Sin compras dentro de la app')).toBeTruthy();
+    expect(screen.queryByText(/Free/)).toBeNull();
   });
 
   it('navigates from the welcome hero to sign in', () => {
@@ -169,17 +177,17 @@ describe('authentication screens', () => {
     expect(screen.getByLabelText('Tu nombre')).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'x');
-    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta gratis' }));
     expect(screen.getByText('Escribe un nombre de 2 a 80 caracteres.')).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('Tu nombre'), '  Ada  ');
     fireEvent.changeText(screen.getByLabelText('Correo'), 'ADA@example.test');
     fireEvent.changeText(screen.getByLabelText('Contraseña'), 'onlyletters');
-    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta gratis' }));
     expect(screen.getByText('Combina letras y al menos un número en tu contraseña.')).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('Contraseña'), 'letters1234');
-    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta gratis' }));
     await waitFor(() =>
       expect(mockSignIn).toHaveBeenCalledWith('password', {
         email: 'ada@example.test',
@@ -202,7 +210,7 @@ describe('authentication screens', () => {
     fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'Ada');
     fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
     fireEvent.changeText(screen.getByLabelText('Contraseña'), 'letters1234');
-    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta gratis' }));
     await waitFor(() => expect(screen.getByText('Revisa tu correo')).toBeTruthy());
 
     fireEvent.press(screen.getByRole('button', { name: 'Reenviar código' }));
@@ -225,7 +233,7 @@ describe('authentication screens', () => {
     fireEvent.changeText(screen.getByLabelText('Tu nombre'), 'Ada');
     fireEvent.changeText(screen.getByLabelText('Correo'), 'ada@example.test');
     fireEvent.changeText(screen.getByLabelText('Contraseña'), 'letters1234');
-    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta Free' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Crear mi cuenta gratis' }));
 
     await waitFor(() => expect(screen.getByText('Revisa tu correo')).toBeTruthy());
     expect(screen.getByText(/cuantas veces necesites/i)).toBeTruthy();

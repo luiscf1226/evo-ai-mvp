@@ -475,7 +475,7 @@ function ConfiguredAuthForm() {
 
       <AppButton
         fullWidth
-        label={mode === 'signIn' ? 'Entrar a mi espacio' : 'Crear mi cuenta Free'}
+        label={mode === 'signIn' ? 'Entrar a mi espacio' : 'Crear mi cuenta gratis'}
         loading={submitting}
         onPress={() => void submitCredentials()}
         variant="navy"

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ScreenErrorBoundary } from '@/components/system/screen-error-boundary';
@@ -11,12 +11,13 @@ import {
   displayPriceForPlan,
   getBillingAvailability,
   getBillingOfferings,
+  isBillingEnabled,
   purchasePlan,
   restorePurchases,
   type BillingOfferings,
 } from '@/lib/billing';
 import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '@/lib/constants/legal';
-import type { PaywallReason } from '@/lib/constants/routes';
+import { ROUTES, type PaywallReason } from '@/lib/constants/routes';
 import { env } from '@/lib/env';
 import { trackEvent } from '@/lib/observability/analytics';
 import { colors, spacing } from '@/lib/theme';
@@ -306,6 +307,9 @@ function PaywallContent() {
 }
 
 export default function PaywallScreen() {
+  // Nothing can be bought in a build without billing, so the plans screen must not exist.
+  if (!isBillingEnabled()) return <Redirect href={ROUTES.tabs.home} />;
+
   return (
     <ScreenErrorBoundary
       message="No pudimos cargar los planes. Revisa tu conexión e inténtalo otra vez."

@@ -9,6 +9,7 @@ import { VoiceInputButton } from '@/components/voice';
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { isBillingEnabled } from '@/lib/billing';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError, trackEvent } from '@/lib/observability';
 import { resolveMorningCheckInOrbitMood } from '@/lib/pet/orbit-mood';
@@ -270,18 +271,21 @@ function MorningCheckInContent() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="h3">Tu check-in con IA está en pausa</AppText>
           <AppText tone="muted">
-            Alcanzaste el límite de tu plan. Puedes mantener el día simple sin usar IA.
+            Alcanzaste el límite de check-ins con IA por ahora. Puedes mantener el día simple sin
+            usar IA.
           </AppText>
           <AppButton
             label="Conservar misiones de hoy"
             onPress={() => router.back()}
             variant="navy"
           />
-          <AppButton
-            label="Ver planes"
-            onPress={() => router.push(paywallHref('checkin-limit'))}
-            variant="secondary"
-          />
+          {isBillingEnabled() ? (
+            <AppButton
+              label="Ver planes"
+              onPress={() => router.push(paywallHref('checkin-limit'))}
+              variant="secondary"
+            />
+          ) : null}
           <AppText tone="muted" variant="caption">
             Acción rápida: elige la misión más corta y empieza por dos minutos.
           </AppText>

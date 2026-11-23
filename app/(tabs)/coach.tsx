@@ -16,6 +16,7 @@ import { AppButton, AppScreen, AppText, GlassCard, PromptChip } from '@/componen
 import { OrbitPetImage } from '@/components/pet';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
+import { isBillingEnabled } from '@/lib/billing';
 import { CRISIS_RESOURCE_URL } from '@/lib/constants/legal';
 import { paywallHref } from '@/lib/constants/routes';
 import { reportError } from '@/lib/observability';
@@ -193,8 +194,8 @@ function CoachContent() {
         <GlassCard style={styles.limitCard} tone="lavender">
           <AppText variant="h3">Evo necesita una pausa</AppText>
           <AppText tone="muted">
-            Alcanzaste el límite de mensajes de tu plan. Tus misiones siguen disponibles y estas
-            acciones no usan IA.
+            Alcanzaste el límite de mensajes con Evo por ahora. Tus misiones siguen disponibles y
+            estas acciones no usan IA.
           </AppText>
           <View style={styles.limitActions}>
             <AppButton
@@ -213,12 +214,14 @@ function CoachContent() {
               size="compact"
               variant="ghost"
             />
-            <AppButton
-              label="Ver planes"
-              onPress={() => router.push(paywallHref('ai-limit'))}
-              size="compact"
-              variant="navy"
-            />
+            {isBillingEnabled() ? (
+              <AppButton
+                label="Ver planes"
+                onPress={() => router.push(paywallHref('ai-limit'))}
+                size="compact"
+                variant="navy"
+              />
+            ) : null}
           </View>
         </GlassCard>
       ) : (
