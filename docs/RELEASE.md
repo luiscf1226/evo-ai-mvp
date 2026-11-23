@@ -18,7 +18,7 @@ gh workflow run release.yml -f target=all -f submit=true
 - `submit=false` solo genera el build, permite inspeccionarlo antes de publicarlo
 - `submit=true` también lo publica en TestFlight / pista de Play / GitHub Release (APK)
 
-Los builds de Android se ejecutan **localmente en el runner de CI** (`eas build --local`), no en la cola en la nube de EAS — los créditos de build de Android del plan gratuito de este proyecto están agotados hasta el 2026-09-01. iOS sigue usando el servicio de build en la nube de EAS.
+Los builds de Android se ejecutan **localmente en el runner de CI** (`eas build --local`), no en la cola en la nube de EAS — así no se consumen los créditos mensuales de build de Android del plan gratuito de EAS (que se agotaron en 2026). iOS sigue usando el servicio de build en la nube de EAS.
 
 ## Llegar a producción en iOS (App Store)
 
