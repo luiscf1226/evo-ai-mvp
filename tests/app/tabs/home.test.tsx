@@ -472,6 +472,37 @@ describe('HomeTabScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(tabs)/morning-checkin');
   });
 
+  it('guides a first-time user to their first mission and completes it in one tap', async () => {
+    mockUseQuery.mockReturnValue({
+      ...homeState,
+      progress: { ...homeState.progress, level: 1, totalXp: 0, xpIntoLevel: 0, currentStreak: 0 },
+    });
+    const screen = render(<HomeTabScreen />);
+
+    expect(screen.getByText('TU PRIMER PASO')).toBeTruthy();
+    expect(screen.getByText('+20 XP')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Marcar como hecha: Camina diez minutos' }));
+
+    await waitFor(() =>
+      expect(mockCompleteMission).toHaveBeenCalledWith({ missionId: 'mission-1' }),
+    );
+    await waitFor(() => expect(screen.getByText('+20 XP · +4 coins')).toBeTruthy());
+  });
+
+  it('hides the first-step guide once the user has earned XP or has no missions', () => {
+    const returning = render(<HomeTabScreen />);
+    expect(returning.queryByText('TU PRIMER PASO')).toBeNull();
+    returning.unmount();
+
+    mockUseQuery.mockReturnValue({
+      ...homeState,
+      progress: { ...homeState.progress, totalXp: 0 },
+      missions: [],
+    });
+    const empty = render(<HomeTabScreen />);
+    expect(empty.queryByText('TU PRIMER PASO')).toBeNull();
+  });
+
   it('opens the night reflection from Home', () => {
     const screen = render(<HomeTabScreen />);
 
