@@ -6,6 +6,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 
 import { ProgressRing, RewardCard, StatPill } from '@/components/gamification';
 import {
+  FirstStepCard,
   MissionSchedulingControls,
   MissionBubble,
   MissionTodoRow,
@@ -139,6 +140,9 @@ function HomeContent() {
     hasMissions,
   });
   const petArtwork = getOrbitMoodAsset(orbitMood);
+  // First use: until the first XP lands, point at one concrete mission so the
+  // person knows exactly what to do instead of hunting through a collapsed list.
+  const firstStepMission = home.progress.totalXp === 0 ? visibleMissions[0] : undefined;
 
   const runMissionAction = async (action: MissionAction, missionId = selectedMission?._id) => {
     if (!missionId || pendingAction) return;
@@ -354,6 +358,20 @@ function HomeContent() {
           value={home.progress.coinBalance}
         />
       </View>
+
+      {firstStepMission ? (
+        <FirstStepCard
+          duration={formatMissionDuration(
+            firstStepMission.estimatedMinutes,
+            firstStepMission.scheduledAt,
+          )}
+          onComplete={() => void runMissionAction('complete', firstStepMission._id)}
+          pending={pendingAction === 'complete'}
+          petName={home.pet.name}
+          reward={`${firstStepMission.xpReward} XP`}
+          title={firstStepMission.title}
+        />
+      ) : null}
 
       <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(320)}>
         <PetStage
