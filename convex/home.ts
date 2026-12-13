@@ -237,7 +237,7 @@ export const getHomeState = query({
           .query('avatarStates')
           .withIndex('by_userId', (builder) => builder.eq('userId', userId))
           .unique(),
-        getUserProgressSummary(ctx, userId),
+        getUserProgressSummary(ctx, userId, now),
         getPrimaryActiveGoal(ctx, userId),
         getTodayMissionState(ctx, userId, now),
         getUsageSummaryForUser(ctx, userId, undefined, now),
