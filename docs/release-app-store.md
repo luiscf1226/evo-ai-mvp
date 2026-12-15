@@ -35,6 +35,19 @@ el backend, así que en cuanto Convex se despliega todos los usuarios, en todas 
 instaladas, ven la racha corregida. Tampoco cambia el esquema (`convex/schema.ts`), así que no hay
 migración.
 
+### La alineación de dependencias de Expo (también en este PR)
+
+El PR sube 21 paquetes `expo-*` (`expo` 57.0.14 → 57.0.34, entre otros), `react-native` 0.86.2 →
+0.86.3, `jest-expo` y `eslint-config-expo` a las versiones patch que pide el SDK 57. No cambia de
+SDK ni toca `app.json`. Consecuencias:
+
+- **El arreglo de la racha sigue necesitando solo el deploy de Convex.**
+- Varios de esos paquetes llevan código nativo y `runtimeVersion` sigue igual (`1.0.0`). **No publiques un
+  EAS Update desde este commit (o posteriores) a builds hechos antes de él**: llevaría JS compilado
+  contra módulos nativos más nuevos que los del binario instalado. El siguiente cambio de cliente
+  debe salir con build nuevo (pasos 3–6), idealmente con `expo.version` subida a `1.0.1` para que el
+  `runtimeVersion` separe los builds viejos de los nuevos.
+
 > Ojo: `.github/workflows/deploy-convex.yml` despliega Convex a prod **automáticamente** cuando
 > "Backend and Database CI" o "Frontend CI" terminan en verde sobre `main`. Mergear este PR equivale a
 > desplegarlo.
@@ -188,4 +201,6 @@ eas update --channel production --message "Corrige X"
 - No sirve para permisos, plugins, módulos nativos, cambios en `app.json` ni subidas de versión.
 - Rollback: `eas update:rollback` o volver a publicar el commit anterior en el canal.
 
-Para el ítem #1 **no hace falta OTA** porque el cliente no cambió (ver paso 0).
+Para el ítem #1 **no hace falta OTA** porque el cliente no cambió (ver paso 0). Después de la
+alineación de dependencias de este PR, no publiques OTA a los builds anteriores. El próximo cambio de
+cliente sale con build nuevo.
