@@ -3,6 +3,8 @@ import { ConvexError } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { getCurrentPlan, type Plan } from '../lib/entitlements';
+import { getEffectiveStreak } from './gamificationService';
+import { getUserTimezone } from './usageLimitService';
 
 type ReadContext = Pick<QueryCtx | MutationCtx, 'db'>;
 type WriteContext = Pick<MutationCtx, 'db'>;
@@ -135,8 +137,9 @@ export function itemEligibility(item: Doc<'catalogItems'>, snapshot: UnlockSnaps
 export async function getUnlockSnapshot(
   ctx: ReadContext,
   userId: Id<'users'>,
+  now = Date.now(),
 ): Promise<UnlockSnapshot> {
-  const [plan, progress, completedGoals, completedChallenges] = await Promise.all([
+  const [plan, progress, completedGoals, completedChallenges, timezone] = await Promise.all([
     getCurrentPlan(ctx, userId),
     ctx.db
       .query('userProgress')
@@ -154,6 +157,7 @@ export async function getUnlockSnapshot(
         builder.eq('userId', userId).eq('status', 'completed'),
       )
       .collect(),
+    getUserTimezone(ctx, userId),
   ]);
 
   if (!progress) throw new ConvexError({ code: 'PROGRESS_NOT_FOUND' });
@@ -161,7 +165,7 @@ export async function getUnlockSnapshot(
   return {
     plan,
     level: progress.level,
-    currentStreak: progress.currentStreak,
+    currentStreak: getEffectiveStreak(progress, now, timezone).currentStreak,
     completedGoals: completedGoals.length,
     completedChallenges: completedChallenges.length,
   };
@@ -343,7 +347,7 @@ export async function checkUnlocksForUser(
       .query('userInventory')
       .withIndex('by_userId', (builder) => builder.eq('userId', userId))
       .collect(),
-    getUnlockSnapshot(ctx, userId),
+    getUnlockSnapshot(ctx, userId, now),
   ]);
   const ownedIds = new Set(inventory.map((entry) => entry.itemId));
   const newlyUnlocked: Doc<'catalogItems'>[] = [];

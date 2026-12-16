@@ -12,6 +12,7 @@ import {
   query,
 } from './_generated/server';
 import { getLocalClock, getLocalDayRange, getUsagePeriodStart } from './lib/timeWindows';
+import { getEffectiveStreak } from './services/gamificationService';
 
 type DbReader = Pick<QueryCtx, 'db'>;
 
@@ -527,8 +528,13 @@ export const listReminderCandidates = internalQuery({
           .query('userProgress')
           .withIndex('by_userId', (builder) => builder.eq('userId', pref.userId))
           .unique();
+        // Only a streak that is still alive and not yet secured today is "at risk".
+        const streak = progress
+          ? getEffectiveStreak(progress, args.now, profile.timezone)
+          : { currentStreak: 0, activeToday: false };
         if (
-          (progress?.currentStreak ?? 0) > 0 &&
+          streak.currentStreak > 0 &&
+          !streak.activeToday &&
           (await hasEasyActionRemaining(ctx, pref.userId, todayStart, profile.timezone))
         ) {
           candidates.push({

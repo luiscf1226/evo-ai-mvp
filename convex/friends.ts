@@ -4,6 +4,8 @@ import { ConvexError, v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import type { MutationCtx, QueryCtx } from './_generated/server';
 import { mutation, query } from './_generated/server';
+import { getEffectiveStreak } from './services/gamificationService';
+import { getUserTimezone } from './services/usageLimitService';
 
 const relationshipValidator = v.union(
   v.literal('none'),
@@ -238,6 +240,7 @@ export const getFriends = query({
   }),
   handler: async (ctx) => {
     const { userId } = await requireCurrentUser(ctx);
+    const now = Date.now();
     const [requestedAccepted, receivedAccepted, incoming] = await Promise.all([
       ctx.db
         .query('friendships')
@@ -266,12 +269,13 @@ export const getFriends = query({
     const friends = (
       await Promise.all(
         friendIds.map(async (friendUserId) => {
-          const [user, progress] = await Promise.all([
+          const [user, progress, timezone] = await Promise.all([
             ctx.db.get(friendUserId),
             ctx.db
               .query('userProgress')
               .withIndex('by_userId', (builder) => builder.eq('userId', friendUserId))
               .unique(),
+            getUserTimezone(ctx, friendUserId),
           ]);
           if (!user || user.deletedAt) return null;
           return {
@@ -279,7 +283,7 @@ export const getFriends = query({
             name: user.name,
             image: user.image,
             level: progress?.level ?? 1,
-            currentStreak: progress?.currentStreak ?? 0,
+            currentStreak: progress ? getEffectiveStreak(progress, now, timezone).currentStreak : 0,
           };
         }),
       )

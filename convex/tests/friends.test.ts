@@ -69,7 +69,11 @@ describe('Convex backend: friends', () => {
         .query('userProgress')
         .withIndex('by_userId', (builder) => builder.eq('userId', graceUserId))
         .unique();
-      await ctx.db.patch(progress!._id, { level: 7, currentStreak: 12 });
+      await ctx.db.patch(progress!._id, {
+        level: 7,
+        currentStreak: 12,
+        lastActivityDate: Date.now(),
+      });
     });
 
     const request = await ada.mutation(api.friends.sendFriendRequest, {

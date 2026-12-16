@@ -8,8 +8,6 @@ import { getUserTimezone } from './usageLimitService';
 type ReadContext = Pick<QueryCtx | MutationCtx, 'db'>;
 type WriteContext = Pick<MutationCtx, 'db'>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export type MissionDifficulty = Doc<'missions'>['difficulty'];
 export type MissionImportance = Doc<'missions'>['importance'];
 
@@ -154,6 +152,36 @@ export type UpdateStreakResult = {
 };
 
 /**
+ * Start of the local day before the one that starts at `todayStart`. Computed from the
+ * instant just before midnight instead of `todayStart - DAY_MS`, because local days are
+ * 23h or 25h long on DST transitions and the fixed offset would miss "yesterday".
+ */
+export function getPreviousLocalDayStart(todayStart: number, timezone: string) {
+  return getUsagePeriodStart(todayStart - 1, 'day', timezone);
+}
+
+/**
+ * A stored streak stays alive only while the last valid activity was today or yesterday
+ * (local time). `userProgress.currentStreak` is only rewritten on the next activity, so
+ * every read must go through this to avoid showing a streak the user already lost.
+ */
+export function getEffectiveStreak(
+  progress: Pick<Doc<'userProgress'>, 'currentStreak' | 'lastActivityDate'>,
+  now: number,
+  timezone: string,
+) {
+  if (progress.currentStreak <= 0 || progress.lastActivityDate === undefined) {
+    return { currentStreak: 0, isAlive: false, activeToday: false };
+  }
+  const todayStart = getUsagePeriodStart(now, 'day', timezone);
+  const lastActivityDayStart = getUsagePeriodStart(progress.lastActivityDate, 'day', timezone);
+  const activeToday = lastActivityDayStart === todayStart;
+  const isAlive =
+    activeToday || lastActivityDayStart === getPreviousLocalDayStart(todayStart, timezone);
+  return { currentStreak: isAlive ? progress.currentStreak : 0, isAlive, activeToday };
+}
+
+/**
  * A streak is kept alive by at least one valid activity per local day
  * (system_design_evo_ai.md §11.3). Same local day as last time: no change.
  * Exactly the next local day: streak increments. Any bigger gap: streak resets to 1.
@@ -184,7 +212,7 @@ export async function updateStreakForUser(
     };
   }
 
-  const isConsecutiveDay = lastActivityDayStart === todayStart - DAY_MS;
+  const isConsecutiveDay = lastActivityDayStart === getPreviousLocalDayStart(todayStart, timezone);
   const currentStreak = isConsecutiveDay ? progress.currentStreak + 1 : 1;
   const longestStreak = Math.max(progress.longestStreak, currentStreak);
 
@@ -211,9 +239,11 @@ export type UserProgressSummary = {
   lastActivityDate?: number;
 };
 
+/** Read model for progress. `currentStreak` is the effective streak (0 once a day was missed). */
 export async function getUserProgressSummary(
   ctx: ReadContext,
   userId: Id<'users'>,
+  now = Date.now(),
 ): Promise<UserProgressSummary> {
   const progress = await ctx.db
     .query('userProgress')
@@ -221,13 +251,14 @@ export async function getUserProgressSummary(
     .unique();
   if (!progress) throw new ConvexError({ code: 'PROGRESS_NOT_FOUND' });
 
+  const timezone = await getUserTimezone(ctx, userId);
   const { level, xpIntoLevel, xpToNextLevel } = calculateLevel(progress.totalXp);
   return {
     totalXp: progress.totalXp,
     level,
     xpIntoLevel,
     xpToNextLevel,
-    currentStreak: progress.currentStreak,
+    currentStreak: getEffectiveStreak(progress, now, timezone).currentStreak,
     longestStreak: progress.longestStreak,
     weeklyXp: progress.weeklyXp,
     monthlyXp: progress.monthlyXp,
